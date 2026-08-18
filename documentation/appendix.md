@@ -1,0 +1,21 @@
+# Documentation Appendix
+
+This is the index for everything in `documentation/`. Check here first before searching the codebase for context on a feature, decision, or subsystem — the goal is to answer questions from this directory instead of re-deriving things from scratch every time.
+
+## How this works
+
+- Every file added to `documentation/` gets one entry below: a link to the file plus a 1–2 sentence summary of what it contains.
+- When a new documentation file is added (or an existing one is renamed/removed), update this list in the same pass — an out-of-date appendix defeats the point.
+- Keep summaries short and scannable; the goal is "do I need to open this file," not a full recap of its contents.
+
+## Files
+
+- [Branding](./branding.md) — Chronicon's brand voice, tone, taglines, value props, and visual identity, plus a working landing page draft (hero copy, feature blurbs, page structure). Read this before writing or updating any user-facing copy (landing page, README, social, onboarding).
+- [Mission](./mission.md) — Chronicon's overall mission statement and guiding principles (shared across roles). Read this when deciding whether a feature or design choice belongs in the product.
+- [Mission — For Players](./mission-players.md) — What Chronicon specifically hopes to achieve for players. Read this when working on player-facing features (character sheets, stat tracking, session logs from a player's POV).
+- [Mission — For Dungeon Masters](./mission-dm.md) — What Chronicon specifically hopes to achieve for DMs. Read this when working on DM-facing features (dungeon/campaign building, session continuity, prep tools).
+
+<!--
+Entry template:
+- [File Title](./filename.md) — One to two sentences describing what's in this file and when to open it.
+-->
