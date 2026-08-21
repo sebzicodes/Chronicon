@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// See documentation/firestore-schema.md for the data model these rules
+// enforce. This project doesn't have the Firebase CLI wired up yet (no
+// firebase.json), so deploy this by pasting it into the Firebase console:
+// Build -> Firestore Database -> Rules tab -> Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /dungeons/{dungeonId} {
+      // Only the dungeon's master (creator) can read it, for now — there's
+      // no player-invite/membership system yet, so there's no one else who
+      // should have access. Revisit once players can join a dungeon.
+      allow read: if request.auth != null
+        && request.auth.uid == resource.data.master;
+
+      // Anyone signed in can create a dungeon, but only with themselves as
+      // master — you can't create a dungeon "owned" by someone else's uid.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.master
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100;
+
+      // Only the master can update, and master can't be reassigned to
+      // someone else via an update (no "giving away" a dungeon this way).
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.master
+        && request.resource.data.master == resource.data.master;
+
+      // Only the master can delete.
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.master;
+    }
+
+    // Everything else is denied by default — Firestore rules are deny-first,
+    // so any collection without an explicit match above has zero access.
+  }
+}

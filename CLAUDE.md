@@ -11,7 +11,7 @@ Chronicon is a web app for Dungeons & Dragons players and DMs. Planned/target fe
 - **Interactive map with fog of war** — DMs get full control and visibility of the map, including NPC and player positions. Players see a fog-of-war view: areas stay hidden until their character has actually discovered them.
 - **Virtual dice roller** — a stretch feature under consideration (e.g. a virtual d20/dice roll tool integrated into the app).
 
-The project is very early — right now it's a fresh scaffold with none of the above built yet (see "Current state" below).
+The project is very early — most of the above is still unbuilt (see "Current state" below), but auth and the first slice of dungeon creation now work end-to-end.
 
 ## Tech stack
 
@@ -26,7 +26,11 @@ The project is very early — right now it's a fresh scaffold with none of the a
 - **Styling**: Tailwind CSS v4 (via `@tailwindcss/postcss`), `tw-animate-css`, `class-variance-authority` + `clsx` + `tailwind-merge` (the `cn()` helper in `lib/utils.ts`).
 - **Fonts**: Geist (sans) + JetBrains Mono, loaded via `next/font/google` in `app/layout.tsx`.
 - **Theming**: `next-themes` via `components/theme-provider.tsx` (dark mode toggle already wired up — press `d` to toggle on the current placeholder page).
-- **Backend**: **Firebase** is the planned backend (auth, database, etc.) — not yet added to the project as of this writing. When it's wired up, note here how (Firestore vs. RTDB, Firebase Auth providers, hosting, etc.).
+- **Backend**: **Firebase**, wired up via the client SDK in `lib/firebase.ts`.
+  - **Auth**: email/password only for now (Firebase Auth). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
+  - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
+  - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
+  - No Firebase CLI project locally (no `firebase.json`/`.firebaserc`) — `firestore.rules` has to be pasted into the Firebase console's Rules tab manually until that's set up.
 - **Path alias**: `@/*` maps to the project root (see `tsconfig.json`), matching the shadcn aliases (`@/components`, `@/components/ui`, `@/lib`, `@/hooks`).
 - **Tooling**: ESLint (`eslint-config-next`, flat config in `eslint.config.mjs`), Prettier with `prettier-plugin-tailwindcss` for class sorting (no semicolons, double quotes, tab width 2, print width 80 — see `.prettierrc`).
   - Scripts: `npm run dev`, `build`, `start`, `lint`, `format`, `typecheck`.
@@ -37,17 +41,23 @@ The project is very early — right now it's a fresh scaffold with none of the a
 app/                  Next.js App Router
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
+  start/page.tsx      Sign up (email/password)
+  login/page.tsx      Sign in (email/password)
+  dashboard/page.tsx  Auth-gated placeholder dashboard; "Your dungeons" list + create flow
+  dungeons/[id]/page.tsx  View/edit a single dungeon (name only, for now)
   globals.css         Tailwind + shadcn CSS variables
 components/
-  theme-provider.tsx  next-themes wrapper
-  ui/                 shadcn-generated primitives (currently just button.tsx)
+  theme-provider.tsx        next-themes wrapper
+  create-dungeon-dialog.tsx Modal form that writes a new doc to the `dungeons` collection
+  ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
-hooks/                (empty — for shared React hooks)
+  firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
+hooks/
+  use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
 public/               Static assets
+firestore.rules        Firestore security rules (paste into console — no CLI project locally)
 ```
-
-`lib/` and `hooks/` are currently empty aside from placeholders — nothing D&D-specific (characters, dungeons, logs, stats, Firebase config) has been built yet.
 
 ## Documentation directory
 
@@ -57,10 +67,17 @@ If a new file is added to `documentation/`, add a matching entry to `appendix.md
 
 ## Current state
 
-The app itself is still a fresh Next.js + shadcn/ui scaffold — no Firebase integration, no data models, no auth, and none of the core D&D features (character builder, dungeon builder, voice-to-text logging, stat tracking, interactive map, dice roller) exist yet. The one real piece of built product so far is the **landing page** at `app/page.tsx` (see `documentation/branding.md` for the copy/content decisions behind it) — it's marketing/informational only, with a "Start your adventure" CTA that links to a `/start` route that doesn't exist yet.
+Real, working pieces so far:
+
+- **Landing page** at `app/page.tsx` (see `documentation/branding.md` for the copy/content decisions) — marketing/informational, CTA now actually wired up (see below).
+- **Auth**: `/start` (sign up) and `/login` (sign in), both email/password via Firebase Auth. `/dashboard` is a placeholder page gated on being signed in.
+- **Dungeon creation, first slice**: a "Create dungeon" button on the dashboard opens a modal (`components/create-dungeon-dialog.tsx`) that takes just a name and writes it to Firestore's `dungeons` collection with the creator's uid as `master`. The dashboard live-queries and lists the signed-in user's own dungeons by name, each linking to `app/dungeons/[id]/page.tsx`, which shows the dungeon and lets its master edit the name (only field there is, so far). See `documentation/firestore-schema.md` for the schema and `firestore.rules` for access control.
+
+Still unbuilt: character creation, session voice logging, stat tracking, the interactive map/fog of war, the dice roller, and everything about a dungeon beyond its name.
 
 ## Notes for future work
 
-- Confirm Firestore vs. Realtime Database once Firebase is added, and document the data model here (characters, dungeons/campaigns, session logs, stats) as it's designed.
+- What a dungeon actually needs beyond `name` (description, map, NPCs, encounters) isn't designed yet — see the Open questions in `documentation/firestore-schema.md`.
 - Voice-to-text will need a decision on approach (Web Speech API vs. a cloud STT service) — document the choice and any API keys/config needed once decided.
+- No Firebase CLI project locally yet (no `firebase.json`) — worth setting up once there's a real deploy workflow, so `firestore.rules` changes don't have to be pasted into the console by hand.
 - Keep this file updated as real features land, since the stack has some non-default choices (base-ui instead of Radix, hugeicons instead of lucide, a bleeding-edge Next.js version) that are easy to get wrong by assuming defaults.
