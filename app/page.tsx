@@ -1,4 +1,7 @@
+import Image from "next/image"
 import Link from "next/link"
+
+import heroBackground from "@/public/images/hero-background.jpg"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -36,46 +39,61 @@ const features = [
   },
 ] as const
 
-function Badge({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-      {children}
-    </span>
-  )
-}
-
 export default function Page() {
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center px-6 py-8">
-        <span className="font-heading text-lg font-semibold tracking-tight">
-          Chronicon
-        </span>
+    <div className="relative flex min-h-svh flex-col">
+      {/* Header sits on top of the hero's background image */}
+      <header className="absolute inset-x-0 top-0 z-10 text-white">
+        <div className="mx-auto flex w-full max-w-5xl items-center px-6 py-8">
+          <span className="font-heading text-lg font-semibold tracking-tight">
+            Chronicon
+          </span>
+        </div>
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 pt-12 pb-20 text-center sm:pt-20 sm:pb-28">
-          <Badge>In development</Badge>
-          <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-            Your campaign, chronicled.
-          </h1>
-          <p className="max-w-xl text-balance text-base text-muted-foreground sm:text-lg">
-            Chronicon helps Dungeon Masters build their worlds and players
-            build their legends — with characters, dungeons, and session
-            logs all kept in one place.
-          </p>
-          <Link
-            href="/start"
-            className={cn(buttonVariants({ size: "lg" }), "mt-2")}
-          >
-            Start your adventure
-          </Link>
-          <p className="text-xs text-muted-foreground">
-            Chronicon is still being forged — this page is a preview of
-            what&apos;s coming.
-          </p>
-        </section>
+        {/* Hero: full-bleed background image */}
+        <div className="relative isolate overflow-hidden text-white">
+          {/* Decorative image, so alt="" keeps screen readers from announcing it */}
+          <Image
+            src={heroBackground}
+            alt=""
+            fill
+            preload
+            placeholder="blur"
+            sizes="100vw"
+            className="-z-20 object-cover"
+          />
+          {/* Dark scrim so the white text stays readable over the busy image */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-black/70 via-black/60 to-black/80"
+          />
+
+          <section className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 pt-36 pb-20 text-center sm:pt-44 sm:pb-28">
+            <span className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-sm">
+              In development
+            </span>
+            <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance drop-shadow-md sm:text-6xl">
+              Your campaign, chronicled.
+            </h1>
+            <p className="max-w-xl text-base text-balance text-white/90 drop-shadow sm:text-lg">
+              Chronicon helps Dungeon Masters build their worlds and players
+              build their legends — with characters, dungeons, and session logs
+              all kept in one place.
+            </p>
+            <Link
+              href="/start"
+              className={cn(buttonVariants({ size: "lg" }), "mt-2")}
+            >
+              Start your adventure
+            </Link>
+            <p className="text-xs text-white/80">
+              Chronicon is still being forged — this page is a preview of
+              what&apos;s coming.
+            </p>
+          </section>
+        </div>
 
         {/* Problem */}
         <section className="border-t border-border bg-muted/30">
@@ -85,11 +103,11 @@ export default function Page() {
             </h2>
             <p className="mt-4 text-muted-foreground">
               It&apos;s session eight, and someone asks what happened to the
-              amulet from session two. Nobody remembers. The DM&apos;s notes
-              are scattered across three notebooks and a Discord channel.
-              Everyone&apos;s stats live in different apps, or nowhere at
-              all. The campaign is incredible — it&apos;s just being held
-              together by memory and sticky notes.
+              amulet from session two. Nobody remembers. The DM&apos;s notes are
+              scattered across three notebooks and a Discord channel.
+              Everyone&apos;s stats live in different apps, or nowhere at all.
+              The campaign is incredible — it&apos;s just being held together by
+              memory and sticky notes.
             </p>
             <p className="mt-6 font-medium">
               Chronicon exists so the story doesn&apos;t depend on someone
@@ -136,17 +154,16 @@ export default function Page() {
               </h3>
               <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <li>
-                  A real toolset for building worlds — dungeons and
-                  campaigns built in a system made for it.
+                  A real toolset for building worlds — dungeons and campaigns
+                  built in a system made for it.
                 </li>
                 <li>
-                  Continuity across long campaigns, so plot threads
-                  don&apos;t get dropped just because nobody wrote them
-                  down.
+                  Continuity across long campaigns, so plot threads don&apos;t
+                  get dropped just because nobody wrote them down.
                 </li>
                 <li>
-                  Less administrative overhead, more time actually running
-                  the game.
+                  Less administrative overhead, more time actually running the
+                  game.
                 </li>
               </ul>
             </div>
@@ -164,8 +181,8 @@ export default function Page() {
                   changed over the life of a campaign.
                 </li>
                 <li>
-                  Freedom from being the scribe — just talk, and Chronicon
-                  keeps the record.
+                  Freedom from being the scribe — just talk, and Chronicon keeps
+                  the record.
                 </li>
               </ul>
             </div>
@@ -178,8 +195,8 @@ export default function Page() {
             Ready when you are.
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Chronicon is early — but the adventure starts the same way it
-            always has.
+            Chronicon is early — but the adventure starts the same way it always
+            has.
           </p>
           <Link
             href="/start"
@@ -194,8 +211,8 @@ export default function Page() {
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 py-10 text-center text-xs text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
           <p>Chronicon — every roll, every choice, chronicled.</p>
           <p>
-            &copy; {new Date().getFullYear()} Chronicon. (Press{" "}
-            <kbd>d</kbd> to toggle theme)
+            &copy; {new Date().getFullYear()} Chronicon. (Press <kbd>d</kbd> to
+            toggle theme)
           </p>
         </div>
       </footer>

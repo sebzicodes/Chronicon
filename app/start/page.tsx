@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/firebase"
 
 const inputClass =
-  "h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+  "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 export default function SignUpPage() {
   const router = useRouter()

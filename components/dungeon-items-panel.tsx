@@ -1,0 +1,75 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+  type Timestamp,
+} from "firebase/firestore"
+
+import { ItemsEditor } from "@/components/items-editor"
+import { db } from "@/lib/firebase"
+import { pickItemFields, type Item, type ItemFields } from "@/lib/items"
+
+/**
+ * The dungeon dashboard's Items section: the shared ItemsEditor, backed live
+ * by the `dungeons/{id}/items` subcollection (master-only, see
+ * firestore.rules).
+ */
+export function DungeonItemsPanel({ dungeonId }: { dungeonId: string }) {
+  const [items, setItems] = useState<Item[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    return onSnapshot(
+      collection(db, "dungeons", dungeonId, "items"),
+      (snapshot) => {
+        const docs = snapshot.docs.map((d) => ({
+          id: d.id,
+          data: d.data() as ItemFields & { createdAt: Timestamp | null },
+        }))
+        // Oldest first; pending server timestamps (null) sort last.
+        docs.sort(
+          (a, b) =>
+            (a.data.createdAt?.toMillis() ?? Infinity) -
+            (b.data.createdAt?.toMillis() ?? Infinity)
+        )
+        setItems(docs.map(({ id, data }) => ({ ...pickItemFields(data), id })))
+      },
+      (err) => setLoadError(err.message)
+    )
+  }, [dungeonId])
+
+  async function onSave(item: ItemFields, id: string | undefined) {
+    if (id) {
+      await updateDoc(doc(db, "dungeons", dungeonId, "items", id), item)
+    } else {
+      await addDoc(collection(db, "dungeons", dungeonId, "items"), {
+        ...item,
+        createdAt: serverTimestamp(),
+      })
+    }
+  }
+
+  async function onRemove(id: string) {
+    await deleteDoc(doc(db, "dungeons", dungeonId, "items", id))
+  }
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+      <h2 className="font-heading text-lg font-semibold">Items</h2>
+      {loadError ? (
+        <p className="text-sm text-destructive">{loadError}</p>
+      ) : items === null ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : (
+        <ItemsEditor items={items} onSave={onSave} onRemove={onRemove} />
+      )}
+    </section>
+  )
+}

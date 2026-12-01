@@ -43,15 +43,22 @@ app/                  Next.js App Router
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
-  dashboard/page.tsx  Auth-gated placeholder dashboard; "Your dungeons" list + create flow
-  dungeons/[id]/page.tsx  View/edit a single dungeon (name only, for now)
+  dashboard/page.tsx  Auth-gated home after sign up/in: greeting, getting-started checklist, dungeons + characters panels, "On the horizon" cards
+  dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
+  dungeons/[id]/page.tsx  Dungeon dashboard: details, players/invite link, NPCs, creatures
+  dungeons/[id]/join/page.tsx  Invite-link target: adds the visitor to the dungeon's players
   globals.css         Tailwind + shadcn CSS variables
 components/
   theme-provider.tsx        next-themes wrapper
-  create-dungeon-dialog.tsx Modal form that writes a new doc to the `dungeons` collection
+  create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
+  dungeon-entity-list.tsx   Name+description list for a dungeon's npcs/creatures subcollections
+  items-editor.tsx          "Add item" form + list below it (edit/remove); used by the wizard and the dashboard
+  dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
+  dungeon-options.ts  Dungeon type + gameplay option lists for the wizard
+  items.ts            Item type, form parsing/validation (mirrored in firestore.rules)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
 hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
@@ -70,14 +77,28 @@ If a new file is added to `documentation/`, add a matching entry to `appendix.md
 Real, working pieces so far:
 
 - **Landing page** at `app/page.tsx` (see `documentation/branding.md` for the copy/content decisions) — marketing/informational, CTA now actually wired up (see below).
-- **Auth**: `/start` (sign up) and `/login` (sign in), both email/password via Firebase Auth. `/dashboard` is a placeholder page gated on being signed in.
-- **Dungeon creation, first slice**: a "Create dungeon" button on the dashboard opens a modal (`components/create-dungeon-dialog.tsx`) that takes just a name and writes it to Firestore's `dungeons` collection with the creator's uid as `master`. The dashboard live-queries and lists the signed-in user's own dungeons by name, each linking to `app/dungeons/[id]/page.tsx`, which shows the dungeon and lets its master edit the name (only field there is, so far). See `documentation/firestore-schema.md` for the schema and `firestore.rules` for access control.
+- **Auth**: `/start` (sign up) and `/login` (sign in), both email/password via Firebase Auth. `/dashboard` is the auth-gated home users land on after signing up or in: a "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), a getting-started checklist shown until the user has a dungeon, a "Your dungeons" panel (real) next to a "Your characters" panel (placeholder until character creation exists), and "On the horizon" cards for the unbuilt features.
+- **Dungeon creation**: "Create dungeon" on the dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → gameplay (story based, balanced, calculated; "create new game system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
-Still unbuilt: character creation, session voice logging, stat tracking, the interactive map/fog of war, the dice roller, and everything about a dungeon beyond its name.
+Still unbuilt: character creation (so players join without a character for now), joined dungeons on a player's dashboard, what gameplay modes actually do, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+
+## Local preview after every change
+
+The user previews changes on their phone over local Wi-Fi. After **every** change:
+
+1. Say whether the dev server needs restarting. Code changes hot-reload, but changes to `next.config.ts`, `.env.local`, or installed packages need a restart. If it needs one, give the command: `npx next dev -H 0.0.0.0`. `allowedDevOrigins` in `next.config.ts` lets the LAN IP load the dev server's JS.
+2. **Always send the preview links**, pointing at the page that changed:
+   - Mac: `http://localhost:3000/<path>`
+   - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.
+3. To get in quickly, use the **Dev sign in** button on `/login`. It's dev-only, and its credentials are in the gitignored `.env.local`.
+
+## Mobile conventions
+
+- **Text inputs, textareas and selects must be at least 16px on mobile**: use `text-base md:text-sm`, never plain `text-sm`. iOS Safari zooms the page when a field under 16px is focused, which pushes buttons off screen.
 
 ## Notes for future work
 
-- What a dungeon actually needs beyond `name` (description, map, NPCs, encounters) isn't designed yet — see the Open questions in `documentation/firestore-schema.md`.
+- Dungeon fields beyond type/gameplay are free text for now; see the Open questions in `documentation/firestore-schema.md`.
 - Voice-to-text will need a decision on approach (Web Speech API vs. a cloud STT service) — document the choice and any API keys/config needed once decided.
 - No Firebase CLI project locally yet (no `firebase.json`) — worth setting up once there's a real deploy workflow, so `firestore.rules` changes don't have to be pasted into the console by hand.
 - Keep this file updated as real features land, since the stack has some non-default choices (base-ui instead of Radix, hugeicons instead of lucide, a bleeding-edge Next.js version) that are easy to get wrong by assuming defaults.

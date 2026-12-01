@@ -6,10 +6,11 @@ import { useState, type FormEvent } from "react"
 import { signInWithEmailAndPassword } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
+import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { auth } from "@/lib/firebase"
 
 const inputClass =
-  "h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+  "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -77,6 +78,8 @@ export default function LoginPage() {
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>
+
+        <DevSignInButton />
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           New here?{" "}

@@ -8,30 +8,87 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMasterOf(dungeonId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/dungeons/$(dungeonId)).data.master
+          == request.auth.uid;
+    }
+
     match /dungeons/{dungeonId} {
-      // Only the dungeon's master (creator) can read it, for now — there's
-      // no player-invite/membership system yet, so there's no one else who
-      // should have access. Revisit once players can join a dungeon.
-      allow read: if request.auth != null
-        && request.auth.uid == resource.data.master;
+      // The master and anyone who joined via the invite link can read it.
+      // (Dungeons created before the wizard have no `players` field.)
+      allow read: if signedIn()
+        && (request.auth.uid == resource.data.master
+          || request.auth.uid in resource.data.get('players', []));
 
       // Anyone signed in can create a dungeon, but only with themselves as
-      // master — you can't create a dungeon "owned" by someone else's uid.
-      allow create: if request.auth != null
+      // master, an empty player list, and a known type/gameplay mode.
+      allow create: if signedIn()
         && request.auth.uid == request.resource.data.master
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.type in
+          ['medieval', 'post-apocalyptic', 'modern-day', 'future-civ', 'type-2-civ']
+        && request.resource.data.gameplay in ['story', 'balanced', 'calculated']
+        && request.resource.data.players == [];
+
+      // The master can update anything except who the master is.
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.master
+        && request.resource.data.master == resource.data.master
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100;
 
-      // Only the master can update, and master can't be reassigned to
-      // someone else via an update (no "giving away" a dungeon this way).
-      allow update: if request.auth != null
-        && request.auth.uid == resource.data.master
-        && request.resource.data.master == resource.data.master;
+      // Joining: any other signed-in user (who has the invite link, i.e. the
+      // dungeon id) may add exactly themselves to `players`, and touch nothing
+      // else.
+      allow update: if signedIn()
+        && request.auth.uid != resource.data.master
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+        && request.resource.data.players.toSet()
+          == resource.data.get('players', []).toSet().union([request.auth.uid].toSet());
 
       // Only the master can delete.
-      allow delete: if request.auth != null
+      allow delete: if signedIn()
         && request.auth.uid == resource.data.master;
+
+      // Items: DM-only for now. Mirrors the validation in lib/items.ts.
+      match /items/{itemId} {
+        allow read, delete: if isMasterOf(dungeonId);
+        allow create, update: if isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['name', 'description', 'durability', 'strength', 'effects', 'lore', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+          && request.resource.data.durability is int
+          && request.resource.data.durability >= 0
+          && request.resource.data.durability <= 9999
+          && request.resource.data.strength is int
+          && request.resource.data.strength >= 0
+          && request.resource.data.strength <= 9999
+          && request.resource.data.effects is string
+          && request.resource.data.lore is string;
+      }
+
+      // NPCs and creatures are DM-only for now: players can't see them.
+      match /{sub}/{entityId} {
+        allow read, delete: if (sub == 'npcs' || sub == 'creatures')
+          && isMasterOf(dungeonId);
+        allow create, update: if (sub == 'npcs' || sub == 'creatures')
+          && isMasterOf(dungeonId)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100;
+      }
     }
 
     // Everything else is denied by default — Firestore rules are deny-first,
