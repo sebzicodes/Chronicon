@@ -1,9 +1,8 @@
 rules_version = '2';
 
 // See documentation/firestore-schema.md for the data model these rules
-// enforce. This project doesn't have the Firebase CLI wired up yet (no
-// firebase.json), so deploy this by pasting it into the Firebase console:
-// Build -> Firestore Database -> Rules tab -> Publish.
+// enforce. Deploy with: npx firebase-tools deploy --only firestore:rules
+// (or paste into the Firebase console: Firestore Database -> Rules -> Publish).
 
 service cloud.firestore {
   match /databases/{database}/documents {

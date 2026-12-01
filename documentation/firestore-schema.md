@@ -2,7 +2,7 @@
 
 The data model for what's actually stored in Firestore, collection by collection. Update this file in the same pass any time a collection's fields or access rules change — `firestore.rules` and this file should never drift apart.
 
-**Setup status:** Firebase is wired up via the client SDK only (`lib/firebase.ts`) — there's no Firebase CLI project locally (no `firebase.json`/`.firebaserc`), so `firestore.rules` isn't auto-deployed. Apply rule changes by pasting `firestore.rules` into the Firebase console: **Build → Firestore Database → Rules tab → Publish.**
+**Deploying rules:** `npx firebase-tools deploy --only firestore:rules` (config in `firebase.json` / `.firebaserc`, project `chronicon-1cccd`; run `npx firebase-tools login` once first). Or paste `firestore.rules` into the Firebase console: **Build → Firestore Database → Rules tab → Publish.**
 
 ## `dungeons`
 

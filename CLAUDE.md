@@ -30,7 +30,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
   - **Auth**: email/password only for now (Firebase Auth). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
   - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
-  - No Firebase CLI project locally (no `firebase.json`/`.firebaserc`) — `firestore.rules` has to be pasted into the Firebase console's Rules tab manually until that's set up.
+  - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`). Deploy rules with `npx firebase-tools deploy --only firestore:rules`; run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
 - **Path alias**: `@/*` maps to the project root (see `tsconfig.json`), matching the shadcn aliases (`@/components`, `@/components/ui`, `@/lib`, `@/hooks`).
 - **Tooling**: ESLint (`eslint-config-next`, flat config in `eslint.config.mjs`), Prettier with `prettier-plugin-tailwindcss` for class sorting (no semicolons, double quotes, tab width 2, print width 80 — see `.prettierrc`).
   - Scripts: `npm run dev`, `build`, `start`, `lint`, `format`, `typecheck`.
@@ -63,7 +63,8 @@ lib/
 hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
 public/               Static assets
-firestore.rules        Firestore security rules (paste into console — no CLI project locally)
+firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
+firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
 ```
 
 ## Documentation directory
@@ -100,5 +101,4 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
 
 - Dungeon fields beyond type/gameplay are free text for now; see the Open questions in `documentation/firestore-schema.md`.
 - Voice-to-text will need a decision on approach (Web Speech API vs. a cloud STT service) — document the choice and any API keys/config needed once decided.
-- No Firebase CLI project locally yet (no `firebase.json`) — worth setting up once there's a real deploy workflow, so `firestore.rules` changes don't have to be pasted into the console by hand.
 - Keep this file updated as real features land, since the stack has some non-default choices (base-ui instead of Radix, hugeicons instead of lucide, a bleeding-edge Next.js version) that are easy to get wrong by assuming defaults.
