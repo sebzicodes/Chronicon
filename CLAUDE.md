@@ -15,7 +15,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 
 ## Tech stack
 
-- **Framework**: Next.js `16.2.6` (App Router), React `19.2.4`, TypeScript, `type: module` in package.json.
+- **Framework**: Next.js `16.4.6` (App Router), React `19.2.4`, TypeScript, `type: module` in package.json.
   - ⚠️ This is a very recent Next.js release. `AGENTS.md` in the repo root explicitly flags that this version has breaking changes vs. what's likely in an LLM's training data — APIs, conventions, and file structure may differ. **Check `node_modules/next/dist/docs/` for the actual current docs before writing Next-specific code**, and watch for deprecation warnings.
 - **UI**: [shadcn/ui] — `components.json` config:
   - style: `base-vega`, base color: `mist`, CSS variables enabled, no class prefix.
