@@ -92,7 +92,7 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
    - Mac: `http://localhost:3000/<path>`
    - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.
    - Off the home Wi-Fi: run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. The URL is public, and anyone who opens it can use the Dev sign in button.
-3. To get in quickly, use the **Dev sign in** button on `/login`. It's dev-only, and its credentials are in the gitignored `.env.local`.
+3. To get in quickly, use the **Dev sign in** button on `/login`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's dungeons (and their items/NPCs/creatures), deletes the Firebase user, and recreates it with a fresh uid.
 
 ## Mobile conventions
 
