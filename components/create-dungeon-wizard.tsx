@@ -109,7 +109,7 @@ export function CreateDungeonWizard() {
         (value) => typeof value === "string" && value.trim()
       )
     if (hasWork && !window.confirm("Discard this dungeon?")) return
-    router.push("/dashboard")
+    router.push("/dungeons")
   }
 
   /** Returns an error message if the current step can't be left yet. */

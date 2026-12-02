@@ -83,7 +83,7 @@ export default function JoinDungeonPage() {
           {joining ? "Joining…" : "Join dungeon"}
         </Button>
         <Link
-          href="/dashboard"
+          href="/dungeons"
           className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
         >
           Not now

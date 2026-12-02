@@ -43,13 +43,21 @@ app/                  Next.js App Router
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
-  dashboard/page.tsx  Auth-gated home after sign up/in: greeting, getting-started checklist, dungeons + characters panels, "On the horizon" cards
+  dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
+  dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined dungeons
+  libraries/page.tsx  Libraries dashboard: lore, backstories, characters, NPCs, creatures, items (all placeholders)
+  friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
+  profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon dashboard: details, players/invite link, NPCs, creatures
   dungeons/[id]/join/page.tsx  Invite-link target: adds the visitor to the dungeon's players
   globals.css         Tailwind + shadcn CSS variables
 components/
   theme-provider.tsx        next-themes wrapper
+  app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
+  app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
+  user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
   create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
   dungeon-entity-list.tsx   Name+description list for a dungeon's npcs/creatures subcollections
   items-editor.tsx          "Add item" form + list below it (edit/remove); used by the wizard and the dashboard
@@ -59,9 +67,12 @@ lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
   dungeon-options.ts  Dungeon type + gameplay option lists for the wizard
   items.ts            Item type, form parsing/validation (mirrored in firestore.rules)
+  profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
 hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
+  use-require-auth.ts  useAuth + redirect to /login when signed out
+  use-profile.ts       Live users/{uid} profile
 public/               Static assets
 firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
 firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
@@ -78,10 +89,13 @@ If a new file is added to `documentation/`, add a matching entry to `appendix.md
 Real, working pieces so far:
 
 - **Landing page** at `app/page.tsx` (see `documentation/branding.md` for the copy/content decisions) — marketing/informational, CTA now actually wired up (see below).
-- **Auth**: `/start` (sign up) and `/login` (sign in), both email/password via Firebase Auth. `/dashboard` is the auth-gated home users land on after signing up or in: a "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), a getting-started checklist shown until the user has a dungeon, a "Your dungeons" panel (real) next to a "Your characters" panel (placeholder until character creation exists), and "On the horizon" cards for the unbuilt features.
-- **Dungeon creation**: "Create dungeon" on the dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → gameplay (story based, balanced, calculated; "create new game system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
+- **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc.
+- **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
+- **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
+- **Profile** (`/profile`): initials avatar (photo uploads not built), name, email, join date, editable name/bio/tags, sign out.
+- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → gameplay (story based, balanced, calculated; "create new game system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
-Still unbuilt: character creation (so players join without a character for now), joined dungeons on a player's dashboard, what gameplay modes actually do, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+Still unbuilt: character creation (so players join without a character for now), everything in Libraries and Friends, dungeon templates, profile pictures, what gameplay modes actually do, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 
 ## Local preview after every change
 
@@ -91,8 +105,9 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
 2. **Always send the preview links**, pointing at the page that changed:
    - Mac: `http://localhost:3000/<path>`
    - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.
-   - Off the home Wi-Fi: run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. The URL is public, and anyone who opens it can use the Dev sign in button.
-3. To get in quickly, use the **Dev sign in** button on `/login`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's dungeons (and their items/NPCs/creatures), deletes the Firebase user, and recreates it with a fresh uid.
+   - Off the home Wi-Fi (preferred, private): Tailscale on both the Mac and the phone, same account. Phone URL: `http://<Mac's Tailscale IP>:3000/<path>`; get the IP with `/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4`. `allowedDevOrigins` already covers `100.*.*.*` and `*.ts.net`.
+   - Off the home Wi-Fi (public link): run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. The URL is public, and anyone who opens it can use the Dev sign in button.
+3. To get in quickly, use the **Dev sign in** button on `/login`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile and dungeons (and their items/NPCs/creatures), deletes the Firebase user, and recreates it (as "Dev Adventurer") with a fresh uid.
 
 ## Mobile conventions
 

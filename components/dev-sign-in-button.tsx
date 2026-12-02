@@ -6,26 +6,38 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   signInWithEmailAndPassword,
+  updateProfile,
 } from "firebase/auth"
 import { FirebaseError } from "firebase/app"
 import {
   collection,
   deleteDoc,
+  doc,
   getDocs,
   query,
+  serverTimestamp,
+  setDoc,
   where,
 } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import { auth, db } from "@/lib/firebase"
 
+const DEV_NAME = "Dev Adventurer"
+
 // Subcollections under each dungeon. Firestore doesn't cascade deletes, so
 // these must be emptied before the dungeon doc itself (their rules check the
 // parent dungeon's `master`, which fails once the parent is gone).
 const DUNGEON_SUBCOLLECTIONS = ["items", "npcs", "creatures"] as const
 
-/** Delete every dungeon the user is master of, including subcollections. */
+/**
+ * Delete everything the user owns: their profile, and every dungeon they're
+ * master of, including subcollections.
+ */
 async function deleteOwnedData(uid: string) {
+  // Tolerate failure: a leftover profile under the old uid is harmless, and
+  // this keeps dev sign-in working before the users rules are deployed.
+  await deleteDoc(doc(db, "users", uid)).catch(() => {})
   const dungeons = await getDocs(
     query(collection(db, "dungeons"), where("master", "==", uid))
   )
@@ -89,7 +101,19 @@ export function DevSignInButton() {
           throw err
         }
       }
-      await createUserWithEmailAndPassword(auth, email!, password!)
+      const { user } = await createUserWithEmailAndPassword(
+        auth,
+        email!,
+        password!
+      )
+      // Same starting profile a real sign-up gets.
+      await updateProfile(user, { displayName: DEV_NAME })
+      await setDoc(doc(db, "users", user.uid), {
+        displayName: DEV_NAME,
+        bio: "",
+        tags: [],
+        createdAt: serverTimestamp(),
+      }).catch(() => {})
       router.push("/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")

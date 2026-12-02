@@ -3,16 +3,19 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
-import { createUserWithEmailAndPassword } from "firebase/auth"
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
+import { doc, serverTimestamp, setDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
-import { auth } from "@/lib/firebase"
+import { auth, db } from "@/lib/firebase"
+import { NAME_MAX } from "@/lib/profile"
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 export default function SignUpPage() {
   const router = useRouter()
+  const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +27,22 @@ export default function SignUpPage() {
     setSubmitting(true)
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password)
+      const { user } = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      )
+      const displayName = name.trim()
+      // The name feeds the avatar initials. Save it to Auth and start the
+      // users/{uid} profile; a failed profile write shouldn't block sign up,
+      // since the profile page can create it later.
+      await updateProfile(user, { displayName })
+      await setDoc(doc(db, "users", user.uid), {
+        displayName,
+        bio: "",
+        tags: [],
+        createdAt: serverTimestamp(),
+      }).catch(() => {})
       router.push("/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
@@ -43,6 +61,21 @@ export default function SignUpPage() {
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="name" className="text-sm font-medium">
+              Name
+            </label>
+            <input
+              id="name"
+              autoComplete="name"
+              required
+              maxLength={NAME_MAX}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={inputClass}
+            />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className="text-sm font-medium">
               Email

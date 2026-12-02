@@ -152,10 +152,10 @@ export default function DungeonDashboardPage() {
   return (
     <div className="mx-auto flex min-h-svh max-w-4xl flex-col gap-6 px-6 py-16">
       <Link
-        href="/dashboard"
+        href="/dungeons"
         className="text-sm text-muted-foreground hover:underline"
       >
-        ← Back to dashboard
+        ← Back to dungeons
       </Link>
 
       {notFound ? (

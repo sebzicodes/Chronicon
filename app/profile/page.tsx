@@ -1,0 +1,247 @@
+"use client"
+
+import { useState, type FormEvent } from "react"
+import { signOut, updateProfile, type User } from "firebase/auth"
+import { doc, serverTimestamp, setDoc } from "firebase/firestore"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Logout01Icon } from "@hugeicons/core-free-icons"
+
+import { AppPage } from "@/components/app-page"
+import { UserAvatar } from "@/components/user-avatar"
+import { Button } from "@/components/ui/button"
+import { useProfile } from "@/hooks/use-profile"
+import { auth, db } from "@/lib/firebase"
+import {
+  BIO_MAX,
+  NAME_MAX,
+  nameFor,
+  parseTags,
+  validateProfile,
+  type Profile,
+} from "@/lib/profile"
+
+const inputClass =
+  "w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+
+export default function ProfilePage() {
+  return (
+    <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
+      {(user) => <ProfileDashboard user={user} />}
+    </AppPage>
+  )
+}
+
+function ProfileDashboard({ user }: { user: User }) {
+  const { loaded, profile, error } = useProfile(user.uid)
+  const [editing, setEditing] = useState(false)
+
+  const name = nameFor(user, profile ?? undefined)
+  const memberSince = user.metadata.creationTime
+    ? new Date(user.metadata.creationTime).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : null
+
+  return (
+    <>
+      <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+        {/* Profile picture: initials until photo uploads exist. */}
+        <UserAvatar name={name} className="size-24 text-3xl" />
+        <div className="min-w-0">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
+            {name}
+          </h1>
+          <p className="mt-1 text-sm break-all text-muted-foreground">
+            {user.email}
+          </p>
+          {memberSince ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Adventuring since {memberSince}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      {!loaded ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : editing ? (
+        <ProfileForm
+          user={user}
+          initial={{
+            displayName: name,
+            bio: profile?.bio ?? "",
+            tags: profile?.tags ?? [],
+          }}
+          isNew={!profile}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <section className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground">
+          <div>
+            <h2 className="text-sm font-semibold">Bio</h2>
+            {profile?.bio ? (
+              <p className="mt-2 text-sm whitespace-pre-wrap">{profile.bio}</p>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                No bio yet. Tell your party who you are at the table.
+              </p>
+            )}
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold">Tags</h2>
+            {profile?.tags.length ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {profile.tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-border px-3 py-1 text-xs"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                No tags yet. Try &quot;DM&quot;, &quot;Rules lawyer&quot; or
+                &quot;Weekend player&quot;.
+              </p>
+            )}
+          </div>
+          <Button className="self-start" onClick={() => setEditing(true)}>
+            Edit profile
+          </Button>
+        </section>
+      )}
+
+      <section className="border-t border-border pt-6">
+        <Button variant="outline" onClick={() => signOut(auth)}>
+          <HugeiconsIcon icon={Logout01Icon} data-icon="inline-start" />
+          Sign out
+        </Button>
+      </section>
+    </>
+  )
+}
+
+function ProfileForm({
+  user,
+  initial,
+  isNew,
+  onDone,
+}: {
+  user: User
+  initial: Pick<Profile, "displayName" | "bio" | "tags">
+  isNew: boolean
+  onDone: () => void
+}) {
+  const [displayName, setDisplayName] = useState(initial.displayName)
+  const [bio, setBio] = useState(initial.bio)
+  const [tags, setTags] = useState(initial.tags.join(", "))
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const next = {
+      displayName: displayName.trim(),
+      bio: bio.trim(),
+      tags: parseTags(tags),
+    }
+    const problem = validateProfile(next)
+    if (problem) {
+      setError(problem)
+      return
+    }
+
+    setSaving(true)
+    setError(null)
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        isNew ? { ...next, createdAt: serverTimestamp() } : next,
+        { merge: true }
+      )
+      // Keep the Auth name in step for anywhere that reads it directly.
+      if (user.displayName !== next.displayName) {
+        await updateProfile(user, { displayName: next.displayName })
+      }
+      onDone()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save profile.")
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground"
+    >
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="displayName" className="text-sm font-medium">
+          Name
+        </label>
+        <input
+          id="displayName"
+          required
+          maxLength={NAME_MAX}
+          value={displayName}
+          onChange={(event) => setDisplayName(event.target.value)}
+          className={`${inputClass} h-9`}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="bio" className="text-sm font-medium">
+          Bio
+        </label>
+        <textarea
+          id="bio"
+          rows={5}
+          maxLength={BIO_MAX}
+          value={bio}
+          onChange={(event) => setBio(event.target.value)}
+          placeholder="What do you play? How long have you been rolling dice?"
+          className={`${inputClass} py-2`}
+        />
+        <p className="text-xs text-muted-foreground">
+          {bio.length}/{BIO_MAX}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="tags" className="text-sm font-medium">
+          Tags
+        </label>
+        <input
+          id="tags"
+          value={tags}
+          onChange={(event) => setTags(event.target.value)}
+          placeholder="DM, Rogue main, Weekend player"
+          className={`${inputClass} h-9`}
+        />
+        <p className="text-xs text-muted-foreground">Separate with commas.</p>
+      </div>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      <div className="flex gap-2">
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onDone}
+          disabled={saving}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}
