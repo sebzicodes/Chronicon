@@ -7,6 +7,7 @@ import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 import { doc, serverTimestamp, setDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
+import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { auth, db } from "@/lib/firebase"
 import { NAME_MAX } from "@/lib/profile"
 
@@ -113,6 +114,8 @@ export default function SignUpPage() {
             {submitting ? "Creating account…" : "Create account"}
           </Button>
         </form>
+
+        <DevSignInButton />
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already adventuring?{" "}
