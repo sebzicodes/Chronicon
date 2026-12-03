@@ -51,7 +51,7 @@ app/                  Next.js App Router
   libraries/[kind]/new/page.tsx   Same wizard with the kind preset (?system=&world=&dungeon= preset those and add the result to that dungeon)
   libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), edit, delete
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
-  (List cards: tap to reveal Edit / Delete / Play; after create or edit the list highlights the saved one via ?created= / ?updated=)
+  (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use jumps to its #dungeons panel; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out

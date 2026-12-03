@@ -155,6 +155,18 @@ function EntityDetail({
           world={entity.world}
           details={entity.details}
         />
+        {isOwner ? (
+          <Button
+            className="self-end"
+            onClick={() =>
+              document
+                .getElementById("dungeons")
+                ?.scrollIntoView({ block: "start", behavior: "smooth" })
+            }
+          >
+            {info.kind === "character" ? "Play" : "Use"}
+          </Button>
+        ) : null}
       </article>
 
       {isOwner ? (
@@ -186,7 +198,16 @@ function CompatibleDungeons({
   const systemLabel = systemById(entity.system)?.label
 
   return (
-    <aside className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
+    <aside
+      id="dungeons"
+      // Play / Use on a library card links here: the page loads async, so
+      // the browser can't scroll to the hash itself.
+      ref={(el) => {
+        if (el && window.location.hash === "#dungeons")
+          el.scrollIntoView({ block: "start", behavior: "smooth" })
+      }}
+      className="flex scroll-mt-4 flex-col gap-3 self-start rounded-xl border border-border bg-card p-5"
+    >
       <h2 className="font-heading text-lg font-semibold">
         Compatible dungeons
       </h2>
