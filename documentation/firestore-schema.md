@@ -101,7 +101,7 @@ Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard. Each e
 | `sheet` | `map` | Copy of the library entity's sheet at the time it was added. |
 | `world`, `details` | | Copied from the library entity (`world` absent for pre-world entities). |
 | `visibility` | `string` | Starts as the library entity's setting; the master can change it per dungeon. |
-| `sourceId` | `string` | Id of the library doc it was copied from, or `"template"` for ones a dungeon template created (`lib/create-from-template.ts`). |
+| `sourceId` | `string` | Id of the library doc it was copied from, `"template"` for ones a dungeon template created (`lib/create-from-template.ts`), or `"catalog:{id}"` for ready-made ones (`lib/npc-catalog/`). |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list is sorted oldest-first client-side. |
 
 Older entries have only `name` + `description` (free text); they still display and can be removed, but new ones can't be created that way.

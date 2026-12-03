@@ -26,6 +26,7 @@ import {
 } from "@/lib/entities"
 import { keepDungeon } from "@/lib/dungeon-draft"
 import { addEntityToDungeon } from "@/lib/entity-actions"
+import { catalogSourceId, entityCatalog } from "@/lib/npc-catalog"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
 import { cn } from "@/lib/utils"
@@ -78,6 +79,9 @@ export function DungeonEntityList({
   const compatible = library?.items.filter((e) => e.system === system) ?? []
   const [pick, setPick] = useState("")
   const [adding, setAdding] = useState(false)
+  // Built-in NPCs / beasts, named for this dungeon's world.
+  const catalog = system ? entityCatalog(kind, system, world ?? "medieval") : []
+  const [catalogPick, setCatalogPick] = useState("")
 
   useEffect(() => {
     return onSnapshot(
@@ -118,6 +122,30 @@ export function DungeonEntityList({
       await addEntityToDungeon(kind, entity, dungeonId)
       await keepDungeon(dungeonId)
       setPick("")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.")
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  async function onAddFromCatalog() {
+    const entity = catalog.find((e) => e.id === catalogPick)
+    if (!entity) return
+    setAdding(true)
+    setError(null)
+    try {
+      await addEntityToDungeon(
+        kind,
+        {
+          ...entity,
+          id: catalogSourceId(entity.id),
+          visibility: "private",
+        },
+        dungeonId
+      )
+      await keepDungeon(dungeonId)
+      setCatalogPick("")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
     } finally {
@@ -181,6 +209,29 @@ export function DungeonEntityList({
         <p className="text-xs text-muted-foreground">
           No {systemById(system)?.label} {info.pluralLower} in your library yet.
         </p>
+      ) : null}
+
+      {catalog.length > 0 ? (
+        <div className="flex gap-2">
+          <select
+            aria-label={`Add a ready-made ${singular}`}
+            value={catalogPick}
+            onChange={(e) => setCatalogPick(e.target.value)}
+            className={selectClass}
+          >
+            <option value="">
+              Ready-made {info.pluralLower} ({catalog.length})…
+            </option>
+            {catalog.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name} · {e.role}
+              </option>
+            ))}
+          </select>
+          <Button onClick={onAddFromCatalog} disabled={!catalogPick || adding}>
+            Add
+          </Button>
+        </div>
       ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
