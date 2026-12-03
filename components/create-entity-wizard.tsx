@@ -307,7 +307,12 @@ export function CreateEntityWizard({
             )
           )
         }
-        nav.leave(`/dungeons/${dungeonId}`)
+        // Back to the lobby, with the new one outlined.
+        nav.leave(
+          kind === "character"
+            ? `/dungeons/${dungeonId}?created=party`
+            : `/dungeons/${dungeonId}?created=${info.collection}/${savedIds.current.copyId}`
+        )
       } else {
         // Back to the full list, with the new one highlighted.
         nav.leave(`/libraries/${info.collection}?created=${ref.id}`)

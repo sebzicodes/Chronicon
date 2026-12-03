@@ -12,6 +12,7 @@ import {
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { SheetView } from "@/components/sheet-view"
 import { VisibilityTag } from "@/components/visibility"
+import { LORE_KINDS, readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
 import { readDetails, sheetSummary, type Sheet } from "@/lib/entities"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item } from "@/lib/items"
@@ -37,7 +38,7 @@ type EntityCopy = {
  */
 function useShared<T>(
   dungeonId: string,
-  sub: "items" | "npcs" | "creatures",
+  sub: "items" | "npcs" | "creatures" | "lore",
   read: (data: Record<string, unknown>) => T | null
 ) {
   const key = `${dungeonId}/${sub}`
@@ -99,21 +100,52 @@ function readCopy(data: Record<string, unknown>): EntityCopy | null {
   }
 }
 
+function readLore(data: Record<string, unknown>): LoreEntry {
+  return readLoreEntry("", data)
+}
+
 /**
  * What players and other viewers of a dungeon see of its content: only the
- * items, NPCs and creatures the DM has set to Link or Public. Renders
+ * lore, backstories, items, NPCs and creatures the DM has set to Link or
+ * Public. Renders
  * nothing if none are shared.
  */
 export function DungeonSharedContent({ dungeonId }: { dungeonId: string }) {
   const items = useShared(dungeonId, "items", readItem)
   const npcs = useShared(dungeonId, "npcs", readCopy)
   const creatures = useShared(dungeonId, "creatures", readCopy)
+  const lore = useShared(dungeonId, "lore", readLore)
   const [open, setOpen] = useState<string | null>(null)
 
-  if (!items?.length && !npcs?.length && !creatures?.length) return null
+  if (!items?.length && !npcs?.length && !creatures?.length && !lore?.length)
+    return null
 
   return (
     <>
+      {(["lore", "backstory"] as const).map((kind) => {
+        const list = lore?.filter((entry) => entry.kind === kind) ?? []
+        return list.length ? (
+          <section
+            key={kind}
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
+          >
+            <h2 className="font-heading text-lg font-semibold">
+              {LORE_KINDS[kind].title}
+            </h2>
+            <ul className="flex flex-col divide-y divide-border">
+              {list.map((entry) => (
+                <li key={entry.id} className="flex flex-col gap-1 py-3">
+                  <p className="font-medium">{entry.title}</p>
+                  <p className="text-sm whitespace-pre-wrap text-muted-foreground">
+                    {entry.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null
+      })}
+
       {items?.length ? (
         <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
           <h2 className="font-heading text-lg font-semibold">Items</h2>

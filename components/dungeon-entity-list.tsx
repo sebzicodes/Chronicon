@@ -16,6 +16,7 @@ import { SheetView } from "@/components/sheet-view"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import { readVisibility, type Visibility } from "@/lib/visibility"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useHighlight } from "@/hooks/use-highlight"
 import { useLibrary } from "@/hooks/use-library"
 import {
   ENTITY_KINDS,
@@ -26,6 +27,7 @@ import {
 import { addEntityToDungeon } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
+import { cn } from "@/lib/utils"
 import { byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
 
 type Entry = {
@@ -53,6 +55,7 @@ export function DungeonEntityList({
   system,
   world,
   emptyText,
+  highlightId,
 }: {
   uid: string
   dungeonId: string
@@ -61,11 +64,14 @@ export function DungeonEntityList({
   /** The dungeon's world type: same-world entries are listed first. */
   world: WorldId | undefined
   emptyText: string
+  /** Just created: outlined and scrolled into view. */
+  highlightId?: string
 }) {
   const info = ENTITY_KINDS[kind]
   const [entries, setEntries] = useState<Entry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const highlight = useHighlight(highlightId, entries !== null)
 
   const library = useLibrary(uid, info.collection)
   const compatible = library?.items.filter((e) => e.system === system) ?? []
@@ -129,7 +135,10 @@ export function DungeonEntityList({
   const singular = info.singularLower
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+    <section
+      id={info.collection}
+      className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-semibold">{info.plural}</h2>
         {system ? (
@@ -183,7 +192,14 @@ export function DungeonEntityList({
             const hasSheet = entry.system && entry.sheet
             const isOpen = open === entry.id
             return (
-              <li key={entry.id} className="flex flex-col gap-3 py-3">
+              <li
+                key={entry.id}
+                ref={highlight.ref(entry.id)}
+                className={cn(
+                  "-mx-2 flex flex-col gap-3 rounded-lg px-2 py-3",
+                  highlight.is(entry.id) && "ring-2 ring-primary"
+                )}
+              >
                 <div className="flex items-start justify-between gap-4">
                   <button
                     type="button"
