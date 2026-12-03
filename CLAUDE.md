@@ -55,8 +55,8 @@ app/                  Next.js App Router
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
-  friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
-  profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
+  friends/page.tsx    Friends dashboard: player search (public profiles); friends list, chat, share placeholders
+  profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon lobby: overview tiles (counts, jump links), story/equipment/magic, players/invite link + party, your character, lore, backstories, items, NPCs, creatures, "Begin the Adventure" at the bottom; ?created={section}/{id} outlines what was just made
   dungeons/[id]/lore/new/page.tsx  Full-screen create/edit for a lore entry or backstory (?kind= / ?edit=), returns to the lobby
@@ -68,6 +68,7 @@ components/
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  user-search.tsx           Name search over public profiles (directory), with an optional per-result action
   section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
   create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
   dungeon-entity-list.tsx   A dungeon's NPCs/creatures: add matching-system entries from the library or create new
@@ -106,7 +107,7 @@ lib/
   items.ts            Item type and categories, form parsing/validation (mirrored in firestore.rules)
   rarity.ts           Item rarity: broken → poor → standard → rare → legendary → mythical
   item-catalog/       Built-in items per world type × category, fewer at each rarity (see documentation/items.md)
-  profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules)
+  profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
 hooks/
@@ -136,7 +137,7 @@ Real, working pieces so far:
 - **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc.
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
-- **Profile** (`/profile`): initials avatar (photo uploads not built), name, email, join date, editable name/bio/tags, sign out.
+- **Profile** (`/profile`): initials avatar (photo uploads not built), name, email, join date, editable name/bio/tags, **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Items**: every item has a category and a rarity (Broken, Poor, Standard, Rare, Legendary, Mythical: grey → red → green → orange → purple → white), shown as a colored label and a glow on its card. A built-in catalog has items per world type × category, fewer at each rarity (6/5/4/3/2/1). Items live in dungeons (wizard + dashboard) and in the Items library (Libraries → Items). See `documentation/items.md`.

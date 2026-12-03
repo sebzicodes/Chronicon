@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
+import { OptionList } from "@/components/form-fields"
 import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
@@ -16,8 +17,11 @@ import {
   NAME_MAX,
   nameFor,
   parseTags,
+  PROFILE_VISIBILITIES,
+  syncDirectory,
   validateProfile,
   type Profile,
+  type ProfileVisibility,
 } from "@/lib/profile"
 
 const inputClass =
@@ -77,6 +81,7 @@ function ProfileDashboard({ user }: { user: User }) {
             tags: profile?.tags ?? [],
           }}
           isNew={!profile}
+          visibility={profile?.visibility ?? "private"}
           onDone={() => setEditing(false)}
         />
       ) : (
@@ -117,6 +122,10 @@ function ProfileDashboard({ user }: { user: User }) {
         </section>
       )}
 
+      {loaded ? (
+        <PrivacyCard user={user} name={name} profile={profile} />
+      ) : null}
+
       <section className="border-t border-border pt-6">
         <Button variant="outline" onClick={() => signOut(auth)}>
           <HugeiconsIcon icon={Logout01Icon} data-icon="inline-start" />
@@ -131,10 +140,12 @@ function ProfileForm({
   user,
   initial,
   isNew,
+  visibility,
   onDone,
 }: {
   user: User
   initial: Pick<Profile, "displayName" | "bio" | "tags">
+  visibility: ProfileVisibility
   isNew: boolean
   onDone: () => void
 }) {
@@ -165,6 +176,8 @@ function ProfileForm({
         isNew ? { ...next, createdAt: serverTimestamp() } : next,
         { merge: true }
       )
+      // A public profile's search listing shows the new name/bio/tags.
+      await syncDirectory(user.uid, { ...next, visibility })
       // Keep the Auth name in step for anywhere that reads it directly.
       if (user.displayName !== next.displayName) {
         await updateProfile(user, { displayName: next.displayName })
@@ -243,5 +256,66 @@ function ProfileForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+/**
+ * Profile privacy. Public lists the profile in the searchable directory;
+ * private removes it. Saves straight away.
+ */
+function PrivacyCard({
+  user,
+  name,
+  profile,
+}: {
+  user: User
+  name: string
+  profile: Profile | null
+}) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const current = profile?.visibility ?? "private"
+
+  async function choose(visibility: ProfileVisibility) {
+    if (visibility === current || saving) return
+    setSaving(true)
+    setError(null)
+    const fields = {
+      displayName: profile?.displayName || name,
+      bio: profile?.bio ?? "",
+      tags: profile?.tags ?? [],
+    }
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        profile
+          ? { visibility }
+          : { ...fields, visibility, createdAt: serverTimestamp() },
+        { merge: true }
+      )
+      await syncDirectory(user.uid, { ...fields, visibility })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <div>
+        <h2 className="text-sm font-semibold">Profile privacy</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choose whether other players can find you with Search on the Friends
+          page.
+        </p>
+      </div>
+      <OptionList
+        options={PROFILE_VISIBILITIES}
+        selected={current}
+        onSelect={(id) => choose(id as ProfileVisibility)}
+      />
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    </section>
   )
 }

@@ -44,6 +44,7 @@ async function deleteOwnedData(uid: string) {
   // Tolerate failure: a leftover profile under the old uid is harmless, and
   // this keeps dev sign-in working before the users rules are deployed.
   await deleteDoc(doc(db, "users", uid)).catch(() => {})
+  await deleteDoc(doc(db, "directory", uid)).catch(() => {})
   await Promise.all(
     LIBRARY_COLLECTIONS.map(async (name) => {
       const docs = await getDocs(
