@@ -127,3 +127,81 @@
     @apply font-mono;
   }
 }
+
+/*
+ * Item rarity (lib/rarity.ts), least to most valuable: grey, red, green,
+ * orange, purple, white. `--rarity` is the glow color, `--rarity-text` the
+ * label color (darker in light mode so it stays readable). Used through
+ * components/rarity.tsx: `rarity-{id}` sets the colors, `rarity-glow` adds
+ * the soft glow to a card, `rarity-tag` styles the label.
+ */
+.rarity-broken {
+  --rarity: oklch(0.65 0.01 250);
+  --rarity-text: oklch(0.5 0.01 250);
+}
+.rarity-poor {
+  --rarity: oklch(0.63 0.22 25);
+  --rarity-text: oklch(0.52 0.2 25);
+}
+.rarity-standard {
+  --rarity: oklch(0.7 0.18 150);
+  --rarity-text: oklch(0.5 0.15 150);
+}
+.rarity-rare {
+  --rarity: oklch(0.74 0.18 55);
+  --rarity-text: oklch(0.56 0.16 50);
+}
+.rarity-legendary {
+  --rarity: oklch(0.62 0.25 305);
+  --rarity-text: oklch(0.5 0.24 305);
+}
+.rarity-mythical {
+  --rarity: oklch(1 0 0);
+  --rarity-text: var(--foreground);
+}
+.dark .rarity-broken {
+  --rarity-text: oklch(0.75 0.01 250);
+}
+.dark .rarity-poor {
+  --rarity-text: oklch(0.72 0.17 25);
+}
+.dark .rarity-standard {
+  --rarity-text: oklch(0.78 0.16 150);
+}
+.dark .rarity-rare {
+  --rarity-text: oklch(0.8 0.15 60);
+}
+.dark .rarity-legendary {
+  --rarity-text: oklch(0.75 0.17 305);
+}
+.dark .rarity-mythical {
+  --rarity-text: oklch(1 0 0);
+}
+
+.rarity-glow {
+  border-color: color-mix(in oklch, var(--rarity) 55%, transparent);
+  box-shadow: 0 0 12px -3px color-mix(in oklch, var(--rarity) 70%, transparent);
+}
+/* White doesn't show on a white page: add a silver halo in light mode. */
+.rarity-mythical.rarity-glow {
+  border-color: oklch(0.88 0.005 250);
+  box-shadow:
+    inset 0 0 0 1px oklch(1 0 0),
+    0 0 14px 1px oklch(0.72 0.02 250 / 0.45);
+}
+.dark .rarity-mythical.rarity-glow {
+  border-color: oklch(1 0 0 / 70%);
+  box-shadow: 0 0 16px 0 oklch(1 0 0 / 55%);
+}
+
+.rarity-tag {
+  border-color: color-mix(in oklch, var(--rarity) 55%, transparent);
+  color: var(--rarity-text);
+}
+.rarity-mythical.rarity-tag {
+  border-color: oklch(0.8 0.005 250);
+}
+.dark .rarity-mythical.rarity-tag {
+  border-color: oklch(1 0 0 / 70%);
+  box-shadow: 0 0 6px oklch(1 0 0 / 40%);
+}

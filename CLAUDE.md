@@ -79,7 +79,7 @@ components/
   form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
   items-editor.tsx          "Add item" form + list below it (edit/remove) + "Add from catalog"; used by the wizard and the dashboard
   item-catalog-picker.tsx   Browse the built-in catalog by category and rarity, add copies
-  rarity.tsx                RarityTag
+  rarity.tsx                RarityTag (colored label) + rarityGlowClass() (rarity-colored glow on item cards; CSS in globals.css)
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/

@@ -9,12 +9,14 @@ import {
   type Timestamp,
 } from "firebase/firestore"
 
+import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { SheetView } from "@/components/sheet-view"
 import { VisibilityTag } from "@/components/visibility"
 import { readDetails, sheetSummary, type Sheet } from "@/lib/entities"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item } from "@/lib/items"
 import { isSystemId, type SystemId } from "@/lib/systems"
+import { cn } from "@/lib/utils"
 import { isWorldId, type WorldId } from "@/lib/worlds"
 
 type Shared<T> = { key: string; docs: (T & { id: string })[] }
@@ -115,13 +117,22 @@ export function DungeonSharedContent({ dungeonId }: { dungeonId: string }) {
       {items?.length ? (
         <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
           <h2 className="font-heading text-lg font-semibold">Items</h2>
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="flex flex-col gap-3">
             {items.map((item) => (
-              <li key={item.id} className="flex flex-col gap-1 py-3">
+              <li
+                key={item.id}
+                className={cn(
+                  "flex flex-col gap-1 rounded-xl border bg-card p-4",
+                  rarityGlowClass(item.rarity)
+                )}
+              >
                 <p className="font-medium">{item.name}</p>
                 <p className="text-xs text-muted-foreground">
                   Durability {item.durability} · Strength {item.strength}
                 </p>
+                <div className="my-1">
+                  <RarityTag value={item.rarity} />
+                </div>
                 <p className="text-sm whitespace-pre-wrap">
                   {item.description}
                 </p>

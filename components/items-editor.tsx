@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react"
 
 import { ItemCatalogPicker } from "@/components/item-catalog-picker"
-import { RarityTag } from "@/components/rarity"
+import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Tag } from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
@@ -311,7 +311,10 @@ export function ItemsEditor({
                 key={item.id}
                 className={cn(
                   "flex flex-col gap-2 rounded-xl border bg-card p-4",
-                  item.id === editingId ? "border-primary" : "border-border"
+                  rarityGlowClass(item.rarity),
+                  // Ring, not border: the border carries the rarity color.
+                  item.id === editingId &&
+                    "ring-2 ring-primary ring-offset-2 ring-offset-background"
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
