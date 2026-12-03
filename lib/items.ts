@@ -1,6 +1,9 @@
-// Structured dungeon items. Stored in `dungeons/{id}/items` — see
+// Structured items. Stored in `dungeons/{id}/items` (a dungeon's items) and
+// the top-level `items` collection (the user's Items library) — see
 // documentation/firestore-schema.md and firestore.rules (which re-checks these
 // same constraints).
+
+import type { Timestamp } from "firebase/firestore"
 
 import { readRarity, type Rarity } from "@/lib/rarity"
 import { readVisibility, type Visibility } from "@/lib/visibility"
@@ -172,5 +175,36 @@ export function pickItemFields(
     rarity: readRarity(item.rarity),
     // Items made before the setting existed are private.
     visibility: readVisibility(item.visibility),
+  }
+}
+
+/** An item in the user's Items library (top-level `items` collection). */
+export type LibraryItem = Item & {
+  owner: string
+  createdAt: Timestamp | null
+}
+
+/** Parses a library `items` doc; null if it's malformed. */
+export function toLibraryItem(
+  id: string,
+  data: Record<string, unknown>
+): LibraryItem | null {
+  if (typeof data.owner !== "string" || typeof data.name !== "string")
+    return null
+  return {
+    ...pickItemFields({
+      name: data.name,
+      description: String(data.description ?? ""),
+      durability: Number(data.durability ?? 0),
+      strength: Number(data.strength ?? 0),
+      effects: String(data.effects ?? ""),
+      lore: String(data.lore ?? ""),
+      category: data.category,
+      rarity: data.rarity,
+      visibility: data.visibility,
+    }),
+    id,
+    owner: data.owner,
+    createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
 }

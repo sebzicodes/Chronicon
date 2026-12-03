@@ -259,6 +259,46 @@ service cloud.firestore {
         && validLibraryEntity();
     }
 
+    // Items library: items the user owns (lib/items.ts). Same validation as
+    // dungeon items, plus `owner`. Owner-only unless shared (`visibility`):
+    // link/public ones can be opened by anyone signed in, and only public
+    // ones appear in queries.
+    match /items/{itemId} {
+      function validLibraryItem() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(
+            ['owner', 'name', 'description', 'durability', 'strength', 'effects',
+              'lore', 'category', 'rarity', 'visibility', 'createdAt'])
+          && data.owner == request.auth.uid
+          && validVisibility(data)
+          && validItemTags(data)
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 100
+          && data.description is string
+          && data.description.size() > 0
+          && data.durability is int
+          && data.durability >= 0
+          && data.durability <= 9999
+          && data.strength is int
+          && data.strength >= 0
+          && data.strength <= 9999
+          && data.effects is string
+          && data.lore is string;
+      }
+
+      allow get: if signedIn()
+        && (resource.data.owner == request.auth.uid || isShared(resource.data));
+      allow list: if signedIn()
+        && (resource.data.owner == request.auth.uid
+          || resource.data.visibility == 'public');
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && validLibraryItem();
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && validLibraryItem();
+    }
+
     // Profiles: owner-only for now (friends will need read access later).
     // Mirrors the limits in lib/profile.ts.
     match /users/{uid} {

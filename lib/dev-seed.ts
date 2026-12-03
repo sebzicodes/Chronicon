@@ -3,6 +3,7 @@
 // account. One of each kind of content per rule system:
 //   - a dungeon (with one item, plus the matching NPC and creature added)
 //   - a character, an NPC and a creature in the library
+//   - six items in the Items library, one per rarity
 // Everything is written as the signed-in dev user, so firestore.rules apply
 // exactly as they would for content made through the wizards.
 
@@ -16,6 +17,7 @@ import {
 
 import type { EntityCollection } from "@/lib/entities"
 import { db } from "@/lib/firebase"
+import { catalogFor } from "@/lib/item-catalog"
 import type { ItemCategoryId } from "@/lib/items"
 import type { Rarity } from "@/lib/rarity"
 import type {
@@ -269,6 +271,34 @@ export async function seedDevContent(uid: string) {
       name: entity.name,
       details: entity.details,
       sheet: entity.sheet,
+      visibility: "private",
+      createdAt: serverTimestamp(),
+    })
+  }
+  // Items library: one catalog item at each rarity, so every rarity color
+  // shows up. Medieval for the first three, post-apocalyptic for the rest.
+  const LIBRARY_ITEMS = [
+    "medieval.weapons.broken.0",
+    "medieval.armor.poor.1",
+    "medieval.tools.standard.3",
+    "post-apocalyptic.weapons.rare.1",
+    "post-apocalyptic.consumables.legendary.0",
+    "post-apocalyptic.relics.mythical.0",
+  ]
+  const catalog = [...catalogFor("medieval"), ...catalogFor("post-apocalyptic")]
+  for (const id of LIBRARY_ITEMS) {
+    const entry = catalog.find((item) => item.id === id)
+    if (!entry) continue
+    library.set(doc(collection(db, "items")), {
+      owner: uid,
+      name: entry.name,
+      description: entry.description,
+      durability: entry.durability,
+      strength: entry.strength,
+      effects: entry.effects,
+      lore: entry.lore,
+      category: entry.category,
+      rarity: entry.rarity,
       visibility: "private",
       createdAt: serverTimestamp(),
     })

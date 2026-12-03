@@ -31,3 +31,7 @@ Items saved before rarity existed read as `standard`. Ids are stored, so they mu
 - **All text is original.** Follow the legal section in `documentation/game-systems.md`: no names from other franchises, no copied text.
 
 **Using it:** `components/item-catalog-picker.tsx` browses one world (or lets the user pick one) by category and rarity. `ItemsEditor` shows it behind **Add from catalog** when given `catalog={{ world }}` (the dungeon wizard's items step and the dungeon dashboard's Items panel). Adding creates a private copy that the DM can then edit.
+
+## Items library
+
+Libraries → Items (`/libraries/items`) holds the user's own items, made by hand or copied from the catalog (any world). Each has its own Private / Link / Public setting, changed on the item's page (`/libraries/items/{id}`), which also has a Copy link button and **Add to a dungeon** (a private copy into a dungeon the user runs). Schema and rules: the `items` section of `documentation/firestore-schema.md`.
