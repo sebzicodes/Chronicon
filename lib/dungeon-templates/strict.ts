@@ -11,6 +11,8 @@ export const STRICT: Record<DungeonTypeId, StrictContent> = {
   medieval: {
     name: "The Sunken Abbey",
     tagline: "Levels 1–4 · A flooded monastery and the cult beneath it.",
+    playerIntro:
+      "You've come to Marrowford, a muddy town on the edge of the marsh. Forty years ago the abbey of Saint Ondra sank into the water in a single night. This spring the water dropped, the old bell tower rose out of the reeds, and its bell has rung every night since, though no one climbs it. The town reeve is offering good silver to anyone who can find out who rings it, and more to make it stop.",
     worldStory: `Levels 1–4. Three sessions, three floors.
 
 The abbey of Saint Ondra slid into the marsh a generation ago. This spring the water dropped, the bell tower rose out of the reeds, and the bell has rung every night since — though no one climbs it.
@@ -159,6 +161,8 @@ Long rests can only be taken outside the abbey or in the barred bell tower.`,
   "post-apocalyptic": {
     name: "Bunker 9 Breach",
     tagline: "Levels 3–6 · Strip a sealed bunker before the raiders do.",
+    playerIntro:
+      "You've reached Crater Town, a settlement of 400 built in the bowl of an old impact. A quake last week split the hillside above it and uncovered the blast door of a pre-war bunker. Word is its reactor is still warm. The town council will trade a working water purifier to whoever brings the reactor core back, and the raiders on the old highway have heard the news too.",
     worldStory: `Levels 3–6. A timed dungeon crawl.
 
 Ninety years after the bombs, a quake split the hillside above Crater Town and exposed the blast door of a pre-war bunker. Its reactor is still warm. Three crews want in.
@@ -308,6 +312,8 @@ Radiation is the world's main hazard: exhaustion levels from it can only be remo
     name: "Night Shift at Hollis Tower",
     tagline:
       "Levels 2–5 · A heist in a skyscraper with something in the walls.",
+    playerIntro:
+      "A nervous former employee of Hollis Biotech has hired you: $50,000 to recover one hard drive from the 38th floor of Hollis Tower, a forty-storey glass block downtown. She won't say what's on it. All you know is that last week the building's entire night shift quit on the same night, and none of them will talk about why.",
     worldStory: `Levels 2–5. A heist, floor by floor.
 
 Hollis Tower is a 40-storey glass block owned by a biotech firm that doesn't officially exist. Last week its whole night shift quit on the same day.
@@ -455,6 +461,8 @@ The experiment and its lab are the only truly strange things in the world. Insid
   "future-civ": {
     name: "Derelict Meridian",
     tagline: "Levels 4–8 · Board a silent colony ship and find its crew.",
+    playerIntro:
+      "Thirty years ago the colony ship Meridian went silent with 4,000 sleepers aboard. Two days ago it reappeared at the edge of the system, broadcasting a distress call in a language no one speaks. The Port Authority has granted salvage rights to whoever can restore its navigation. Your ship is docked against its hull.",
     worldStory: `Levels 4–8. A boarding action in four decks.
 
 The colony ship Meridian dropped out of contact 30 years ago with 4,000 sleepers aboard. It just reappeared at the edge of the system, broadcasting a distress call in a language no one speaks.
@@ -603,6 +611,8 @@ Zero-gravity areas are difficult terrain for anyone without grav-boots.`,
   "type-2-civ": {
     name: "The Dimming Swarm",
     tagline: "Levels 8–12 · Someone is stealing pieces of a sun.",
+    playerIntro:
+      "The Concord's swarm of ten billion solar collectors powers every life in the system, and over the past month whole sections of it have gone dark. Not destroyed. Gone. The Council of Lights has named you its investigators, given you full access, and nine days before the outages reach the habitat rings.",
     worldStory: `Levels 8–12. An investigation across a Dyson swarm.
 
 The Concord's swarm of ten billion collectors surrounds its star and powers everything. Over the past month, entire sections have gone dark — not destroyed, simply gone.

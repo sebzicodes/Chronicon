@@ -57,9 +57,9 @@ Created by the full-screen multi-step wizard at `/dungeons/new` (`components/cre
 | `name` | `string` | 1–100 chars (enforced in rules on create and master update). |
 | `type` | `string` | One of `medieval`, `post-apocalyptic`, `modern-day`, `future-civ`, `type-2-civ` (enforced on create). "Create new" is shown but disabled. |
 | `system` | `string` | Rule system: `strict` or `creative` (see `documentation/game-systems.md`). Required on create. Can't change once set; dungeons made before systems existed have none and the master may set it **once**. "Create your own system" is shown but disabled. |
-| `worldStory` | `string` | Free text, optional (may be `""`). |
-| `equipment` | `string` | Free text, optional. |
-| `powerSystem` | `string` | Free text, optional. Labelled "Magic" for medieval dungeons and "Technology" for the rest (`powerSystemLabel()`). |
+| `playerIntro` | `string` | "What the players know": the story so far from the players' side. The only story players see. Optional. |
+| `equipment` | `string` | Free text, optional. Players see it ("What you have"). |
+| `worldStory`, `powerSystem` | `string` | **Legacy only.** The DM's world story and magic/technology now live in `dungeons/{id}/dm/notes` (below), where players can't read them. Old dungeons still have them here until the master opens the lobby, which moves them and deletes these fields. |
 | `master` | `string` | Creator's `uid`. Must match the signed-in user on create; can never change. |
 | `players` | `string[]` | uids of players who joined via the invite link. Must be `[]` on create. |
 | `visibility` | `string` | `private` / `link` / `public` (see Privacy). Set on the wizard's final Sharing step; the master changes it from the dashboard header. |
@@ -126,6 +126,14 @@ Older entries have only `name` + `description` (free text); they still display a
 **Editing:** Edit on an entry opens `/dungeons/{id}/edit/{npcs|creatures}/{entryId}`, the entity wizard editing this copy (not the library entry); saving returns to the lobby.
 
 **Access:** master creates/deletes, and may update everything except `system` and `sourceId`; others read only `link`/`public` copies in dungeons they can see (see Privacy). Rules reject unknown keys.
+
+## `dungeons/{id}/dm/notes`
+
+The DM's private notes (`lib/dungeon-notes.ts`): `worldStory` (history, factions, secrets), `powerSystem` (how magic/technology really works; labelled "Magic" for medieval dungeons and "Technology" for the rest via `powerSystemLabel()`), `updatedAt`. Written by the wizard, templates and Edit setup.
+
+**Access:** master only (read, write, delete). This is what keeps the DM's story out of players' hands: the dungeon doc itself is readable by every player.
+
+**What players see** (lobby, non-master): "The story so far" (`playerIntro`), Your character, "What you have" (`equipment` + items set to link/public), "What you know" (lore, backstories, NPCs and creatures set to link/public; NPCs/creatures show name and description only, never stats). Setting an entry to Link/Public is how the DM reveals it.
 
 ## `dungeons/{id}/lore`
 

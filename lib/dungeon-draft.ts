@@ -29,6 +29,7 @@ export const DUNGEON_SUBCOLLECTIONS = [
   "creatures",
   "lore",
   "party",
+  "dm",
 ] as const
 
 /**
