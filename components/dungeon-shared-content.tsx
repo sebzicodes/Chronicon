@@ -10,10 +10,8 @@ import {
 } from "firebase/firestore"
 
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
-import { SheetView } from "@/components/sheet-view"
-import { VisibilityTag } from "@/components/visibility"
 import { LORE_KINDS, readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
-import { readDetails, sheetSummary, type Sheet } from "@/lib/entities"
+import { readDetails, type Sheet } from "@/lib/entities"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item } from "@/lib/items"
 import { isSystemId, type SystemId } from "@/lib/systems"
@@ -104,34 +102,82 @@ function readLore(data: Record<string, unknown>): LoreEntry {
   return readLoreEntry("", data)
 }
 
+/** The free-text description every stat block and threat sheet has. */
+function sheetDescription(sheet: Sheet) {
+  const value = (sheet as { description?: unknown }).description
+  return typeof value === "string" ? value : ""
+}
+
 /**
- * What players and other viewers of a dungeon see of its content: only the
- * lore, backstories, items, NPCs and creatures the DM has set to Link or
- * Public. Renders
- * nothing if none are shared.
+ * What players see of a dungeon's items: only the ones the DM has revealed
+ * (set to Link or Public). Shown in the lobby's "What you have" section.
  */
-export function DungeonSharedContent({ dungeonId }: { dungeonId: string }) {
+export function SharedItems({ dungeonId }: { dungeonId: string }) {
   const items = useShared(dungeonId, "items", readItem)
+  if (items === null)
+    return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (items.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">
+        No items revealed yet. Your DM will hand them out as you find them.
+      </p>
+    )
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map((item) => (
+        <li
+          key={item.id}
+          className={cn(
+            "flex flex-col gap-1 rounded-xl border bg-card p-4",
+            rarityGlowClass(item.rarity)
+          )}
+        >
+          <p className="font-medium">{item.name}</p>
+          <p className="text-xs text-muted-foreground">
+            Durability {item.durability} · Strength {item.strength}
+          </p>
+          <div className="my-1">
+            <RarityTag value={item.rarity} />
+          </div>
+          <p className="text-sm whitespace-pre-wrap">{item.description}</p>
+          {item.effects ? (
+            <p className="text-sm whitespace-pre-wrap">
+              <span className="font-medium">Effects: </span>
+              {item.effects}
+            </p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * What the players' characters know: only the lore, backstories, NPCs and
+ * creatures the DM has revealed (set to Link or Public). Everything else
+ * stays with the DM. Shown in the lobby's "What you know" section.
+ */
+export function SharedKnowledge({ dungeonId }: { dungeonId: string }) {
+  const lore = useShared(dungeonId, "lore", readLore)
   const npcs = useShared(dungeonId, "npcs", readCopy)
   const creatures = useShared(dungeonId, "creatures", readCopy)
-  const lore = useShared(dungeonId, "lore", readLore)
-  const [open, setOpen] = useState<string | null>(null)
-
-  if (!items?.length && !npcs?.length && !creatures?.length && !lore?.length)
-    return null
+  if (lore === null || npcs === null || creatures === null)
+    return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (!lore.length && !npcs.length && !creatures.length)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nothing yet. As your characters learn about this world, your DM will
+        reveal it here.
+      </p>
+    )
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       {(["lore", "backstory"] as const).map((kind) => {
-        const list = lore?.filter((entry) => entry.kind === kind) ?? []
+        const list = lore.filter((entry) => entry.kind === kind)
         return list.length ? (
-          <section
-            key={kind}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
-          >
-            <h2 className="font-heading text-lg font-semibold">
-              {LORE_KINDS[kind].title}
-            </h2>
+          <div key={kind}>
+            <h3 className="text-sm font-semibold">{LORE_KINDS[kind].title}</h3>
             <ul className="flex flex-col divide-y divide-border">
               {list.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 py-3">
@@ -142,93 +188,37 @@ export function DungeonSharedContent({ dungeonId }: { dungeonId: string }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ) : null
       })}
 
-      {items?.length ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
-          <h2 className="font-heading text-lg font-semibold">Items</h2>
-          <ul className="flex flex-col gap-3">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className={cn(
-                  "flex flex-col gap-1 rounded-xl border bg-card p-4",
-                  rarityGlowClass(item.rarity)
-                )}
-              >
-                <p className="font-medium">{item.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  Durability {item.durability} · Strength {item.strength}
-                </p>
-                <div className="my-1">
-                  <RarityTag value={item.rarity} />
-                </div>
-                <p className="text-sm whitespace-pre-wrap">
-                  {item.description}
-                </p>
-                {item.effects ? (
-                  <p className="text-sm whitespace-pre-wrap">
-                    <span className="font-medium">Effects: </span>
-                    {item.effects}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
       {[
-        { title: "NPCs", kind: "npc" as const, list: npcs },
-        { title: "Creatures", kind: "creature" as const, list: creatures },
+        { title: "People you've met", kind: "npc" as const, list: npcs },
+        {
+          title: "Creatures you know of",
+          kind: "creature" as const,
+          list: creatures,
+        },
       ].map(({ title, kind, list }) =>
-        list?.length ? (
-          <section
-            key={kind}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
-          >
-            <h2 className="font-heading text-lg font-semibold">{title}</h2>
+        list.length ? (
+          <div key={kind}>
+            <h3 className="text-sm font-semibold">{title}</h3>
             <ul className="flex flex-col divide-y divide-border">
               {list.map((entry) => (
-                <li key={entry.id} className="flex flex-col gap-3 py-3">
-                  <button
-                    type="button"
-                    aria-expanded={open === entry.id}
-                    onClick={() => setOpen(open === entry.id ? null : entry.id)}
-                    className="text-left"
-                  >
-                    <p className="font-medium">{entry.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {sheetSummary(
-                        kind,
-                        entry.system,
-                        entry.sheet,
-                        entry.world
-                      )}
+                <li key={entry.id} className="flex flex-col gap-1 py-3">
+                  <p className="font-medium">{entry.name}</p>
+                  {/* Players learn who they are, not their stats. */}
+                  {sheetDescription(entry.sheet) ? (
+                    <p className="text-sm whitespace-pre-wrap text-muted-foreground">
+                      {sheetDescription(entry.sheet)}
                     </p>
-                  </button>
-                  {open === entry.id ? (
-                    <div className="rounded-lg border border-border p-4">
-                      <SheetView
-                        kind={kind}
-                        system={entry.system}
-                        sheet={entry.sheet}
-                        world={entry.world}
-                        details={entry.details}
-                      />
-                    </div>
                   ) : null}
-                  <div>
-                    <VisibilityTag value={entry.visibility} />
-                  </div>
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ) : null
       )}
-    </>
+    </div>
   )
 }

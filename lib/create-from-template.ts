@@ -20,6 +20,7 @@ import {
 } from "@/lib/dungeon-templates"
 import type { OwnedEntity } from "@/hooks/use-library"
 import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
+import { writeNotes } from "@/lib/dungeon-notes"
 import { db } from "@/lib/firebase"
 import { withTimeout } from "@/lib/save"
 
@@ -45,9 +46,8 @@ export async function createDungeonFromTemplate(
       name: template.name,
       type: template.world,
       system: template.system,
-      worldStory: template.worldStory,
+      playerIntro: template.playerIntro,
       equipment: template.equipment,
-      powerSystem: template.powerSystem,
       visibility: "private",
       // A preview until edited or joined (lib/dungeon-draft.ts).
       draft: true,
@@ -55,6 +55,14 @@ export async function createDungeonFromTemplate(
       master: user.uid,
       players: [],
       createdAt: serverTimestamp(),
+    })
+  )
+
+  // The DM-only story and rules (lib/dungeon-notes.ts).
+  await withTimeout(
+    writeNotes(dungeonId, {
+      worldStory: template.worldStory,
+      powerSystem: template.powerSystem,
     })
   )
 

@@ -12,6 +12,8 @@ export const CREATIVE: Record<DungeonTypeId, CreativeContent> = {
   medieval: {
     name: "The Crownless Kingdom",
     tagline: "The old king is dead, and three heirs want his chair.",
+    playerIntro:
+      "The old king died at the midwinter feast without naming an heir. Winter has come early, the granaries are half empty, and three claimants are gathering swords: the king's general, a barefoot prophet who says the crown is cursed, and the hunger itself. You're in the capital, and every side wants to know whose side you're on.",
     worldStory: `The old king died without naming an heir. Winter is coming, the granaries are half empty, and three claimants are gathering swords.
 
 Fronts (threats that move if no one stops them):
@@ -141,6 +143,8 @@ On a 7–9, the magic works and the DM names the price. On a 6 or less, the pric
   "post-apocalyptic": {
     name: "The Long Road Water",
     tagline: "The last clean well is drying up. Who gets what's left?",
+    playerIntro:
+      "Haven is a town built around the last clean well for a hundred miles, and you've made a life there. This summer the water dropped by half. Trucks have been seen on the ridge, a strange cult preaches by the glowing river to the east, and the well keeper looks more worried every day.",
     worldStory: `Haven is a town built around the last clean well for a hundred miles. This summer the water dropped by half, and everyone on the road knows it.
 
 Fronts:
@@ -270,6 +274,8 @@ The glowing river grants strange gifts. Each one costs a little of who you were.
   "modern-day": {
     name: "Harrow Bay",
     tagline: "A quiet coastal town with a missing girl and too many secrets.",
+    playerIntro:
+      "Harrow Bay is a quiet fishing town of 3,000 people. Three days ago Ivy, the mayor's daughter, didn't come home from her shift at the diner. The sheriff says she probably ran off. You know Ivy, or know her family, and you don't believe him.",
     worldStory: `Harrow Bay is a fishing town of 3,000 people. Three days ago, the mayor's daughter, Ivy, didn't come home from her shift at the diner. Everyone has a theory. Most of them are lying.
 
 Fronts:
@@ -399,6 +405,8 @@ When you face something that shouldn't exist, roll +Spirit. On a 6 or less, it l
   "future-civ": {
     name: "The Last Port of Call",
     tagline: "A free station caught between two empires on the brink of war.",
+    playerIntro:
+      "Tessaly Station drifts at the border between the Hegemony and the Free Worlds. It belongs to no one, which is why everyone comes here. This week, peace talks begin aboard the station, both fleets are waiting just out of sight, and you've just docked with business of your own.",
     worldStory: `Tessaly Station drifts at the border between the Hegemony and the Free Worlds. It belongs to no one, which is why everyone comes here: smugglers, spies, refugees and diplomats.
 
 This week, peace talks begin on the station. Both fleets are waiting just out of sight.
@@ -530,6 +538,8 @@ The Signal is the one mystery tech can't explain.`,
   "type-2-civ": {
     name: "Heirs of the Star",
     tagline: "A civilization that owns a sun asks: what comes next?",
+    playerIntro:
+      "The Concord harnesses the full power of its star. No one goes hungry, and no one dies unless they choose to. Once every thousand years the Council asks every citizen one question: what should we do next? This is that year, the answers are evenly split, and lately some of you have been hearing a voice in the swarm.",
     worldStory: `The Concord harnesses the full power of its star. No one goes hungry, no one dies unless they choose to, and every question has an answer — except one: what should we do now?
 
 Three movements have formed, and the Council has asked each to make its case.

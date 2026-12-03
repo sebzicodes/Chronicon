@@ -159,6 +159,16 @@ service cloud.firestore {
           && request.resource.data.lore is string;
       }
 
+      // The DM's private notes (lib/dungeon-notes.ts): world story and
+      // magic/technology. Master only; players never see them.
+      match /dm/{docId} {
+        allow read, delete: if isMasterOf(dungeonId);
+        allow create, update: if isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(['worldStory', 'powerSystem', 'updatedAt'])
+          && request.resource.data.worldStory is string
+          && request.resource.data.powerSystem is string;
+      }
+
       // Lore and backstories (lib/dungeon-lore.ts): the master sees and
       // edits all; anyone who can see the dungeon sees link/public ones.
       match /lore/{loreId} {

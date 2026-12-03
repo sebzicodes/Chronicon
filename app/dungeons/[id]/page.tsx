@@ -14,7 +14,7 @@ import {
   Sword01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
-import { doc, onSnapshot, updateDoc } from "firebase/firestore"
+import { deleteField, doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import { AccordionSection } from "@/components/accordion-section"
@@ -23,12 +23,16 @@ import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
 import { DungeonInviteFriends } from "@/components/dungeon-invite-friends"
 import { DungeonLorePanel } from "@/components/dungeon-lore-panel"
 import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
-import { DungeonSharedContent } from "@/components/dungeon-shared-content"
+import {
+  SharedItems,
+  SharedKnowledge,
+} from "@/components/dungeon-shared-content"
 import {
   DUNGEON_VISIBILITY_NOTE,
   VisibilityControl,
 } from "@/components/visibility"
 import { readVisibility } from "@/lib/visibility"
+import { notesRef, writeNotes, type DungeonNotes } from "@/lib/dungeon-notes"
 import { OptionList } from "@/components/form-fields"
 import { useAuth } from "@/hooks/use-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
@@ -58,8 +62,14 @@ type DungeonDoc = {
   type?: string
   /** Rule system. Missing on dungeons made before systems existed. */
   system?: string
-  worldStory?: string
+  /** The story so far, as the players know it (players see this). */
+  playerIntro?: string
   equipment?: string
+  /**
+   * Legacy: DM-only text now lives in dm/notes (lib/dungeon-notes.ts); old
+   * dungeons still have it here until the master opens the lobby.
+   */
+  worldStory?: string
   powerSystem?: string
   players?: string[]
   visibility?: string
@@ -67,7 +77,7 @@ type DungeonDoc = {
   draft?: boolean
 }
 
-type EditableField = "worldStory" | "equipment" | "powerSystem"
+type EditableField = "playerIntro" | "worldStory" | "equipment" | "powerSystem"
 
 type Draft = { name: string } & Record<EditableField, string>
 
@@ -103,6 +113,51 @@ function DungeonLobby() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const [copied, setCopied] = useState(false)
+  // The DM's private notes (world story, magic/tech); master only.
+  const [notes, setNotes] = useState<DungeonNotes | null | undefined>(undefined)
+  const masterView = !!user && !!dungeon && dungeon.master === user.uid
+
+  useEffect(() => {
+    if (!masterView) return
+    return onSnapshot(
+      notesRef(id),
+      (snapshot) => {
+        const data = snapshot.data()
+        setNotes(
+          data
+            ? {
+                worldStory: String(data.worldStory ?? ""),
+                powerSystem: String(data.powerSystem ?? ""),
+              }
+            : null
+        )
+      },
+      () => setNotes(null)
+    )
+  }, [masterView, id])
+
+  // Older dungeons kept the DM-only text on the dungeon doc, where players
+  // can read it. Move it into the private notes the first time the master
+  // opens the lobby.
+  useEffect(() => {
+    if (!masterView || notes === undefined || !dungeon) return
+    if (dungeon.worldStory === undefined && dungeon.powerSystem === undefined)
+      return
+    const move = notes
+      ? Promise.resolve()
+      : writeNotes(id, {
+          worldStory: dungeon.worldStory ?? "",
+          powerSystem: dungeon.powerSystem ?? "",
+        })
+    move
+      .then(() =>
+        updateDoc(doc(db, "dungeons", id), {
+          worldStory: deleteField(),
+          powerSystem: deleteField(),
+        })
+      )
+      .catch(() => {})
+  }, [masterView, notes, dungeon, id])
   const counts = useDungeonCounts(id, !!user && dungeon?.master === user.uid)
 
   // Collapsible sections, remembered per dungeon. Coming back from a create
@@ -172,14 +227,23 @@ function DungeonLobby() {
   const highlight = (section: string) =>
     createdSection === section ? createdId : undefined
 
+  /** A story field's text, wherever it's stored. */
+  function storyText(field: EditableField) {
+    if (!dungeon) return ""
+    if (field === "worldStory" || field === "powerSystem")
+      return notes?.[field] ?? dungeon[field] ?? ""
+    return dungeon[field] ?? ""
+  }
+
   function startEditing() {
     if (!dungeon) return
     setSaveError(null)
     setDraft({
       name: dungeon.name,
-      worldStory: dungeon.worldStory ?? "",
-      equipment: dungeon.equipment ?? "",
-      powerSystem: dungeon.powerSystem ?? "",
+      playerIntro: storyText("playerIntro"),
+      worldStory: storyText("worldStory"),
+      equipment: storyText("equipment"),
+      powerSystem: storyText("powerSystem"),
     })
   }
 
@@ -196,11 +260,17 @@ function DungeonLobby() {
     setSaveError(null)
     setSaving(true)
     try {
+      await writeNotes(id, {
+        worldStory: draft.worldStory.trim(),
+        powerSystem: draft.powerSystem.trim(),
+      })
       await updateDoc(doc(db, "dungeons", id), {
         name,
-        worldStory: draft.worldStory.trim(),
+        playerIntro: draft.playerIntro.trim(),
         equipment: draft.equipment.trim(),
-        powerSystem: draft.powerSystem.trim(),
+        // DM-only text lives in the private notes, never on this doc.
+        worldStory: deleteField(),
+        powerSystem: deleteField(),
         // Any edit saves a template preview.
         draft: false,
       })
@@ -233,12 +303,20 @@ function DungeonLobby() {
     "npcs",
     "creatures",
     "invite-friends",
+    "have",
+    "know",
   ]
 
-  const sections: { field: EditableField; title: string }[] = [
-    { field: "worldStory", title: "World story" },
-    { field: "equipment", title: "Equipment" },
-    { field: "powerSystem", title: powerLabel },
+  const sections: {
+    field: EditableField
+    title: string
+    /** Whether players see it. */
+    shared: boolean
+  }[] = [
+    { field: "playerIntro", title: "What the players know", shared: true },
+    { field: "worldStory", title: "World story", shared: false },
+    { field: "equipment", title: "Equipment", shared: true },
+    { field: "powerSystem", title: powerLabel, shared: false },
   ]
 
   return (
@@ -281,13 +359,16 @@ function DungeonLobby() {
             />
           </div>
 
-          {sections.map(({ field, title }) => (
+          {sections.map(({ field, title, shared }) => (
             <div key={field} className="flex flex-col gap-1.5">
               <label
                 htmlFor={`dungeon-${field}`}
-                className="text-sm font-medium"
+                className="flex items-baseline justify-between gap-2 text-sm font-medium"
               >
                 {title}
+                <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  {shared ? "Players see this" : "Only you"}
+                </span>
               </label>
               <textarea
                 id={`dungeon-${field}`}
@@ -379,29 +460,34 @@ function DungeonLobby() {
           ) : null}
 
           <div className="flex flex-col gap-3">
-            <AccordionSection
-              {...section("story")}
-              icon={BookOpen01Icon}
-              title="Story"
-              summary={`World story · Equipment · ${powerLabel}`}
-              count={null}
-            >
-              <div className="flex flex-col gap-5">
-                {sections.map(({ field, title }) => (
-                  <div key={field}>
-                    <h3 className="text-sm font-semibold">{title}</h3>
-                    {dungeon[field] ? (
-                      <p className="mt-1 text-sm whitespace-pre-wrap">
-                        {dungeon[field]}
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        Nothing here yet.
-                      </p>
-                    )}
-                  </div>
-                ))}
-                {isMaster ? (
+            {isMaster ? (
+              <AccordionSection
+                {...section("story")}
+                icon={BookOpen01Icon}
+                title="Story"
+                summary={`What the players know · World story · Equipment · ${powerLabel}`}
+                count={null}
+              >
+                <div className="flex flex-col gap-5">
+                  {sections.map(({ field, title, shared }) => (
+                    <div key={field}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-sm font-semibold">{title}</h3>
+                        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                          {shared ? "Players see this" : "Only you"}
+                        </span>
+                      </div>
+                      {storyText(field) ? (
+                        <p className="mt-1 text-sm whitespace-pre-wrap">
+                          {storyText(field)}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Nothing here yet.
+                        </p>
+                      )}
+                    </div>
+                  ))}
                   <Button
                     variant="outline"
                     size="sm"
@@ -410,9 +496,28 @@ function DungeonLobby() {
                   >
                     Edit setup
                   </Button>
-                ) : null}
-              </div>
-            </AccordionSection>
+                </div>
+              </AccordionSection>
+            ) : (
+              <AccordionSection
+                {...section("story")}
+                icon={BookOpen01Icon}
+                title="The story so far"
+                summary="What your characters know as they arrive"
+                count={null}
+              >
+                {dungeon.playerIntro ? (
+                  <p className="text-sm whitespace-pre-wrap">
+                    {dungeon.playerIntro}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Your DM hasn&apos;t written the opening yet. You&apos;ll
+                    learn more when the adventure begins.
+                  </p>
+                )}
+              </AccordionSection>
+            )}
 
             {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
 
@@ -464,6 +569,41 @@ function DungeonLobby() {
                   bare
                 />
               </AccordionSection>
+            ) : null}
+
+            {!isMaster ? (
+              <>
+                <AccordionSection
+                  {...section("have")}
+                  icon={Package01Icon}
+                  title="What you have"
+                  summary="Gear in this world and items you've been given"
+                  count={null}
+                >
+                  <div className="flex flex-col gap-4">
+                    <div>
+                      <h3 className="text-sm font-semibold">Equipment</h3>
+                      <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
+                        {dungeon.equipment ||
+                          "Your DM hasn't listed the gear of this world yet."}
+                      </p>
+                    </div>
+                    <div>
+                      <h3 className="mb-2 text-sm font-semibold">Items</h3>
+                      <SharedItems dungeonId={id} />
+                    </div>
+                  </div>
+                </AccordionSection>
+                <AccordionSection
+                  {...section("know")}
+                  icon={Scroll01Icon}
+                  title="What you know"
+                  summary="Lore, people and creatures your characters have learned of"
+                  count={null}
+                >
+                  <SharedKnowledge dungeonId={id} />
+                </AccordionSection>
+              </>
             ) : null}
 
             {isMaster ? (
@@ -566,8 +706,6 @@ function DungeonLobby() {
               for an invite link.
             </section>
           ) : null}
-
-          {!isMaster ? <DungeonSharedContent dungeonId={id} /> : null}
 
           {isMaster ? <StartGame players={playerCount} /> : null}
         </>

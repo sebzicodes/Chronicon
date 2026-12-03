@@ -20,6 +20,9 @@ export type TemplateContent<Sheet> = {
   name: string
   /** One line for the template list. */
   tagline: string
+  /** What the players know on arrival (shown to them). */
+  playerIntro: string
+  /** The DM's story, with secrets (DM only). */
   worldStory: string
   equipment: string
   powerSystem: string

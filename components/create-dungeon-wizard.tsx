@@ -27,6 +27,7 @@ import {
   type DungeonTypeId,
 } from "@/lib/dungeon-options"
 import { pickItemFields, type Item } from "@/lib/items"
+import { writeNotes } from "@/lib/dungeon-notes"
 import { withTimeout } from "@/lib/save"
 import type { Visibility } from "@/lib/visibility"
 import {
@@ -40,6 +41,7 @@ type Draft = {
   name: string
   type: DungeonTypeId | null
   system: SystemId | null
+  playerIntro: string
   worldStory: string
   items: Item[]
   equipment: string
@@ -51,6 +53,7 @@ const EMPTY_DRAFT: Draft = {
   name: "",
   type: null,
   system: null,
+  playerIntro: "",
   worldStory: "",
   items: [],
   equipment: "",
@@ -63,6 +66,7 @@ const STEPS = [
   "type",
   "system",
   "worldStory",
+  "playerIntro",
   "items",
   "equipment",
   "powerSystem",
@@ -204,13 +208,21 @@ export function CreateDungeonWizard({
           name: draft.name.trim(),
           type: draft.type,
           system: draft.system,
-          worldStory: draft.worldStory.trim(),
+          playerIntro: draft.playerIntro.trim(),
           equipment: draft.equipment.trim(),
-          powerSystem: draft.powerSystem.trim(),
           visibility: draft.visibility,
           master: user.uid,
           players: [],
           createdAt: serverTimestamp(),
+        })
+      )
+
+      // The DM-only story and rules live in dungeons/{id}/dm/notes, out of
+      // players' reach (lib/dungeon-notes.ts).
+      await withTimeout(
+        writeNotes(ref.id, {
+          worldStory: draft.worldStory.trim(),
+          powerSystem: draft.powerSystem.trim(),
         })
       )
 
@@ -270,7 +282,11 @@ export function CreateDungeonWizard({
     },
     worldStory: {
       title: "World story",
-      hint: "The history, factions, and conflicts of your world. You can skip this and fill it in later.",
+      hint: "The history, factions, conflicts and secrets of your world. Only you see this. You can skip it and fill it in later.",
+    },
+    playerIntro: {
+      title: "What the players know",
+      hint: "The story so far, from the players' side: where they are, how they got here, what's going on. Players see only this until you reveal more. Optional.",
     },
     items: {
       title: "Items",
@@ -278,14 +294,14 @@ export function CreateDungeonWizard({
     },
     equipment: {
       title: "Equipment",
-      hint: "Weapons, armor, and gear available in this world. Optional.",
+      hint: "Weapons, armor, and gear available in this world. Players see this. Optional.",
     },
     powerSystem: {
       title: powerLabel,
       hint:
         powerLabel === "Magic"
-          ? "How does magic work here? Who can use it, and what does it cost? Optional."
-          : "What technology exists, and what are its limits? Optional.",
+          ? "How does magic work here? Who can use it, and what does it cost? Only you see this. Optional."
+          : "What technology exists, and what are its limits? Only you see this. Optional.",
     },
     sharing: {
       title: "Sharing",

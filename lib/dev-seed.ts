@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore"
 
 import type { EntityCollection } from "@/lib/entities"
+import { writeNotes } from "@/lib/dungeon-notes"
 import { db } from "@/lib/firebase"
 import { catalogFor } from "@/lib/item-catalog"
 import type { ItemCategoryId } from "@/lib/items"
@@ -45,6 +46,7 @@ type SeedDungeon = {
   name: string
   type: WorldId
   system: SystemId
+  playerIntro: string
   worldStory: string
   equipment: string
   powerSystem: string
@@ -216,6 +218,8 @@ const DUNGEONS: SeedDungeon[] = [
     name: "The Sunken Keep",
     type: "medieval",
     system: "strict",
+    playerIntro:
+      "You've arrived at the edge of the marsh, where an old border keep half sank a generation ago. The villagers say lights have been seen in its tower again.",
     worldStory:
       "A border keep swallowed by the marsh a generation ago. Its lower halls are flooded, and lights have been seen in the tower again.",
     equipment: "Longswords, chain mail, rope, lanterns, marsh boots.",
@@ -236,6 +240,8 @@ const DUNGEONS: SeedDungeon[] = [
     name: "Rustwater Wastes",
     type: "post-apocalyptic",
     system: "creative",
+    playerIntro:
+      "You've come to Rustwater, a scrap city trading in salvage and clean water. Everyone owes someone here, and water is worth more than blood.",
     worldStory:
       "Forty years after the water wars, the city of Rustwater trades in scrap, salvage and the last clean water for a hundred miles.",
     equipment: "Pipe rifles, scrap armor, gas masks, water flasks.",
@@ -308,7 +314,7 @@ export async function seedDevContent(uid: string) {
   // Dungeon docs must exist before their subcollections: those rules read
   // the parent dungeon, and a batch's get() only sees the pre-batch state.
   await Promise.all(
-    DUNGEONS.map(async ({ item, ...dungeon }) => {
+    DUNGEONS.map(async ({ item, worldStory, powerSystem, ...dungeon }) => {
       const ref = doc(collection(db, "dungeons"))
       await setDoc(ref, {
         ...dungeon,
@@ -317,6 +323,8 @@ export async function seedDevContent(uid: string) {
         visibility: "private",
         createdAt: serverTimestamp(),
       })
+      // DM-only story and rules (lib/dungeon-notes.ts).
+      await writeNotes(ref.id, { worldStory, powerSystem })
       const contents = writeBatch(db)
       contents.set(doc(collection(ref, "items")), {
         ...item,
