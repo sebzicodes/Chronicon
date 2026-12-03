@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -11,15 +12,16 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
+import { FriendsList } from "@/components/friends-list"
 import { SectionCard } from "@/components/section-card"
+import { Button } from "@/components/ui/button"
 import { UserSearch } from "@/components/user-search"
+import { useFriendships } from "@/hooks/use-friendships"
+import { useProfile } from "@/hooks/use-profile"
+import { requestFriend } from "@/lib/friends"
+import { nameFor, type DirectoryEntry } from "@/lib/profile"
 
 const comingSoon = [
-  {
-    title: "Friends list",
-    body: "Everyone you adventure with, in one list.",
-    icon: UserGroupIcon,
-  },
   {
     title: "Chat",
     body: "Talk with your party between sessions.",
@@ -32,7 +34,10 @@ const comingSoon = [
   },
 ] as const
 
-/** Friends dashboard: player search (public profiles) and what's next. */
+/**
+ * Friends dashboard: your friends and requests (message, accept, remove),
+ * player search over public profiles with Add friend, and what's next.
+ */
 export default function FriendsPage() {
   return (
     <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
@@ -42,12 +47,36 @@ export default function FriendsPage() {
 }
 
 function Friends({ user }: { user: User }) {
+  const { profile } = useProfile(user.uid)
+  const name = nameFor(user, profile ?? undefined)
+  const friendships = useFriendships(user.uid)?.friendships
+
   return (
     <>
       <PageTitle
         title="Friends"
         description="Your party, your table, your people."
       />
+      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+            <HugeiconsIcon icon={UserGroupIcon} className="size-5" />
+          </div>
+          <div>
+            <h2 className="font-heading text-base font-semibold">
+              Friends list
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Everyone you adventure with. Messages go to their{" "}
+              <Link href="/inbox" className="underline">
+                inbox
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+        <FriendsList user={user} name={name} />
+      </section>
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <div className="flex items-center gap-3">
           <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
@@ -64,7 +93,18 @@ function Friends({ user }: { user: User }) {
             </p>
           </div>
         </div>
-        <UserSearch uid={user.uid} />
+        <UserSearch
+          uid={user.uid}
+          action={(entry) => (
+            <AddFriendButton
+              me={{ uid: user.uid, name }}
+              entry={entry}
+              status={
+                friendships?.find((f) => f.uid === entry.uid)?.status ?? null
+              }
+            />
+          )}
+        />
       </section>
       <section className="grid gap-4 sm:grid-cols-2">
         {comingSoon.map((feature) => (
@@ -72,5 +112,38 @@ function Friends({ user }: { user: User }) {
         ))}
       </section>
     </>
+  )
+}
+
+function AddFriendButton({
+  me,
+  entry,
+  status,
+}: {
+  me: { uid: string; name: string }
+  entry: DirectoryEntry
+  status: "pending" | "accepted" | null
+}) {
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (status === "accepted")
+    return <span className="text-xs text-muted-foreground">Friends</span>
+  if (status === "pending")
+    return <span className="text-xs text-muted-foreground">Requested</span>
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={sending}
+      onClick={() => {
+        setSending(true)
+        setFailed(false)
+        requestFriend(me, { uid: entry.uid, name: entry.displayName })
+          .catch(() => setFailed(true))
+          .finally(() => setSending(false))
+      }}
+    >
+      {failed ? "Try again" : sending ? "Sending…" : "Add friend"}
+    </Button>
   )
 }
