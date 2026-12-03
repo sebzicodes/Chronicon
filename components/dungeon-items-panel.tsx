@@ -14,6 +14,7 @@ import {
 
 import { ItemsEditor } from "@/components/items-editor"
 import { ITEM_VISIBILITY_NOTE } from "@/components/visibility"
+import { keepDungeon } from "@/lib/dungeon-draft"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item, type ItemFields } from "@/lib/items"
 import type { WorldId } from "@/lib/worlds"
@@ -63,15 +64,22 @@ export function DungeonItemsPanel({
         createdAt: serverTimestamp(),
       })
     }
+    await keepDungeon(dungeonId)
   }
 
   async function onRemove(id: string) {
     await deleteDoc(doc(db, "dungeons", dungeonId, "items", id))
+    await keepDungeon(dungeonId)
   }
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
-      <h2 className="font-heading text-lg font-semibold">Items</h2>
+      <div>
+        <h2 className="font-heading text-lg font-semibold">Items</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Tap an item to edit or remove it.
+        </p>
+      </div>
       {loadError ? (
         <p className="text-sm text-destructive">{loadError}</p>
       ) : items === null ? (

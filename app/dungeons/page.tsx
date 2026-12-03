@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useRef, useState, type FormEvent } from "react"
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
 import { collection, doc } from "firebase/firestore"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -37,6 +37,7 @@ import {
   type DungeonTemplate,
 } from "@/lib/dungeon-templates"
 import { createDungeonFromTemplate } from "@/lib/create-from-template"
+import { clearOldDrafts, findDraft } from "@/lib/dungeon-draft"
 import { db } from "@/lib/firebase"
 import {
   isSystemId,
@@ -108,6 +109,11 @@ function DungeonsDashboard({ user }: { user: User }) {
   const joined = useDungeonRefs(user.uid, "player")
   const publicDungeons = useDungeonRefs(user.uid, "public")
   const [invite, setInvite] = useState("")
+
+  // Template previews nobody edited or joined are cleaned up after a day.
+  useEffect(() => {
+    clearOldDrafts(user.uid).catch(() => {})
+  }, [user.uid])
   const [inviteError, setInviteError] = useState<string | null>(null)
 
   // Public ones the user already runs or plays in show in those lists.
@@ -272,6 +278,12 @@ function TemplatesCard({
     setCreating(template.id)
     setError(null)
     try {
+      // Picking the same template again reopens the unsaved preview.
+      const existing = using ? null : await findDraft(user.uid, template.id)
+      if (existing) {
+        router.push(`/dungeons/${existing}`)
+        return
+      }
       reserved.current[template.id] ??= doc(collection(db, "dungeons")).id
       const id = await createDungeonFromTemplate(
         user,
@@ -303,7 +315,7 @@ function TemplatesCard({
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {mode
-          ? "Ready-to-play dungeons for every world type, with story, items, NPCs, creatures, lore and backstories. Pick one and invite your players."
+          ? "Ready-to-play dungeons for every world type, with story, items, NPCs, creatures, lore and backstories. Pick one to preview it; it's saved to Your dungeons once you edit something or a player joins."
           : "Start from a ready-made world instead of a blank page."}
       </p>
       <div

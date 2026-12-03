@@ -31,6 +31,7 @@ import {
   syncPartyCharacter,
 } from "@/lib/entity-actions"
 import { auth, db } from "@/lib/firebase"
+import { keepDungeon } from "@/lib/dungeon-draft"
 import { withTimeout } from "@/lib/save"
 import { SRD_ATTRIBUTION, SYSTEMS, type SystemId } from "@/lib/systems"
 import type { Visibility } from "@/lib/visibility"
@@ -70,7 +71,9 @@ const KIND_OPTIONS: { id: EntityKind; label: string; description: string }[] = [
  * are called, the extra details asked for and the suggested names.
  *
  * Anything passed as a preset skips its step. With `dungeonId` (system and
- * world fixed to the dungeon's), the result is added to that dungeon.
+ * world fixed to the dungeon's), the result is added to that dungeon; with
+ * `dungeonId` and `editing`, it edits that dungeon's copy
+ * (`dungeons/{id}/npcs|creatures/{editing.id}`) instead of a library entry.
  */
 export function CreateEntityWizard({
   presetKind,
@@ -262,6 +265,19 @@ export function CreateEntityWizard({
             .filter(([, value]) => value)
         ),
       }
+      if (editing && dungeonId) {
+        await withTimeout(
+          updateDoc(
+            doc(db, "dungeons", dungeonId, info.collection, editing.id),
+            entity
+          )
+        )
+        await withTimeout(keepDungeon(dungeonId))
+        nav.leave(
+          `/dungeons/${dungeonId}?created=${info.collection}/${editing.id}`
+        )
+        return
+      }
       if (editing) {
         await withTimeout(
           updateDoc(doc(db, info.collection, editing.id), entity)
@@ -306,6 +322,8 @@ export function CreateEntityWizard({
               savedIds.current.copyId
             )
           )
+          // Only the DM adds NPCs/creatures; that saves a template preview.
+          await withTimeout(keepDungeon(dungeonId))
         }
         // Back to the lobby, with the new one outlined.
         nav.leave(

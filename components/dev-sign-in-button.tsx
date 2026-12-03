@@ -22,14 +22,10 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { seedDevContent } from "@/lib/dev-seed"
+import { deleteDungeon } from "@/lib/dungeon-draft"
 import { auth, db } from "@/lib/firebase"
 
 const DEV_NAME = "Dev Adventurer"
-
-// Subcollections under each dungeon. Firestore doesn't cascade deletes, so
-// these must be emptied before the dungeon doc itself (their rules check the
-// parent dungeon's `master`, which fails once the parent is gone).
-const DUNGEON_SUBCOLLECTIONS = ["items", "npcs", "creatures", "party"] as const
 
 // Top-level library collections, owned via an `owner` field.
 const LIBRARY_COLLECTIONS = [
@@ -59,17 +55,7 @@ async function deleteOwnedData(uid: string) {
   const dungeons = await getDocs(
     query(collection(db, "dungeons"), where("master", "==", uid))
   )
-  await Promise.all(
-    dungeons.docs.map(async (dungeon) => {
-      await Promise.all(
-        DUNGEON_SUBCOLLECTIONS.map(async (sub) => {
-          const docs = await getDocs(collection(dungeon.ref, sub))
-          await Promise.all(docs.docs.map((d) => deleteDoc(d.ref)))
-        })
-      )
-      await deleteDoc(dungeon.ref)
-    })
-  )
+  await Promise.all(dungeons.docs.map((dungeon) => deleteDungeon(dungeon.ref)))
 }
 
 /**

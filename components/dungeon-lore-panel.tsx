@@ -21,6 +21,7 @@ import {
   type LoreEntry,
   type LoreKind,
 } from "@/lib/dungeon-lore"
+import { keepDungeon } from "@/lib/dungeon-draft"
 import { db } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 
@@ -69,6 +70,7 @@ export function DungeonLorePanel({
     if (!window.confirm(`Delete “${entry.title}”?`)) return
     try {
       await deleteDoc(doc(db, "dungeons", dungeonId, "lore", entry.id))
+      await keepDungeon(dungeonId)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
     }
@@ -142,13 +144,15 @@ export function DungeonLorePanel({
                           updateDoc(
                             doc(db, "dungeons", dungeonId, "lore", entry.id),
                             { visibility }
-                          ).catch((err) =>
-                            setError(
-                              err instanceof Error
-                                ? err.message
-                                : "Something went wrong."
-                            )
                           )
+                            .then(() => keepDungeon(dungeonId))
+                            .catch((err) =>
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Something went wrong."
+                              )
+                            )
                         }
                       />
                     </div>
