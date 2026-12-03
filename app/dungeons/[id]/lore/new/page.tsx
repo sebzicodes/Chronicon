@@ -25,6 +25,7 @@ import {
   validateLore,
   type LoreKind,
 } from "@/lib/dungeon-lore"
+import { keepDungeon } from "@/lib/dungeon-draft"
 import { db } from "@/lib/firebase"
 import { withTimeout } from "@/lib/save"
 import type { Visibility } from "@/lib/visibility"
@@ -170,6 +171,7 @@ function LoreForm() {
           })
         )
       }
+      await withTimeout(keepDungeon(dungeonId))
       nav.leave(`/dungeons/${dungeonId}?created=${draft.kind}/${savedId}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")

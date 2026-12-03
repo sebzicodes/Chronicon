@@ -24,6 +24,7 @@ import {
   sheetSummary,
   type Sheet,
 } from "@/lib/entities"
+import { keepDungeon } from "@/lib/dungeon-draft"
 import { addEntityToDungeon } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
@@ -115,6 +116,7 @@ export function DungeonEntityList({
     setError(null)
     try {
       await addEntityToDungeon(kind, entity, dungeonId)
+      await keepDungeon(dungeonId)
       setPick("")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
@@ -127,6 +129,7 @@ export function DungeonEntityList({
     if (!window.confirm(`Remove ${entry.name} from this dungeon?`)) return
     try {
       await deleteDoc(doc(db, "dungeons", dungeonId, info.collection, entry.id))
+      await keepDungeon(dungeonId)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
     }
@@ -223,13 +226,26 @@ export function DungeonEntityList({
                       <VisibilityTag value={entry.visibility} />
                     </div>
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onRemove(entry)}
-                  >
-                    Remove
-                  </Button>
+                  <div className="flex shrink-0 gap-1">
+                    {hasSheet ? (
+                      <Link
+                        href={`/dungeons/${dungeonId}/edit/${info.collection}/${entry.id}`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                        })}
+                      >
+                        Edit
+                      </Link>
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onRemove(entry)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
                 </div>
                 {hasSheet && isOpen ? (
                   <div className="flex flex-col gap-4 rounded-lg border border-border p-4">
@@ -250,13 +266,15 @@ export function DungeonEntityList({
                               entry.id
                             ),
                             { visibility }
-                          ).catch((err) =>
-                            setError(
-                              err instanceof Error
-                                ? err.message
-                                : "Something went wrong."
-                            )
                           )
+                            .then(() => keepDungeon(dungeonId))
+                            .catch((err) =>
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Something went wrong."
+                              )
+                            )
                         }
                       />
                     </div>

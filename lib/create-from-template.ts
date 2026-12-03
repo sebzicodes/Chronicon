@@ -49,6 +49,9 @@ export async function createDungeonFromTemplate(
       equipment: template.equipment,
       powerSystem: template.powerSystem,
       visibility: "private",
+      // A preview until edited or joined (lib/dungeon-draft.ts).
+      draft: true,
+      template: template.id,
       master: user.uid,
       players: [],
       createdAt: serverTimestamp(),

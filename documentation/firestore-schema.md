@@ -47,12 +47,16 @@ Created by the full-screen multi-step wizard at `/dungeons/new` (`components/cre
 | `players` | `string[]` | uids of players who joined via the invite link. Must be `[]` on create. |
 | `visibility` | `string` | `private` / `link` / `public` (see Privacy). Set on the wizard's final Sharing step; the master changes it from the dashboard header. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`. Used to order the dashboard list. |
+| `draft` | `boolean` | Optional. `true` on a dungeon created from a template (`lib/create-from-template.ts`) until it's saved; see Template previews below. |
+| `template` | `string` | Optional. The template id (`{system}-{world}`) a dungeon was created from. |
+
+**Template previews (`lib/dungeon-draft.ts`):** picking a template creates the full dungeon with `draft: true`. It works like any dungeon (lobby, invite link), but `useDungeonRefs` leaves drafts out of Your dungeons (and the library's dungeon pickers). It's saved (`draft: false`) by the first change the master makes in the lobby (setup, visibility, lore, items, NPCs, creatures: each write calls `keepDungeon()`) or when a player joins (the join write sets `draft: false` too). Picking the same template again reopens the existing preview (`findDraft`). The Dungeons dashboard deletes the user's previews older than a day (`clearOldDrafts`, with every subcollection).
 
 Dungeons created before the wizard only have `name`, `master`, `createdAt` — the UI treats every other field as optional. Dungeons created before rule systems have a `gameplay` field (`story`/`balanced`/`calculated`) instead of `system`; the UI ignores it.
 
 **Access (see `firestore.rules`):**
 - **Read:** the master, any uid in `players`, or anyone signed in if `visibility` is `link`/`public` (only `public` ones are listable).
-- **Update:** the master can change anything but `master` (and `system`, once set). Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) — nothing else.
+- **Update:** the master can change anything but `master` (and `system`, once set). Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) and set `draft` to `false` — nothing else.
 - **Delete:** master only.
 
 **Sharing / joining:** the dungeon dashboard has a "Copy invite link" button → `/dungeons/{id}/join`. That page can't read the dungeon (the visitor isn't a member yet), so it just offers "Join dungeon", which does `arrayUnion(uid)` on `players`. Knowing the id is effectively the invite. After joining, the player picks a character on the dungeon dashboard (see `party` below). Joined dungeons show on the Dungeons dashboard via `where("players", "array-contains", uid)`, which the read rule allows. Public dungeons (other people's) show below them via `where("visibility", "==", "public")` (capped at 50); that `where` is what lets the list rule allow the query.
@@ -61,7 +65,7 @@ Dungeons created before the wizard only have `name`, `master`, `createdAt` — t
 
 **Querying:** the Dungeons dashboard (`app/dungeons/page.tsx`) subscribes live (`onSnapshot`) to `where("master", "==", uid)` and sorts by `createdAt` client-side in JS rather than using `orderBy` — `where` + `orderBy` on a different field needs a composite index. Switch to server-side `orderBy("createdAt", "desc")` + composite index once lists get big.
 
-**Dungeon dashboard:** `app/dungeons/[id]/page.tsx` shows the dungeon live. The master sees type/system tags, the three text sections (world story, equipment, technology/magic; editable via "Edit details"), the players/invite panel with the party's characters, the Items panel, and the NPC and creature lists. Players see the header, the text sections, and a "Your character" panel.
+**Dungeon dashboard:** `app/dungeons/[id]/page.tsx` shows the dungeon live. The master sees type/system tags, the three text sections (world story, equipment, technology/magic; editable via "Edit setup"), the players/invite panel with the party's characters, the Items panel, and the NPC and creature lists. Players see the header, the text sections, and a "Your character" panel.
 
 ## `dungeons/{id}/items`
 
@@ -96,13 +100,15 @@ Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard. Each e
 | `system` | `string` | Must equal the dungeon's `system` (enforced in rules). |
 | `sheet` | `map` | Copy of the library entity's sheet at the time it was added. |
 | `world`, `details` | | Copied from the library entity (`world` absent for pre-world entities). |
-| `visibility` | `string` | Starts as the library entity's setting; the master can change it per dungeon (the only field a copy can update). |
+| `visibility` | `string` | Starts as the library entity's setting; the master can change it per dungeon. |
 | `sourceId` | `string` | Id of the library doc it was copied from, or `"template"` for ones a dungeon template created (`lib/create-from-template.ts`). |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list is sorted oldest-first client-side. |
 
 Older entries have only `name` + `description` (free text); they still display and can be removed, but new ones can't be created that way.
 
-**Access:** master creates/deletes, and may update only `visibility`; others read only `link`/`public` copies in dungeons they can see (see Privacy). Rules reject unknown keys.
+**Editing:** Edit on an entry opens `/dungeons/{id}/edit/{npcs|creatures}/{entryId}`, the entity wizard editing this copy (not the library entry); saving returns to the lobby.
+
+**Access:** master creates/deletes, and may update everything except `system` and `sourceId`; others read only `link`/`public` copies in dungeons they can see (see Privacy). Rules reject unknown keys.
 
 ## `dungeons/{id}/lore`
 

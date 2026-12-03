@@ -47,6 +47,8 @@ export default function JoinDungeonPage() {
     try {
       await updateDoc(doc(db, "dungeons", id), {
         players: arrayUnion(user.uid),
+        // Joining saves a template preview (lib/dungeon-draft.ts).
+        draft: false,
       })
       router.push(`/dungeons/${id}`)
     } catch (err) {

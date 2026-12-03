@@ -93,7 +93,8 @@ export type DungeonRef = {
 }
 
 /**
- * Live list of dungeons the user runs (`master`), has joined (`player`), or
+ * Live list of dungeons the user runs (`master`; template previews that
+ * haven't been saved yet are left out, see lib/dungeon-draft.ts), has joined (`player`), or
  * anyone has made `public` (up to 50), newest first, with each one's rule
  * system.
  */
@@ -127,6 +128,7 @@ export function useDungeonRefs(
           key: k,
           error: null,
           items: snapshot.docs
+            .filter((d) => d.data().draft !== true)
             .map((d) => ({
               id: d.id,
               name: String(d.data().name ?? ""),

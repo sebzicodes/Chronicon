@@ -118,10 +118,12 @@ service cloud.firestore {
 
       // Joining: any other signed-in user (who has the invite link, i.e. the
       // dungeon id) may add exactly themselves to `players`, and touch nothing
-      // else.
+      // else except saving a template preview (`draft` → false, see
+      // lib/dungeon-draft.ts).
       allow update: if signedIn()
         && request.auth.uid != resource.data.master
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'draft'])
+        && request.resource.data.get('draft', false) == false
         && request.resource.data.players.toSet()
           == resource.data.get('players', []).toSet().union([request.auth.uid].toSet());
 
@@ -179,9 +181,10 @@ service cloud.firestore {
 
       // NPCs and creatures: the master sees all; anyone who can see the
       // dungeon sees the ones set to link or public. Each is a copy of a
-      // library entity (see lib/entity-actions.ts) built on the dungeon's
-      // rule system; the master can only change a copy's visibility. Older
-      // free-text entries (name + description) can still be read and removed.
+      // library entity (see lib/entity-actions.ts) or from a template, built
+      // on the dungeon's rule system. The master can edit a copy (not its
+      // system or source). Older free-text entries (name + description) can
+      // still be read and removed.
       match /{sub}/{entityId} {
         allow read: if (sub == 'npcs' || sub == 'creatures')
           && (isMasterOf(dungeonId)
@@ -191,8 +194,17 @@ service cloud.firestore {
           && isMasterOf(dungeonId);
         allow update: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility'])
-          && validVisibility(request.resource.data);
+          && validVisibility(request.resource.data)
+          && request.resource.data.keys().hasOnly(
+            ['name', 'system', 'world', 'sheet', 'details', 'visibility',
+              'sourceId', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.sheet is map
+          && request.resource.data.system == resource.data.system
+          && request.resource.data.get('sourceId', null) == resource.data.get('sourceId', null)
+          && validWorldFields(request.resource.data);
         allow create: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
           && validVisibility(request.resource.data)

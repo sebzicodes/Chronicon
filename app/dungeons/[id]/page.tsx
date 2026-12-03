@@ -62,6 +62,8 @@ type DungeonDoc = {
   powerSystem?: string
   players?: string[]
   visibility?: string
+  /** Template preview not saved yet (lib/dungeon-draft.ts). */
+  draft?: boolean
 }
 
 type EditableField = "worldStory" | "equipment" | "powerSystem"
@@ -187,6 +189,8 @@ function DungeonLobby() {
         worldStory: draft.worldStory.trim(),
         equipment: draft.equipment.trim(),
         powerSystem: draft.powerSystem.trim(),
+        // Any edit saves a template preview.
+        draft: false,
       })
       setDraft(null)
     } catch (err) {
@@ -313,7 +317,10 @@ function DungeonLobby() {
                     shareUrl={`/dungeons/${id}`}
                     extraNote={DUNGEON_VISIBILITY_NOTE}
                     onChange={(visibility) =>
-                      updateDoc(doc(db, "dungeons", id), { visibility })
+                      updateDoc(doc(db, "dungeons", id), {
+                        visibility,
+                        draft: false,
+                      })
                     }
                   />
                 </div>
@@ -321,10 +328,12 @@ function DungeonLobby() {
             </div>
             {isMaster ? (
               <Button variant="outline" onClick={startEditing}>
-                Edit details
+                Edit setup
               </Button>
             ) : null}
           </header>
+
+          {isMaster && dungeon.draft ? <DraftBanner /> : null}
 
           {isMaster ? (
             <Overview
@@ -525,6 +534,20 @@ function Overview({
         ))}
       </ul>
     </nav>
+  )
+}
+
+/** Shown to the DM while a template dungeon is still a preview. */
+function DraftBanner() {
+  return (
+    <section className="rounded-xl border border-primary/60 bg-primary/5 p-4 text-sm">
+      <p className="font-medium">Template preview: not saved yet</p>
+      <p className="mt-1 text-muted-foreground">
+        Edit anything here (the setup, lore, items, NPCs, creatures) or have a
+        player join with your invite link, and it&apos;s saved to Your dungeons.
+        Previews left untouched are cleared after a day.
+      </p>
+    </section>
   )
 }
 
