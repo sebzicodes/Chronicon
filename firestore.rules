@@ -336,7 +336,8 @@ service cloud.firestore {
     match /users/{uid} {
       function validProfile() {
         let data = request.resource.data;
-        return data.keys().hasOnly(['displayName', 'bio', 'tags', 'createdAt'])
+        return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt'])
+          && (!('visibility' in data) || data.visibility in ['private', 'public'])
           && data.displayName is string
           && data.displayName.size() > 0
           && data.displayName.size() <= 50
@@ -351,6 +352,25 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid && validProfile()
         && request.resource.data.get('createdAt', null)
           == resource.data.get('createdAt', null);
+    }
+
+    // Directory: the searchable copy of public profiles (lib/profile.ts,
+    // syncDirectory). Anyone signed in can read and search it; each user
+    // writes only their own listing.
+    match /directory/{uid} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['displayName', 'nameLower', 'bio', 'tags', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 50
+        && request.resource.data.nameLower == request.resource.data.displayName.lower()
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 500
+        && request.resource.data.tags is list
+        && request.resource.data.tags.size() <= 10;
     }
 
     // Everything else is denied by default — Firestore rules are deny-first,

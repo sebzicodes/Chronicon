@@ -1,5 +1,44 @@
 import type { User } from "firebase/auth"
-import type { Timestamp } from "firebase/firestore"
+import {
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  setDoc,
+  type Timestamp,
+} from "firebase/firestore"
+
+import { db } from "@/lib/firebase"
+
+/**
+ * Who can find a profile. Private: nobody can search for you (people can
+ * still add you from a dungeon you share). Public: your name, bio and tags
+ * are listed in the `directory` collection, so anyone signed in can search
+ * for you. Missing = private.
+ */
+export type ProfileVisibility = "private" | "public"
+
+export const PROFILE_VISIBILITIES: {
+  id: ProfileVisibility
+  label: string
+  description: string
+}[] = [
+  {
+    id: "private",
+    label: "Private",
+    description:
+      "No one can search for you. Friends can still reach you once you've connected.",
+  },
+  {
+    id: "public",
+    label: "Public",
+    description:
+      "Anyone signed in can find you by name and see your bio and tags.",
+  },
+]
+
+export function readProfileVisibility(value: unknown): ProfileVisibility {
+  return value === "public" ? "public" : "private"
+}
 
 /**
  * A user's profile, stored at `users/{uid}`. Limits are mirrored in
@@ -9,6 +48,7 @@ export type Profile = {
   displayName: string
   bio: string
   tags: string[]
+  visibility: ProfileVisibility
   createdAt: Timestamp | null
 }
 
@@ -71,4 +111,39 @@ export function validateProfile(profile: {
   if (profile.tags.some((tag) => tag.length > TAG_MAX))
     return `Each tag must be ${TAG_MAX} characters or fewer.`
   return null
+}
+
+/** A public profile as listed in `directory/{uid}` (search results). */
+export type DirectoryEntry = {
+  uid: string
+  displayName: string
+  bio: string
+  tags: string[]
+}
+
+/** Lowercased name used for prefix search. */
+export function searchKey(name: string) {
+  return name.trim().toLowerCase()
+}
+
+/**
+ * Keeps the user's directory listing in step with their profile: listed
+ * while public, removed while private. Call after any profile change.
+ */
+export async function syncDirectory(
+  uid: string,
+  profile: Pick<Profile, "displayName" | "bio" | "tags" | "visibility">
+) {
+  const ref = doc(db, "directory", uid)
+  if (profile.visibility !== "public") {
+    await deleteDoc(ref)
+    return
+  }
+  await setDoc(ref, {
+    displayName: profile.displayName,
+    nameLower: searchKey(profile.displayName),
+    bio: profile.bio,
+    tags: profile.tags,
+    updatedAt: serverTimestamp(),
+  })
 }

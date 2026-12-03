@@ -25,11 +25,18 @@ One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.
 | `displayName` | `string` | Required, 1–50 chars. Also copied to the Firebase Auth `displayName`. Source of the avatar initials. |
 | `bio` | `string` | 0–500 chars. |
 | `tags` | `string[]` | Up to 10, each ≤30 chars (per-tag length checked client-side only). Entered comma-separated, de-duplicated case-insensitively. |
+| `visibility` | `string` | Profile privacy: `private` (default, also when missing) or `public`. Set on `/profile` (Profile privacy card). Public = searchable, via `directory` below. |
 | `createdAt` | `Timestamp` | `serverTimestamp()` on create; can't change on update. |
 
 Older accounts may have no doc until they first save their profile; the UI falls back to the Auth name, then the email prefix.
 
-**Access:** owner only (read/create/update/delete); rules reject unknown keys. Friends/search will need a wider read rule later.
+**Access:** owner only (read/create/update/delete); rules reject unknown keys.
+
+## `directory`
+
+The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) is a prefix range query on `nameLower` (single field, no composite index).
+
+**Access:** any signed-in user reads; each user writes/deletes only their own listing.
 
 ## `dungeons`
 
