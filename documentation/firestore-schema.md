@@ -97,12 +97,26 @@ Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard. Each e
 | `sheet` | `map` | Copy of the library entity's sheet at the time it was added. |
 | `world`, `details` | | Copied from the library entity (`world` absent for pre-world entities). |
 | `visibility` | `string` | Starts as the library entity's setting; the master can change it per dungeon (the only field a copy can update). |
-| `sourceId` | `string` | Id of the library doc it was copied from. |
+| `sourceId` | `string` | Id of the library doc it was copied from, or `"template"` for ones a dungeon template created (`lib/create-from-template.ts`). |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list is sorted oldest-first client-side. |
 
 Older entries have only `name` + `description` (free text); they still display and can be removed, but new ones can't be created that way.
 
 **Access:** master creates/deletes, and may update only `visibility`; others read only `link`/`public` copies in dungeons they can see (see Privacy). Rules reject unknown keys.
+
+## `dungeons/{id}/lore`
+
+A dungeon's lore and backstories (`lib/dungeon-lore.ts`), shown in the lobby's Lore and Backstories panels and edited on `/dungeons/{id}/lore/new` (`?kind=` creates, `?edit={id}` edits).
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | `"lore" \| "backstory"` | Lore = world history, places, rumors. Backstory = someone's past (usually an NPC; `title` is their name). |
+| `title` | `string` | 1–100 characters. |
+| `body` | `string` | 1–5000 characters. |
+| `visibility` | `string` | Private / link / public, as everywhere. Link/public entries are shown to players and viewers. |
+| `createdAt` | timestamp | |
+
+Rules: the master reads and writes everything; anyone who can see the dungeon reads link/public entries (queries must filter on `visibility`).
 
 ## `dungeons/{id}/party`
 

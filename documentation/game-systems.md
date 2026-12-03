@@ -27,6 +27,7 @@ Creation follows this flow (from the user's sketch): **game system → player ch
 ## Where the system is used
 
 - **Dungeon wizard** (`/dungeons/new`): the old story/balanced/calculated "Gameplay" step became the "Rule system" step. The system can't change after creation. Dungeons made before this have no `system`; their master gets a one-time "Choose a rule system" card on the dashboard.
+- **Dungeon templates** (`lib/dungeon-templates.ts`): one complete dungeon per world type for each system (story, items, NPCs, creatures, lore, backstories), created in one tap from Templates on the Dungeons dashboard. Strict templates are written as structured adventures (level range, floors with easy/medium/hard encounters, rest rules) and only refer to SRD concepts generically ("use a CR 4–5 monstrosity"), never named non-SRD monsters. Creative templates are fronts (want + grim portents) and questions to ask the players. All names and text are original; same legal rules as below.
 - **Libraries** (`/libraries/characters|npcs|creatures`): the creation wizard's first step picks the system, which decides every later step:
   - Strict character: species → class → background (+2/+1 or +1/+1/+1) → ability scores (standard array, 27-point buy, or rolled) → skills → details (level, alignment, AC, backstory) → review. HP and AC are calculated.
   - Strict NPC/creature: a stat block: size/type/alignment → AC/HP/speed/CR (proficiency bonus and XP derived) → ability scores → traits and actions → description → review.
