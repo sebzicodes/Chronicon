@@ -85,6 +85,10 @@ export type DungeonRef = {
   system: SystemId | undefined
   /** World type (the dungeon's `type`). */
   world: WorldId | undefined
+  /** How many players have joined (the DM isn't counted). */
+  players: number
+  /** Story arcs so far. Arcs aren't built yet, so this reads 0 for now. */
+  arcs: number
   createdAt: Timestamp | null
 }
 
@@ -128,6 +132,8 @@ export function useDungeonRefs(
               name: String(d.data().name ?? ""),
               system: isSystemId(d.data().system) ? d.data().system : undefined,
               world: isWorldId(d.data().type) ? d.data().type : undefined,
+              players: countOf(d.data().players),
+              arcs: countOf(d.data().arcs),
               createdAt: (d.data().createdAt as Timestamp | undefined) ?? null,
             }))
             .sort(
@@ -140,6 +146,10 @@ export function useDungeonRefs(
   }, [uid, mode])
 
   return state?.key === key ? state : null
+}
+
+function countOf(value: unknown) {
+  return Array.isArray(value) ? value.length : 0
 }
 
 /**

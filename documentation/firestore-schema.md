@@ -154,4 +154,5 @@ Same fields as `dungeons/{id}/items` (name, description, durability, strength, e
 - Equipment/world story/power system are still free text; items are structured (see above). Dungeons created before structured items may still have an old `items` string field. The UI ignores it. Type and gameplay can't be changed after creation yet.
 - Sheets inside the library maps aren't validated by rules (only shape at the top level). NPC/creature copies in dungeons are snapshots and don't follow edits to the library version.
 - No dungeon delete in the UI yet (rules allow it). No way for a player to leave, or for the DM to remove a player.
+- Story arcs aren't built. The Dungeons lists already show an arc count read from an `arcs` array on the dungeon doc, so it reads 0 everywhere until arcs (and a rules change to allow the field) land.
 - No other collections exist yet (other library content, friends, sessions/logs). Add a section here for each as they're built.
