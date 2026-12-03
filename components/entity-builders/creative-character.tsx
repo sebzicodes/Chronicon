@@ -44,7 +44,7 @@ export const creativeCharacterBuilder: Builder<Draft> = {
     bonds: "",
   }),
 
-  steps: () => [
+  steps: (_kind, names) => [
     {
       id: "playbook",
       title: "Playbook",
@@ -54,8 +54,8 @@ export const creativeCharacterBuilder: Builder<Draft> = {
         <OptionList
           options={PLAYBOOKS.map((p) => ({
             id: p.id,
-            label: p.label,
-            description: p.description,
+            label: names.playbook(p.id).label,
+            description: names.playbook(p.id).blurb,
           }))}
           selected={d.playbook || null}
           onSelect={(id) =>
@@ -88,7 +88,11 @@ export const creativeCharacterBuilder: Builder<Draft> = {
         return (
           <div className="flex flex-col gap-4">
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-              {STATS.map(({ id, label, description }) => (
+              {STATS.map(({ id, description }) => ({
+                id,
+                label: names.stat(id),
+                description,
+              })).map(({ id, label, description }) => (
                 <li key={id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{label}</p>
@@ -160,7 +164,7 @@ export const creativeCharacterBuilder: Builder<Draft> = {
         return (
           <div className="flex flex-col gap-6">
             <Field
-              label={`${playbook.label}: ${d.moves.length} of ${PLAYBOOK_MOVE_PICKS}`}
+              label={`${names.playbook(playbook.id).label}: ${d.moves.length} of ${PLAYBOOK_MOVE_PICKS}`}
             >
               <ChipPicker
                 options={playbook.moves.map((m) => ({
@@ -183,7 +187,7 @@ export const creativeCharacterBuilder: Builder<Draft> = {
                   }
                 >
                   <span className="font-medium text-foreground">{m.name}.</span>{" "}
-                  {m.text}
+                  {names.moveText(m.text)}
                 </li>
               ))}
             </ul>
@@ -195,9 +199,11 @@ export const creativeCharacterBuilder: Builder<Draft> = {
                 {BASIC_MOVES.map((m) => (
                   <li key={m.name}>
                     <span className="font-medium">
-                      {m.name} (+{m.stat}).
+                      {m.name} ({names.moveText(`+${m.stat}`)}).
                     </span>{" "}
-                    <span className="text-muted-foreground">{m.text}</span>
+                    <span className="text-muted-foreground">
+                      {names.moveText(m.text)}
+                    </span>
                   </li>
                 ))}
               </ul>

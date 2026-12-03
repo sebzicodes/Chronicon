@@ -27,7 +27,6 @@ import {
   maxHitPoints,
   modifier,
   pointBuyCost,
-  skillById,
   speciesById,
   type Abilities,
   type AbilityId,
@@ -78,6 +77,12 @@ function validateScores(draft: Draft) {
   return null
 }
 
+/** "Dwarf · Medium · 30 ft." when the world renames an SRD option. */
+function srdMeta(label: string, srdLabel: string, rest: string) {
+  const parts = label === srdLabel ? [rest] : [`SRD: ${srdLabel}`, rest]
+  return parts.filter(Boolean).join(" · ") || undefined
+}
+
 export const strictCharacterBuilder: Builder<Draft> = {
   initial: () => ({
     species: "",
@@ -95,20 +100,24 @@ export const strictCharacterBuilder: Builder<Draft> = {
     backstory: "",
   }),
 
-  steps: () => [
+  steps: (_kind, names) => [
     {
       id: "species",
-      title: "Species",
+      title: names.terms.species,
       hint: "Your character's people. It sets your size, speed and a few innate traits.",
-      validate: (d) => (d.species ? null : "Pick a species."),
+      validate: (d) =>
+        d.species ? null : `Pick a ${names.terms.species.toLowerCase()}.`,
       render: (d, set) => (
         <OptionList
-          options={SPECIES.map((s) => ({
-            id: s.id,
-            label: s.label,
-            meta: `${s.size} · ${s.speed} ft.`,
-            description: s.traits,
-          }))}
+          options={SPECIES.map((s) => {
+            const named = names.species(s.id)
+            return {
+              id: s.id,
+              label: named.label,
+              meta: srdMeta(named.label, s.label, `${s.size} · ${s.speed} ft.`),
+              description: [named.blurb, s.traits].filter(Boolean).join(" "),
+            }
+          })}
           selected={d.species || null}
           onSelect={(species) => set({ species })}
         />
@@ -116,17 +125,25 @@ export const strictCharacterBuilder: Builder<Draft> = {
     },
     {
       id: "class",
-      title: "Class",
+      title: names.terms.class,
       hint: "What your character does best. It sets your hit die, saving throws and skill options.",
-      validate: (d) => (d.class ? null : "Pick a class."),
+      validate: (d) =>
+        d.class ? null : `Pick a ${names.terms.class.toLowerCase()}.`,
       render: (d, set) => (
         <OptionList
-          options={CLASSES.map((c) => ({
-            id: c.id,
-            label: c.label,
-            meta: `d${c.hitDie} · ${c.primary}`,
-            description: c.description,
-          }))}
+          options={CLASSES.map((c) => {
+            const named = names.class(c.id)
+            return {
+              id: c.id,
+              label: named.label,
+              meta: srdMeta(
+                named.label,
+                c.label,
+                `d${c.hitDie} · ${c.primary}`
+              ),
+              description: named.blurb,
+            }
+          })}
           selected={d.class || null}
           onSelect={(id) =>
             set({ class: id, classSkills: id === d.class ? d.classSkills : [] })
@@ -136,10 +153,11 @@ export const strictCharacterBuilder: Builder<Draft> = {
     },
     {
       id: "background",
-      title: "Background",
+      title: names.terms.background,
       hint: "Where your character comes from. It grants two skills and raises three abilities.",
       validate: (d) => {
-        if (!d.background) return "Pick a background."
+        if (!d.background)
+          return `Pick a ${names.terms.background.toLowerCase()}.`
         if (d.bonusMode === "2-1" && (!d.plus2 || !d.plus1))
           return "Choose which abilities get +2 and +1."
         if (d.bonusMode === "2-1" && d.plus2 === d.plus1)
@@ -151,15 +169,19 @@ export const strictCharacterBuilder: Builder<Draft> = {
         return (
           <div className="flex flex-col gap-6">
             <OptionList
-              options={BACKGROUNDS.map((b) => ({
-                id: b.id,
-                label: b.label,
-                description: `${b.description} Skills: ${b.skills
-                  .map((s) => skillById(s)?.label)
-                  .join(", ")}. Abilities: ${b.abilities
-                  .map(abilityLabel)
-                  .join(", ")}.`,
-              }))}
+              options={BACKGROUNDS.map((b) => {
+                const named = names.background(b.id)
+                return {
+                  id: b.id,
+                  label: named.label,
+                  meta: srdMeta(named.label, b.label, ""),
+                  description: `${named.blurb} Skills: ${b.skills
+                    .map((s) => names.skill(s))
+                    .join(", ")}. Abilities: ${b.abilities
+                    .map(abilityLabel)
+                    .join(", ")}.`,
+                }
+              })}
               selected={d.background || null}
               onSelect={(id) =>
                 set({
@@ -249,15 +271,17 @@ export const strictCharacterBuilder: Builder<Draft> = {
         if (!cls) return null
         const options = cls.skills
           .filter((s) => !background?.skills.includes(s))
-          .map((s) => ({ id: s, label: skillById(s)?.label ?? s }))
+          .map((s) => ({ id: s, label: names.skill(s) }))
         return (
           <div className="flex flex-col gap-6">
             {background ? (
-              <Field label={`From your background (${background.label})`}>
+              <Field
+                label={`From your ${names.terms.background.toLowerCase()} (${names.background(background.id).label})`}
+              >
                 <ChipPicker
                   options={background.skills.map((s) => ({
                     id: s,
-                    label: skillById(s)?.label ?? s,
+                    label: names.skill(s),
                   }))}
                   selected={[]}
                   locked={background.skills}
@@ -266,7 +290,7 @@ export const strictCharacterBuilder: Builder<Draft> = {
               </Field>
             ) : null}
             <Field
-              label={`${cls.label} skills: ${d.classSkills.length} of ${cls.skillChoices}`}
+              label={`${names.class(cls.id).label} skills: ${d.classSkills.length} of ${cls.skillChoices}`}
             >
               <ChipPicker
                 options={options}
@@ -512,7 +536,7 @@ function AbilityScores({
       </ul>
       {speciesById(draft.species) && classById(draft.class) ? (
         <p className="text-xs text-muted-foreground">
-          {classById(draft.class)!.label} saving throws:{" "}
+          Saving throws:{" "}
           {classById(draft.class)!.saves.map(abilityLabel).join(" and ")}.
         </p>
       ) : null}

@@ -212,7 +212,7 @@ export const PLAYBOOKS: Playbook[] = [
       },
       {
         id: "listen",
-        name: "Listen to the Weird",
+        name: "Listen to the Strange",
         text: "When you open yourself to the strange forces in a place, roll +Spirit. On a hit, ask what happened here; on a strong hit, also what's about to.",
       },
       {

@@ -28,38 +28,70 @@ import {
   type StrictStatBlock,
 } from "@/lib/srd5"
 import type { SystemId } from "@/lib/systems"
+import { worldLabel, worldNames, type WorldNames } from "@/lib/worlds"
 
-/** Read-only view of any sheet, for the library and review steps. */
+/**
+ * Read-only view of any sheet, for the library and review steps. Mechanics
+ * come from the system; names and the world details section from `world`.
+ */
 export function SheetView({
   kind,
   system,
   sheet,
+  world,
+  details = {},
 }: {
   kind: EntityKind
   system: SystemId
   sheet: Sheet
+  world?: string
+  details?: Record<string, string>
 }) {
-  if (system === "strict") {
-    return (
-      <div className="flex flex-col gap-6">
-        {kind === "character" ? (
-          <StrictCharacter sheet={sheet as StrictCharacterSheet} />
+  const names = worldNames(world)
+  const fields = names.details(kind).filter((f) => details[f.id]?.trim())
+
+  return (
+    <div className="flex flex-col gap-6">
+      {system === "strict" ? (
+        kind === "character" ? (
+          <StrictCharacter
+            sheet={sheet as StrictCharacterSheet}
+            names={names}
+          />
         ) : (
-          <StrictBlock sheet={sheet as StrictStatBlock} />
-        )}
+          <StrictBlock sheet={sheet as StrictStatBlock} names={names} />
+        )
+      ) : kind === "character" ? (
+        <CreativeCharacter
+          sheet={sheet as CreativeCharacterSheet}
+          names={names}
+        />
+      ) : (
+        <CreativeThreat kind={kind} sheet={sheet as CreativeThreatSheet} />
+      )}
+      {fields.length > 0 ? (
+        <Section title={world ? worldLabel(world) : "World"}>
+          <dl className="flex flex-col gap-2 text-sm">
+            {fields.map((f) => (
+              <div key={f.id}>
+                <dt className="font-medium">{f.label}</dt>
+                <dd className="whitespace-pre-wrap text-muted-foreground">
+                  {details[f.id]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ) : null}
+      {system === "strict" ? (
         <p className="text-xs text-muted-foreground">
           Rules from the SRD 5.2, CC BY 4.0.{" "}
           <Link href="/licenses" className="underline">
             Licenses
           </Link>
         </p>
-      </div>
-    )
-  }
-  return kind === "character" ? (
-    <CreativeCharacter sheet={sheet as CreativeCharacterSheet} />
-  ) : (
-    <CreativeThreat kind={kind} sheet={sheet as CreativeThreatSheet} />
+      ) : null}
+    </div>
   )
 }
 
@@ -122,7 +154,13 @@ function AbilityGrid({ abilities }: { abilities: Abilities }) {
   )
 }
 
-function StrictCharacter({ sheet }: { sheet: StrictCharacterSheet }) {
+function StrictCharacter({
+  sheet,
+  names,
+}: {
+  sheet: StrictCharacterSheet
+  names: WorldNames
+}) {
   const species = speciesById(sheet.species)
   const cls = classById(sheet.class)
   const background = backgroundById(sheet.background)
@@ -133,9 +171,9 @@ function StrictCharacter({ sheet }: { sheet: StrictCharacterSheet }) {
     <>
       <div className="flex flex-wrap gap-2">
         <Tag>Level {sheet.level}</Tag>
-        {species ? <Tag>{species.label}</Tag> : null}
-        {cls ? <Tag>{cls.label}</Tag> : null}
-        {background ? <Tag>{background.label}</Tag> : null}
+        {species ? <Tag>{names.species(species.id).label}</Tag> : null}
+        {cls ? <Tag>{names.class(cls.id).label}</Tag> : null}
+        {background ? <Tag>{names.background(background.id).label}</Tag> : null}
         <Tag>{sheet.alignment}</Tag>
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -171,14 +209,14 @@ function StrictCharacter({ sheet }: { sheet: StrictCharacterSheet }) {
                 className={proficient ? "font-medium" : "text-muted-foreground"}
               >
                 {proficient ? "● " : "○ "}
-                {skill.label} {formatModifier(bonus)}
+                {names.skill(skill.id)} {formatModifier(bonus)}
               </li>
             )
           })}
         </ul>
       </Section>
       {species ? (
-        <Section title={`${species.label} traits`}>
+        <Section title={`${names.species(species.id).label} traits`}>
           <p className="text-sm">{species.traits}</p>
         </Section>
       ) : null}
@@ -189,12 +227,18 @@ function StrictCharacter({ sheet }: { sheet: StrictCharacterSheet }) {
   )
 }
 
-function StrictBlock({ sheet }: { sheet: StrictStatBlock }) {
+function StrictBlock({
+  sheet,
+  names,
+}: {
+  sheet: StrictStatBlock
+  names: WorldNames
+}) {
   const cr = challengeById(sheet.challenge)
   return (
     <>
       <p className="text-sm text-muted-foreground italic">
-        {sheet.size} {sheet.creatureType.toLowerCase()},{" "}
+        {sheet.size} {names.creatureType(sheet.creatureType).toLowerCase()},{" "}
         {sheet.alignment.toLowerCase()}
       </p>
       <div className="grid grid-cols-3 gap-2">
@@ -227,27 +271,38 @@ function StrictBlock({ sheet }: { sheet: StrictStatBlock }) {
   )
 }
 
-function CreativeCharacter({ sheet }: { sheet: CreativeCharacterSheet }) {
+function CreativeCharacter({
+  sheet,
+  names,
+}: {
+  sheet: CreativeCharacterSheet
+  names: WorldNames
+}) {
   const playbook = playbookById(sheet.playbook)
   const moves = playbook?.moves.filter((m) => sheet.moves.includes(m.id)) ?? []
   return (
     <div className="flex flex-col gap-6">
       {playbook ? (
         <div className="flex flex-wrap gap-2">
-          <Tag>{playbook.label}</Tag>
+          <Tag>{names.playbook(playbook.id).label}</Tag>
           <Tag>Harm 0 / {HARM_MAX}</Tag>
         </div>
       ) : null}
       <div className="grid grid-cols-5 gap-2">
-        {STATS.map(({ id, label }) => (
-          <Stat key={id} label={label} value={formatStat(sheet.stats[id])} />
+        {STATS.map(({ id }) => (
+          <Stat
+            key={id}
+            label={names.stat(id)}
+            value={formatStat(sheet.stats[id])}
+          />
         ))}
       </div>
       <Section title="Playbook moves">
         <ul className="flex flex-col gap-2 text-sm">
           {moves.map((m) => (
             <li key={m.id}>
-              <span className="font-medium">{m.name}.</span> {m.text}
+              <span className="font-medium">{m.name}.</span>{" "}
+              {names.moveText(m.text)}
             </li>
           ))}
         </ul>

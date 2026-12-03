@@ -40,7 +40,7 @@ export const strictStatBlockBuilder: Builder<StrictStatBlock> = {
     description: "",
   }),
 
-  steps: (kind) => [
+  steps: (kind, names) => [
     {
       id: "basics",
       title: "Basics",
@@ -71,7 +71,9 @@ export const strictStatBlockBuilder: Builder<StrictStatBlock> = {
                 className={selectClass}
               >
                 {CREATURE_TYPES.map((t) => (
-                  <option key={t}>{t}</option>
+                  <option key={t} value={t}>
+                    {names.creatureType(t)}
+                  </option>
                 ))}
               </select>
             </Field>

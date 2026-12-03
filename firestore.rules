@@ -29,6 +29,38 @@ service cloud.firestore {
       return ['strict', 'creative'];
     }
 
+    // World types; mirrors DUNGEON_TYPES in lib/dungeon-options.ts.
+    function worlds() {
+      return ['medieval', 'post-apocalyptic', 'modern-day', 'future-civ', 'type-2-civ'];
+    }
+
+    // Privacy setting on everything people create; mirrors lib/visibility.ts.
+    // Missing = private. "link": readable one doc at a time by anyone signed
+    // in (never by a query); "public": also listable by queries.
+    function validVisibility(data) {
+      return !('visibility' in data) || data.visibility in ['private', 'link', 'public'];
+    }
+
+    function isShared(data) {
+      return data.get('visibility', 'private') in ['link', 'public'];
+    }
+
+    // Whoever can see a dungeon: master, players, or anyone if it's shared.
+    function canSeeDungeon(dungeonId) {
+      let d = dungeon(dungeonId);
+      return signedIn()
+        && (d.master == request.auth.uid
+          || request.auth.uid in d.get('players', [])
+          || isShared(d));
+    }
+
+    // Optional `world` (older entities have none) and `details` (world-
+    // specific answers) on library entities and their snapshots.
+    function validWorldFields(data) {
+      return (!('world' in data) || data.world in worlds())
+        && (!('details' in data) || (data.details is map && data.details.size() <= 10));
+    }
+
     // An NPC/creature/character snapshot can only go into a dungeon that runs
     // the same rule system.
     function matchesDungeonSystem(dungeonId) {
@@ -36,11 +68,18 @@ service cloud.firestore {
     }
 
     match /dungeons/{dungeonId} {
-      // The master and anyone who joined via the invite link can read it.
+      // The master and anyone who joined via the invite link can always read
+      // it. Others can open it if it's shared by link or public, but only
+      // public dungeons show up in queries.
       // (Dungeons created before the wizard have no `players` field.)
-      allow read: if signedIn()
+      allow get: if signedIn()
         && (request.auth.uid == resource.data.master
-          || request.auth.uid in resource.data.get('players', []));
+          || request.auth.uid in resource.data.get('players', [])
+          || isShared(resource.data));
+      allow list: if signedIn()
+        && (request.auth.uid == resource.data.master
+          || request.auth.uid in resource.data.get('players', [])
+          || resource.data.visibility == 'public');
 
       // Anyone signed in can create a dungeon, but only with themselves as
       // master, an empty player list, and a known type and rule system.
@@ -52,6 +91,7 @@ service cloud.firestore {
         && request.resource.data.type in
           ['medieval', 'post-apocalyptic', 'modern-day', 'future-civ', 'type-2-civ']
         && request.resource.data.system in systems()
+        && validVisibility(request.resource.data)
         && request.resource.data.players == [];
 
       // The master can update anything except who the master is. The rule
@@ -64,7 +104,8 @@ service cloud.firestore {
             && request.resource.data.system in systems()))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 100;
+        && request.resource.data.name.size() <= 100
+        && validVisibility(request.resource.data);
 
       // Joining: any other signed-in user (who has the invite link, i.e. the
       // dungeon id) may add exactly themselves to `players`, and touch nothing
@@ -79,12 +120,18 @@ service cloud.firestore {
       allow delete: if signedIn()
         && request.auth.uid == resource.data.master;
 
-      // Items: DM-only for now. Mirrors the validation in lib/items.ts.
+      // Items: the master sees all; anyone who can see the dungeon sees the
+      // ones set to link or public. Mirrors the validation in lib/items.ts.
       match /items/{itemId} {
-        allow read, delete: if isMasterOf(dungeonId);
+        allow read: if isMasterOf(dungeonId)
+          || (resource.data.visibility in ['link', 'public']
+            && canSeeDungeon(dungeonId));
+        allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
-            ['name', 'description', 'durability', 'strength', 'effects', 'lore', 'createdAt'])
+            ['name', 'description', 'durability', 'strength', 'effects', 'lore',
+              'visibility', 'createdAt'])
+          && validVisibility(request.resource.data)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100
@@ -100,22 +147,34 @@ service cloud.firestore {
           && request.resource.data.lore is string;
       }
 
-      // NPCs and creatures are DM-only for now: players can't see them.
-      // Each is a copy of a library entity (see lib/entity-actions.ts) built
-      // on the dungeon's rule system. Older free-text entries (name +
-      // description) can still be read and removed.
+      // NPCs and creatures: the master sees all; anyone who can see the
+      // dungeon sees the ones set to link or public. Each is a copy of a
+      // library entity (see lib/entity-actions.ts) built on the dungeon's
+      // rule system; the master can only change a copy's visibility. Older
+      // free-text entries (name + description) can still be read and removed.
       match /{sub}/{entityId} {
-        allow read, delete: if (sub == 'npcs' || sub == 'creatures')
+        allow read: if (sub == 'npcs' || sub == 'creatures')
+          && (isMasterOf(dungeonId)
+            || (resource.data.visibility in ['link', 'public']
+              && canSeeDungeon(dungeonId)));
+        allow delete: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId);
+        allow update: if (sub == 'npcs' || sub == 'creatures')
+          && isMasterOf(dungeonId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility'])
+          && validVisibility(request.resource.data);
         allow create: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
+          && validVisibility(request.resource.data)
           && request.resource.data.keys().hasOnly(
-            ['name', 'system', 'sheet', 'sourceId', 'createdAt'])
+            ['name', 'system', 'world', 'sheet', 'details', 'visibility',
+              'sourceId', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100
           && request.resource.data.sheet is map
           && request.resource.data.sourceId is string
+          && validWorldFields(request.resource.data)
           && matchesDungeonSystem(dungeonId);
       }
 
@@ -129,7 +188,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && isPlayerOf(dungeonId)
           && request.resource.data.keys().hasOnly(
-            ['characterId', 'name', 'system', 'sheet', 'playerName', 'updatedAt'])
+            ['characterId', 'name', 'system', 'world', 'sheet', 'details', 'playerName', 'updatedAt'])
           && request.resource.data.characterId is string
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
@@ -137,6 +196,7 @@ service cloud.firestore {
           && request.resource.data.playerName is string
           && request.resource.data.playerName.size() <= 100
           && request.resource.data.sheet is map
+          && validWorldFields(request.resource.data)
           && matchesDungeonSystem(dungeonId);
         allow delete: if signedIn()
           && (request.auth.uid == uid || isMasterOf(dungeonId));
@@ -144,22 +204,37 @@ service cloud.firestore {
     }
 
     // Library: characters, NPCs and creatures the user owns, each built on
-    // one rule system (see lib/entities.ts). Owner only. The sheet's contents
+    // one rule system and (optionally, for older docs) a world type (see
+    // lib/entities.ts and lib/worlds.ts). Owner-only unless shared (see
+    // `visibility`). The sheet's contents
     // are validated client-side by the builders, not here. The rule system
     // can't change after creation.
     function validLibraryEntity() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['owner', 'system', 'name', 'sheet', 'createdAt'])
+      return data.keys().hasOnly(
+          ['owner', 'system', 'world', 'name', 'sheet', 'details', 'visibility',
+            'createdAt'])
         && data.owner == request.auth.uid
         && data.system in systems()
         && data.name is string
         && data.name.size() > 0
         && data.name.size() <= 100
-        && data.sheet is map;
+        && data.sheet is map
+        && validWorldFields(data)
+        && validVisibility(data);
     }
 
     match /{library}/{entityId} {
-      allow read, delete: if signedIn()
+      // Owner always; others can open link/public ones, and only public ones
+      // appear in queries.
+      allow get: if signedIn()
+        && library in ['characters', 'npcs', 'creatures']
+        && (resource.data.owner == request.auth.uid || isShared(resource.data));
+      allow list: if signedIn()
+        && library in ['characters', 'npcs', 'creatures']
+        && (resource.data.owner == request.auth.uid
+          || resource.data.visibility == 'public');
+      allow delete: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && resource.data.owner == request.auth.uid;
       allow create: if signedIn()

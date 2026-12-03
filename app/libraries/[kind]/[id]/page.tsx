@@ -10,13 +10,15 @@ import {
   doc,
   onSnapshot,
   query,
+  updateDoc,
   where,
 } from "firebase/firestore"
 
 import { AppPage } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
-import { Button } from "@/components/ui/button"
+import { VisibilityControl } from "@/components/visibility"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { useDungeonRefs, type DungeonRef } from "@/hooks/use-library"
 import {
   kindFromCollection,
@@ -27,6 +29,7 @@ import {
 import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { systemById, systemTag } from "@/lib/systems"
+import { worldLabel } from "@/lib/worlds"
 
 /** One character, NPC or creature: its sheet and compatible dungeons. */
 export default function LibraryEntityPage() {
@@ -98,11 +101,14 @@ function EntityDetail({
   if (missing) {
     return (
       <p className="text-muted-foreground">
-        That {info.singularLower} doesn&apos;t exist (or isn&apos;t yours).
+        That {info.singularLower} doesn&apos;t exist, or it&apos;s private.
       </p>
     )
   }
   if (!entity) return <p className="text-sm text-muted-foreground">Loading…</p>
+
+  // Shared by link or public: someone else's, so view only.
+  const isOwner = entity.owner === user.uid
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -112,23 +118,48 @@ function EntityDetail({
             <h1 className="font-heading text-2xl font-semibold">
               {entity.name}
             </h1>
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               <Tag>{systemTag(entity.system)}</Tag>
+              {entity.world ? <Tag>{worldLabel(entity.world)}</Tag> : null}
+              {isOwner ? null : <Tag>Shared with you</Tag>}
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onDelete}>
-            Delete
-          </Button>
+          {isOwner ? (
+            <div className="flex gap-2">
+              <Link
+                href={`/libraries/${info.collection}/${id}/edit`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Edit
+              </Link>
+              <Button variant="ghost" size="sm" onClick={onDelete}>
+                Delete
+              </Button>
+            </div>
+          ) : null}
         </header>
+        {isOwner ? (
+          <VisibilityControl
+            value={entity.visibility}
+            shareUrl={`/libraries/${info.collection}/${id}`}
+            onChange={(visibility) =>
+              updateDoc(doc(db, info.collection, id), { visibility })
+            }
+          />
+        ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <SheetView
           kind={info.kind}
           system={entity.system}
           sheet={entity.sheet}
+          world={entity.world}
+          details={entity.details}
         />
       </article>
 
-      <CompatibleDungeons user={user} info={info} entity={entity} />
+      {isOwner ? (
+        <CompatibleDungeons user={user} info={info} entity={entity} />
+      ) : null}
     </div>
   )
 }
@@ -144,7 +175,13 @@ function CompatibleDungeons({
 }) {
   const isCharacter = info.kind === "character"
   const dungeons = useDungeonRefs(user.uid, isCharacter ? "player" : "master")
-  const compatible = dungeons?.items.filter((d) => d.system === entity.system)
+  // Same rule system is required; same world just sorts first.
+  const compatible = dungeons?.items
+    .filter((d) => d.system === entity.system)
+    .sort(
+      (a, b) =>
+        Number(b.world === entity.world) - Number(a.world === entity.world)
+    )
   const otherCount = (dungeons?.items.length ?? 0) - (compatible?.length ?? 0)
   const systemLabel = systemById(entity.system)?.label
 
@@ -209,12 +246,19 @@ function RowShell({
 }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
-      <Link
-        href={`/dungeons/${dungeon.id}`}
-        className="min-w-0 truncate text-sm font-medium hover:underline"
-      >
-        {dungeon.name}
-      </Link>
+      <div className="min-w-0">
+        <Link
+          href={`/dungeons/${dungeon.id}`}
+          className="block truncate text-sm font-medium hover:underline"
+        >
+          {dungeon.name}
+        </Link>
+        {dungeon.world ? (
+          <p className="text-xs text-muted-foreground">
+            {worldLabel(dungeon.world)}
+          </p>
+        ) : null}
+      </div>
       {children}
     </li>
   )

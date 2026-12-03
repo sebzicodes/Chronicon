@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
+import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import {
   EMPTY_ITEM_FORM,
   isItemFormEmpty,
@@ -34,6 +35,7 @@ export function ItemsEditor({
   onSave,
   onRemove,
   onUnsavedChange,
+  visibilityNote,
 }: {
   items: Item[]
   /** `id` is set when editing an existing item, undefined when adding. */
@@ -41,6 +43,8 @@ export function ItemsEditor({
   onRemove: (id: string) => Promise<void> | void
   /** Told whether the form currently holds unsaved input. */
   onUnsavedChange?: (hasUnsaved: boolean) => void
+  /** Extra line under the privacy choice (who else sees dungeon items). */
+  visibilityNote?: string
 }) {
   const [form, setForm] = useState<ItemFormValues>(EMPTY_ITEM_FORM)
   const [editingId, setEditingId] = useState<string | undefined>()
@@ -53,7 +57,10 @@ export function ItemsEditor({
     onUnsavedChange?.(!isItemFormEmpty(next))
   }
 
-  function set<K extends keyof ItemFormValues>(key: K, value: string) {
+  function set<K extends keyof ItemFormValues>(
+    key: K,
+    value: ItemFormValues[K]
+  ) {
     setFormAndNotify({ ...form, [key]: value })
   }
 
@@ -187,6 +194,15 @@ export function ItemsEditor({
           />
         </Field>
 
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">Who can see this</p>
+          <VisibilityPicker
+            value={form.visibility}
+            onChange={(visibility) => set("visibility", visibility)}
+            extraNote={visibilityNote}
+          />
+        </div>
+
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
         <div className="flex justify-end gap-2">
@@ -230,6 +246,9 @@ export function ItemsEditor({
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Durability {item.durability} · Strength {item.strength}
                     </p>
+                    <div className="mt-1.5">
+                      <VisibilityTag value={item.visibility} />
+                    </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button
