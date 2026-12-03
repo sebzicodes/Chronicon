@@ -6,7 +6,7 @@ The data model for what's actually stored in Firestore, collection by collection
 
 ## Privacy (`visibility`)
 
-Everything people create has a `visibility` field: dungeons, dungeon items, dungeon NPC/creature copies, and library characters/NPCs/creatures. Values and helpers are in `lib/visibility.ts`; UI in `components/visibility.tsx` (`VisibilityPicker` in creation forms, `VisibilityControl` with a Copy link button on owners' pages, `VisibilityTag` in lists). **Missing = `private`** (content made before the setting existed).
+Everything people create has a `visibility` field: dungeons, dungeon items, dungeon NPC/creature copies, and library characters/NPCs/creatures/items. Values and helpers are in `lib/visibility.ts`; UI in `components/visibility.tsx` (`VisibilityPicker` in creation forms, `VisibilityControl` with a Copy link button on owners' pages, `VisibilityTag` in lists). **Missing = `private`** (content made before the setting existed).
 
 | Value | Who can read it | In queries? |
 |---|---|---|
@@ -136,6 +136,18 @@ Top-level collections, one doc per entity, created by the full-screen wizard at 
 | `createdAt` | `Timestamp` | `serverTimestamp()`; lists sorted oldest-first client-side. |
 
 **Access:** owner only (read/create/update/delete); rules reject unknown keys. Queried with `where("owner", "==", uid)`. Edited at `/libraries/{collection}/{id}/edit` (update keeps `system`; editing a character also refreshes its `party` copies via `syncPartyCharacter()`).
+
+## `items` (Items library)
+
+The user's own items, at `/libraries/items` (`app/libraries/items/page.tsx`: the shared `ItemsEditor` with Add from catalog and a View link per item) and `/libraries/items/{id}` (`app/libraries/items/[id]/page.tsx`: the item's card with its rarity glow, the privacy control with Copy link, Edit (→ `/libraries/items?edit={id}`), Delete, and **Add to a dungeon**, which copies it as a private item into `dungeons/{id}/items` of a dungeon the user runs). Live list: `hooks/use-library-items.ts`; parsing: `toLibraryItem()` in `lib/items.ts`.
+
+Same fields as `dungeons/{id}/items` (name, description, durability, strength, effects, lore, category, rarity, visibility, createdAt) plus:
+
+| Field | Type | Notes |
+|---|---|---|
+| `owner` | `string` | Creator's uid; must equal `request.auth.uid` on create/update. |
+
+**Access:** owner reads/writes all; anyone signed in can open a `link`/`public` item by URL; only `public` ones appear in queries. Rules (`match /items/{itemId}`) re-check the same validation as dungeon items and reject unknown keys. Copies in dungeons are independent: editing or deleting the library item doesn't touch them.
 
 ## Open questions
 

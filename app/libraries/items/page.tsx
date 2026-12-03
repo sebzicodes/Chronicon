@@ -1,0 +1,82 @@
+"use client"
+
+import { useSearchParams } from "next/navigation"
+import { Suspense } from "react"
+import type { User } from "firebase/auth"
+import {
+  collection,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore"
+
+import { AppPage, PageTitle } from "@/components/app-page"
+import { ItemsEditor } from "@/components/items-editor"
+import { useLibraryItems } from "@/hooks/use-library-items"
+import { db } from "@/lib/firebase"
+import type { ItemFields } from "@/lib/items"
+import { withTimeout } from "@/lib/save"
+
+/**
+ * The Items library: the user's own items (each with its own privacy
+ * setting), made by hand or copied from the built-in catalog.
+ */
+export default function ItemsLibraryPage() {
+  return (
+    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+      {(user) => (
+        <>
+          <PageTitle
+            title="Items"
+            description="Weapons, relics and loot with their stats and lore. Make your own or start from the catalog, then add them to your dungeons."
+          />
+          <Suspense>
+            <ItemsLibrary user={user} />
+          </Suspense>
+        </>
+      )}
+    </AppPage>
+  )
+}
+
+function ItemsLibrary({ user }: { user: User }) {
+  const library = useLibraryItems(user.uid)
+  // "Edit" on an item's page lands here with ?edit={id}.
+  const editId = useSearchParams().get("edit") ?? undefined
+
+  async function onSave(item: ItemFields, id: string | undefined) {
+    if (id) {
+      await withTimeout(updateDoc(doc(db, "items", id), item))
+    } else {
+      // Id reserved up front, so a retry after a timeout overwrites rather
+      // than duplicates (lib/save.ts).
+      const ref = doc(collection(db, "items"))
+      await withTimeout(
+        setDoc(ref, { ...item, owner: user.uid, createdAt: serverTimestamp() })
+      )
+    }
+  }
+
+  async function onRemove(id: string) {
+    await deleteDoc(doc(db, "items", id))
+  }
+
+  if (!library) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (library.error)
+    return <p className="text-sm text-destructive">{library.error}</p>
+
+  return (
+    <ItemsEditor
+      // Remount when ?edit= changes so the form picks the item up.
+      key={editId ?? ""}
+      items={library.items}
+      onSave={onSave}
+      onRemove={onRemove}
+      catalog={{ world: undefined }}
+      viewHref={(item) => `/libraries/items/${item.id}`}
+      startEditingId={editId}
+    />
+  )
+}

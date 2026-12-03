@@ -1,11 +1,12 @@
 "use client"
 
+import Link from "next/link"
 import { useRef, useState, type KeyboardEvent } from "react"
 
 import { ItemCatalogPicker } from "@/components/item-catalog-picker"
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Tag } from "@/components/form-fields"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import {
   EMPTY_ITEM_FORM,
@@ -49,6 +50,8 @@ export function ItemsEditor({
   onUnsavedChange,
   visibilityNote,
   catalog,
+  viewHref,
+  startEditingId,
 }: {
   items: Item[]
   /** `id` is set when editing an existing item, undefined when adding. */
@@ -60,10 +63,17 @@ export function ItemsEditor({
   visibilityNote?: string
   /** Offer the built-in catalog; `world` undefined lets the user pick. */
   catalog?: { world: WorldId | undefined }
+  /** Adds a View link to each listed item (items with their own page). */
+  viewHref?: (item: Item) => string
+  /** Opens with this item loaded into the form (e.g. "Edit" elsewhere). */
+  startEditingId?: string
 }) {
   const [browsing, setBrowsing] = useState(false)
-  const [form, setForm] = useState<ItemFormValues>(EMPTY_ITEM_FORM)
-  const [editingId, setEditingId] = useState<string | undefined>()
+  const startItem = items.find((item) => item.id === startEditingId)
+  const [form, setForm] = useState<ItemFormValues>(() =>
+    startItem ? itemToForm(startItem) : EMPTY_ITEM_FORM
+  )
+  const [editingId, setEditingId] = useState<string | undefined>(startItem?.id)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const formRef = useRef<HTMLDivElement>(null)
@@ -332,6 +342,17 @@ export function ItemsEditor({
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
+                    {viewHref ? (
+                      <Link
+                        href={viewHref(item)}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                        })}
+                      >
+                        View
+                      </Link>
+                    ) : null}
                     <Button
                       type="button"
                       variant="outline"

@@ -53,14 +53,15 @@ const libraries: Library[] = [
   },
   {
     title: "Items",
-    body: "Weapons, relics and loot with their stats and lore.",
+    body: "Weapons, relics and loot with their stats, rarity and lore.",
     icon: Package01Icon,
+    href: "/libraries/items",
   },
 ]
 
 /**
- * Libraries dashboard: reusable content. Characters, NPCs and creatures are
- * built; the rest are placeholders.
+ * Libraries dashboard: reusable content. Characters, NPCs, creatures and
+ * items are built; the rest are placeholders.
  */
 export default function LibrariesPage() {
   return (

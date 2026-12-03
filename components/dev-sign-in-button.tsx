@@ -32,7 +32,12 @@ const DEV_NAME = "Dev Adventurer"
 const DUNGEON_SUBCOLLECTIONS = ["items", "npcs", "creatures", "party"] as const
 
 // Top-level library collections, owned via an `owner` field.
-const LIBRARY_COLLECTIONS = ["characters", "npcs", "creatures"] as const
+const LIBRARY_COLLECTIONS = [
+  "characters",
+  "npcs",
+  "creatures",
+  "items",
+] as const
 
 /**
  * Delete everything the user owns: their profile, their library
