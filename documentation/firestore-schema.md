@@ -21,13 +21,13 @@ Older accounts may have no doc until they first save their profile; the UI falls
 
 ## `dungeons`
 
-Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → gameplay → world story → items → equipment → technology/magic. Option ids/labels live in `lib/dungeon-options.ts`.
+Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → rule system → world story → items → equipment → technology/magic. Option ids/labels live in `lib/dungeon-options.ts` and `lib/systems.ts`.
 
 | Field | Type | Notes |
 |---|---|---|
 | `name` | `string` | 1–100 chars (enforced in rules on create and master update). |
 | `type` | `string` | One of `medieval`, `post-apocalyptic`, `modern-day`, `future-civ`, `type-2-civ` (enforced on create). "Create new" is shown but disabled. |
-| `gameplay` | `string` | One of `story`, `balanced`, `calculated` (enforced on create). "Create new game system" is shown but disabled. |
+| `system` | `string` | Rule system: `strict` or `creative` (see `documentation/game-systems.md`). Required on create. Can't change once set; dungeons made before systems existed have none and the master may set it **once**. "Create your own system" is shown but disabled. |
 | `worldStory` | `string` | Free text, optional (may be `""`). |
 | `equipment` | `string` | Free text, optional. |
 | `powerSystem` | `string` | Free text, optional. Labelled "Magic" for medieval dungeons and "Technology" for the rest (`powerSystemLabel()`). |
@@ -35,18 +35,18 @@ Created by the full-screen multi-step wizard at `/dungeons/new` (`components/cre
 | `players` | `string[]` | uids of players who joined via the invite link. Must be `[]` on create. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`. Used to order the dashboard list. |
 
-Dungeons created before the wizard only have `name`, `master`, `createdAt` — the UI treats every other field as optional.
+Dungeons created before the wizard only have `name`, `master`, `createdAt` — the UI treats every other field as optional. Dungeons created before rule systems have a `gameplay` field (`story`/`balanced`/`calculated`) instead of `system`; the UI ignores it.
 
 **Access (see `firestore.rules`):**
 - **Read:** the master, or any uid in `players`.
-- **Update:** the master can change anything but `master`. Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) — nothing else.
+- **Update:** the master can change anything but `master` (and `system`, once set). Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) — nothing else.
 - **Delete:** master only.
 
-**Sharing / joining:** the dungeon dashboard has a "Copy invite link" button → `/dungeons/{id}/join`. That page can't read the dungeon (the visitor isn't a member yet), so it just offers "Join dungeon", which does `arrayUnion(uid)` on `players`. Knowing the id is effectively the invite. No character is attached yet — that waits for character creation. Joined dungeons show on the Dungeons dashboard via `where("players", "array-contains", uid)`, which the read rule allows. The Join card there accepts a pasted invite link (or bare id) and forwards to the join page.
+**Sharing / joining:** the dungeon dashboard has a "Copy invite link" button → `/dungeons/{id}/join`. That page can't read the dungeon (the visitor isn't a member yet), so it just offers "Join dungeon", which does `arrayUnion(uid)` on `players`. Knowing the id is effectively the invite. After joining, the player picks a character on the dungeon dashboard (see `party` below). Joined dungeons show on the Dungeons dashboard via `where("players", "array-contains", uid)`, which the read rule allows. The Join card there accepts a pasted invite link (or bare id) and forwards to the join page.
 
 **Querying:** the Dungeons dashboard (`app/dungeons/page.tsx`) subscribes live (`onSnapshot`) to `where("master", "==", uid)` and sorts by `createdAt` client-side in JS rather than using `orderBy` — `where` + `orderBy` on a different field needs a composite index. Switch to server-side `orderBy("createdAt", "desc")` + composite index once lists get big.
 
-**Dungeon dashboard:** `app/dungeons/[id]/page.tsx` shows the dungeon live. The master sees type/gameplay tags, the three text sections (world story, equipment, technology/magic; editable via "Edit details"), the players/invite panel, the Items panel, and the NPC and creature lists. Players see only the header and text sections.
+**Dungeon dashboard:** `app/dungeons/[id]/page.tsx` shows the dungeon live. The master sees type/system tags, the three text sections (world story, equipment, technology/magic; editable via "Edit details"), the players/invite panel with the party's characters, the Items panel, and the NPC and creature lists. Players see the header, the text sections, and a "Your character" panel.
 
 ## `dungeons/{id}/items`
 
@@ -68,19 +68,52 @@ Validation lives in `parseItemForm()` in `lib/items.ts` and is mirrored in `fire
 
 ## `dungeons/{id}/npcs` and `dungeons/{id}/creatures`
 
-Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard.
+Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard. Each entry is a **snapshot copy** of a library NPC/creature (`addEntityToDungeon()` in `lib/entity-actions.ts`), added from the library picker, from the library entity's page, or by "New NPC/creature" (the wizard with the system locked, which adds the result here).
 
 | Field | Type | Notes |
 |---|---|---|
 | `name` | `string` | 1–100 chars. |
-| `description` | `string` | Free text (notes, stats…), optional. |
+| `system` | `string` | Must equal the dungeon's `system` (enforced in rules). |
+| `sheet` | `map` | Copy of the library entity's sheet at the time it was added. |
+| `sourceId` | `string` | Id of the library doc it was copied from. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list is sorted oldest-first client-side. |
 
-**Access:** master only (read/create/update/delete), checked with a `get()` on the parent dungeon. Players can't see NPCs or creatures.
+Older entries have only `name` + `description` (free text); they still display and can be removed, but new ones can't be created that way.
+
+**Access:** master only (read/create/delete; no update), checked with a `get()` on the parent dungeon. Rules reject unknown keys. Players can't see NPCs or creatures.
+
+## `dungeons/{id}/party`
+
+One doc per player, doc id = the player's uid: the character they're playing in this dungeon. Set from the player's "Your character" panel on the dungeon dashboard (`components/dungeon-party-panel.tsx`) or "Play here" on a character's library page (`setPartyCharacter()` in `lib/entity-actions.ts`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `characterId` | `string` | Library `characters` doc id. |
+| `name` | `string` | 1–100 chars. |
+| `system` | `string` | Must equal the dungeon's `system`. |
+| `sheet` | `map` | Snapshot of the character sheet, so the master can read it (library docs are owner-only). |
+| `playerName` | `string` | The player's display name at the time, ≤100 chars. |
+| `updatedAt` | `Timestamp` | `serverTimestamp()`. |
+
+**Access:** read by the master and any player; create/update only by that player (uid matches doc id, must be in `players`), with matching system; delete by that player or the master.
+
+## `characters`, `npcs`, `creatures` (libraries)
+
+Top-level collections, one doc per entity, created by the full-screen wizard at `/libraries/{collection}/new` (`components/create-entity-wizard.tsx`), listed at `/libraries/{collection}` and shown at `/libraries/{collection}/{id}`. Types and helpers: `lib/entities.ts`; sheet shapes: `lib/srd5.ts` and `lib/narrative.ts`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `owner` | `string` | Creator's uid; must match the signed-in user. |
+| `system` | `string` | `strict` or `creative`. Can't change after creation. |
+| `name` | `string` | 1–100 chars. |
+| `sheet` | `map` | Shape depends on kind × system: `StrictCharacterSheet`, `StrictStatBlock`, `CreativeCharacterSheet`, `CreativeThreatSheet`. Validated by the wizard steps client-side only; rules just check it's a map. |
+| `createdAt` | `Timestamp` | `serverTimestamp()`; lists sorted oldest-first client-side. |
+
+**Access:** owner only (read/create/update/delete); rules reject unknown keys. Queried with `where("owner", "==", uid)`. No edit UI yet.
 
 ## Open questions
 
 - Equipment/world story/power system are still free text; items are structured (see above). Dungeons created before structured items may still have an old `items` string field. The UI ignores it. Type and gameplay can't be changed after creation yet.
-- What "story based" vs. "calculated" gameplay actually changes in the app (dice rules, automation) isn't designed yet; it's just stored.
+- Sheets inside the library maps aren't validated by rules (only shape at the top level). Library entities can't be edited yet, and dungeon/party entries are snapshots that won't follow future edits.
 - No dungeon delete in the UI yet (rules allow it). No way for a player to leave, or for the DM to remove a player.
-- No other collections exist yet (characters, library content, friends, sessions/logs). Add a section here for each as they're built.
+- No other collections exist yet (other library content, friends, sessions/logs). Add a section here for each as they're built.

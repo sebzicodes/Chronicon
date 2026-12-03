@@ -11,10 +11,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function dungeon(dungeonId) {
+      return get(/databases/$(database)/documents/dungeons/$(dungeonId)).data;
+    }
+
     function isMasterOf(dungeonId) {
+      return signedIn() && dungeon(dungeonId).master == request.auth.uid;
+    }
+
+    function isPlayerOf(dungeonId) {
       return signedIn()
-        && get(/databases/$(database)/documents/dungeons/$(dungeonId)).data.master
-          == request.auth.uid;
+        && request.auth.uid in dungeon(dungeonId).get('players', []);
+    }
+
+    // Rule systems; mirrors SYSTEM_IDS in lib/systems.ts.
+    function systems() {
+      return ['strict', 'creative'];
+    }
+
+    // An NPC/creature/character snapshot can only go into a dungeon that runs
+    // the same rule system.
+    function matchesDungeonSystem(dungeonId) {
+      return request.resource.data.system == dungeon(dungeonId).get('system', null);
     }
 
     match /dungeons/{dungeonId} {
@@ -25,7 +43,7 @@ service cloud.firestore {
           || request.auth.uid in resource.data.get('players', []));
 
       // Anyone signed in can create a dungeon, but only with themselves as
-      // master, an empty player list, and a known type/gameplay mode.
+      // master, an empty player list, and a known type and rule system.
       allow create: if signedIn()
         && request.auth.uid == request.resource.data.master
         && request.resource.data.name is string
@@ -33,13 +51,17 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 100
         && request.resource.data.type in
           ['medieval', 'post-apocalyptic', 'modern-day', 'future-civ', 'type-2-civ']
-        && request.resource.data.gameplay in ['story', 'balanced', 'calculated']
+        && request.resource.data.system in systems()
         && request.resource.data.players == [];
 
-      // The master can update anything except who the master is.
+      // The master can update anything except who the master is. The rule
+      // system is fixed once set (older dungeons without one may set it once).
       allow update: if signedIn()
         && request.auth.uid == resource.data.master
         && request.resource.data.master == resource.data.master
+        && (request.resource.data.get('system', null) == resource.data.get('system', null)
+          || (resource.data.get('system', null) == null
+            && request.resource.data.system in systems()))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100;
@@ -79,15 +101,75 @@ service cloud.firestore {
       }
 
       // NPCs and creatures are DM-only for now: players can't see them.
+      // Each is a copy of a library entity (see lib/entity-actions.ts) built
+      // on the dungeon's rule system. Older free-text entries (name +
+      // description) can still be read and removed.
       match /{sub}/{entityId} {
         allow read, delete: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId);
-        allow create, update: if (sub == 'npcs' || sub == 'creatures')
+        allow create: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['name', 'system', 'sheet', 'sourceId', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 100;
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.sheet is map
+          && request.resource.data.sourceId is string
+          && matchesDungeonSystem(dungeonId);
       }
+
+      // Party: one doc per player (doc id = their uid) holding a copy of
+      // the character they play here. Players set only their own, and only
+      // with a character on the dungeon's rule system. The master and every
+      // player can read the party; the master can also remove anyone.
+      match /party/{uid} {
+        allow read: if isMasterOf(dungeonId) || isPlayerOf(dungeonId);
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && isPlayerOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['characterId', 'name', 'system', 'sheet', 'playerName', 'updatedAt'])
+          && request.resource.data.characterId is string
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.playerName is string
+          && request.resource.data.playerName.size() <= 100
+          && request.resource.data.sheet is map
+          && matchesDungeonSystem(dungeonId);
+        allow delete: if signedIn()
+          && (request.auth.uid == uid || isMasterOf(dungeonId));
+      }
+    }
+
+    // Library: characters, NPCs and creatures the user owns, each built on
+    // one rule system (see lib/entities.ts). Owner only. The sheet's contents
+    // are validated client-side by the builders, not here. The rule system
+    // can't change after creation.
+    function validLibraryEntity() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['owner', 'system', 'name', 'sheet', 'createdAt'])
+        && data.owner == request.auth.uid
+        && data.system in systems()
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 100
+        && data.sheet is map;
+    }
+
+    match /{library}/{entityId} {
+      allow read, delete: if signedIn()
+        && library in ['characters', 'npcs', 'creatures']
+        && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && library in ['characters', 'npcs', 'creatures']
+        && validLibraryEntity();
+      allow update: if signedIn()
+        && library in ['characters', 'npcs', 'creatures']
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.system == resource.data.system
+        && validLibraryEntity();
     }
 
     // Profiles: owner-only for now (friends will need read access later).

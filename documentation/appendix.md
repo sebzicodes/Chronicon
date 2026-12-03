@@ -14,6 +14,7 @@ This is the index for everything in `documentation/`. Check here first before se
 - [Mission](./mission.md) — Chronicon's overall mission statement and guiding principles (shared across roles). Read this when deciding whether a feature or design choice belongs in the product.
 - [Mission — For Players](./mission-players.md) — What Chronicon specifically hopes to achieve for players. Read this when working on player-facing features (character sheets, stat tracking, session logs from a player's POV).
 - [Mission — For Dungeon Masters](./mission-dm.md) — What Chronicon specifically hopes to achieve for DMs. Read this when working on DM-facing features (dungeon/campaign building, session continuity, prep tools).
+- [Game Systems](./game-systems.md) — The two rule systems (Strict = 5E SRD, Creative = original 2d6 moves), what each wizard step builds, how compatibility with dungeons works, and the legal basis (CC BY attribution, what content may and may not be added). Read before adding or changing any rules content.
 - [Firestore Schema](./firestore-schema.md) — The actual Firestore data model: collections, fields, and the access rules in `firestore.rules`. Read this before adding or changing anything that reads/writes Firestore.
 
 <!--

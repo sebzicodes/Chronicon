@@ -212,7 +212,10 @@ export default function Page() {
           <p>Chronicon — every roll, every choice, chronicled.</p>
           <p>
             &copy; {new Date().getFullYear()} Chronicon. (Press <kbd>d</kbd> to
-            toggle theme)
+            toggle theme) ·{" "}
+            <Link href="/licenses" className="underline">
+              Licenses
+            </Link>
           </p>
         </div>
       </footer>

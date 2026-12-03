@@ -1,11 +1,10 @@
-// Option lists for the dungeon creation wizard. Stored on the dungeon doc by
+// Option lists for the dungeon creation wizard (rule systems live in
+// lib/systems.ts). Stored on the dungeon doc by
 // `id` (see documentation/firestore-schema.md), so ids must stay stable even
 // if labels/descriptions change.
 
 export type DungeonTypeId =
   "medieval" | "post-apocalyptic" | "modern-day" | "future-civ" | "type-2-civ"
-
-export type GameplayId = "story" | "balanced" | "calculated"
 
 type Option<Id extends string> = {
   id: Id
@@ -63,40 +62,8 @@ export const DUNGEON_TYPE_CREATE_NEW: DisabledOption = {
   disabled: true,
 }
 
-export const GAMEPLAY_MODES: Option<GameplayId>[] = [
-  {
-    id: "story",
-    label: "Story based",
-    description:
-      "Tell the story together. Simple, easy-to-remember rolls (e.g. every die is a d10 with meanings attached). Gives the DM more control and asks more input of them.",
-  },
-  {
-    id: "balanced",
-    label: "Balanced",
-    description:
-      "A middle ground — some math where it matters, storytelling everywhere else.",
-  },
-  {
-    id: "calculated",
-    label: "Calculated",
-    description:
-      "Everything mathematically balanced, with different dice for different situations. More arithmetic, but much of it can be automated.",
-  },
-]
-
-export const GAMEPLAY_CREATE_NEW: DisabledOption = {
-  id: "create-new",
-  label: "Create new game system",
-  description: "Build your own rules. Coming soon.",
-  disabled: true,
-}
-
 export function dungeonTypeById(id: string | undefined) {
   return DUNGEON_TYPES.find((type) => type.id === id)
-}
-
-export function gameplayById(id: string | undefined) {
-  return GAMEPLAY_MODES.find((mode) => mode.id === id)
 }
 
 /** "Magic" for fantasy settings, "Technology" otherwise. */

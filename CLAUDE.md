@@ -45,11 +45,15 @@ app/                  Next.js App Router
   login/page.tsx      Sign in (email/password)
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
   dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined dungeons
-  libraries/page.tsx  Libraries dashboard: lore, backstories, characters, NPCs, creatures, items (all placeholders)
+  libraries/page.tsx  Libraries dashboard: lore, backstories, items (placeholders); characters, NPCs, creatures (built)
+  libraries/[kind]/page.tsx       Library list for characters|npcs|creatures, filterable by rule system
+  libraries/[kind]/new/page.tsx   Full-screen creation wizard (?system=&dungeon= locks the system and adds the result to that dungeon)
+  libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), delete
+  licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
-  dungeons/[id]/page.tsx  Dungeon dashboard: details, players/invite link, NPCs, creatures
+  dungeons/[id]/page.tsx  Dungeon dashboard: details, rule system, players/invite link + party, your character, NPCs, creatures
   dungeons/[id]/join/page.tsx  Invite-link target: adds the visitor to the dungeon's players
   globals.css         Tailwind + shadcn CSS variables
 components/
@@ -59,13 +63,24 @@ components/
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
   section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
   create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
-  dungeon-entity-list.tsx   Name+description list for a dungeon's npcs/creatures subcollections
+  dungeon-entity-list.tsx   A dungeon's NPCs/creatures: add matching-system entries from the library or create new
+  dungeon-party-panel.tsx   PartyList (DM sees players' characters) + YourCharacter (player picks a compatible character)
+  create-entity-wizard.tsx  Character/NPC/creature wizard: system step, then that system's builder steps
+  entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)
+  sheet-view.tsx            Read-only sheet for any kind × system
+  wizard-frame.tsx          Full-screen step layout (progress, Back/Next) shared by all creation wizards
+  form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
   items-editor.tsx          "Add item" form + list below it (edit/remove); used by the wizard and the dashboard
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
-  dungeon-options.ts  Dungeon type + gameplay option lists for the wizard
+  dungeon-options.ts  Dungeon type option list for the wizard
+  systems.ts          Rule systems (strict | creative), labels, SRD attribution text
+  srd5.ts             Strict mode: SRD 5.2 data (species, classes, backgrounds, skills, CR) + 5e math
+  narrative.ts        Creative mode: original 2d6 stats, basic moves, playbooks, threat tags
+  entities.ts         Character/NPC/creature kinds, library doc parsing, one-line sheet summaries
+  entity-actions.ts   Add an NPC/creature to a dungeon; set a player's party character
   items.ts            Item type, form parsing/validation (mirrored in firestore.rules)
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
@@ -73,6 +88,7 @@ hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
   use-require-auth.ts  useAuth + redirect to /login when signed out
   use-profile.ts       Live users/{uid} profile
+  use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
 public/               Static assets
 firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
 firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
@@ -93,9 +109,11 @@ Real, working pieces so far:
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, email, join date, editable name/bio/tags, sign out.
-- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → gameplay (story based, balanced, calculated; "create new game system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
+- **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
+- **Character / NPC / creature creation**: Libraries → Characters/NPCs/Creatures → full-screen wizard whose first step is the rule system, which decides the remaining steps. Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
+- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
-Still unbuilt: character creation (so players join without a character for now), everything in Libraries and Friends, dungeon templates, profile pictures, what gameplay modes actually do, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+Still unbuilt: editing library entities, leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories, items) and Friends, dungeon templates, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 
 ## Local preview after every change
 
@@ -107,7 +125,7 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
    - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.
    - Off the home Wi-Fi (preferred, private): Tailscale on both the Mac and the phone, same account. Phone URL: `http://<Mac's Tailscale IP>:3000/<path>`; get the IP with `/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4`. `allowedDevOrigins` already covers `100.*.*.*` and `*.ts.net`.
    - Off the home Wi-Fi (public link): run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. If the tunnel is already running in its own terminal, get its URL with `curl -s http://127.0.0.1:$(lsof -a -p $(pgrep cloudflared) -iTCP -sTCP:LISTEN -Fn | sed -n "s/^n.*://p")/quicktunnel`. The URL is public, and anyone who opens it can use the Dev sign in button.
-3. To get in quickly, use the **Dev sign in** button on `/login` or `/start`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile and dungeons (and their items/NPCs/creatures), deletes the Firebase user, and recreates it (as "Dev Adventurer") with a fresh uid.
+3. To get in quickly, use the **Dev sign in** button on `/login` or `/start`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile, library (characters/NPCs/creatures) and dungeons (and their items/NPCs/creatures/party), deletes the Firebase user, and recreates it (as "Dev Adventurer") with a fresh uid.
 
 ## Mobile conventions
 
@@ -115,6 +133,6 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
 
 ## Notes for future work
 
-- Dungeon fields beyond type/gameplay are free text for now; see the Open questions in `documentation/firestore-schema.md`.
+- Dungeon fields beyond type/system are free text for now; see the Open questions in `documentation/firestore-schema.md`.
 - Voice-to-text will need a decision on approach (Web Speech API vs. a cloud STT service) — document the choice and any API keys/config needed once decided.
 - Keep this file updated as real features land, since the stack has some non-default choices (base-ui instead of Radix, hugeicons instead of lucide, a bleeding-edge Next.js version) that are easy to get wrong by assuming defaults.

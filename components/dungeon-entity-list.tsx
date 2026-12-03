@@ -1,198 +1,206 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
   onSnapshot,
-  serverTimestamp,
   type Timestamp,
 } from "firebase/firestore"
 
-import { Button } from "@/components/ui/button"
+import { selectClass } from "@/components/form-fields"
+import { SheetView } from "@/components/sheet-view"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { useLibrary } from "@/hooks/use-library"
+import { ENTITY_KINDS, sheetSummary, type Sheet } from "@/lib/entities"
+import { addEntityToDungeon } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
+import { isSystemId, systemById, type SystemId } from "@/lib/systems"
 
-const inputClass =
-  "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-
-const textareaClass =
-  "min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-
-type Entity = {
+type Entry = {
   id: string
   name: string
-  description: string
+  /** Older free-text entries have a description and no system/sheet. */
+  description?: string
+  system?: SystemId
+  sheet?: Sheet
   createdAt: Timestamp | null
 }
 
 /**
- * A simple name + description list backed by a subcollection of a dungeon
- * (`dungeons/{id}/npcs`, `dungeons/{id}/creatures`). Master-only — see
- * firestore.rules.
+ * A dungeon's NPCs or creatures (`dungeons/{id}/npcs|creatures`), master
+ * only. Entries are copies of library entities built on the dungeon's rule
+ * system: add one from the library or create a new one for this dungeon.
  */
 export function DungeonEntityList({
+  uid,
   dungeonId,
-  subcollection,
-  title,
-  singular,
+  kind,
+  system,
   emptyText,
 }: {
+  uid: string
   dungeonId: string
-  subcollection: "npcs" | "creatures"
-  title: string
-  singular: string
+  kind: "npc" | "creature"
+  system: SystemId | undefined
   emptyText: string
 }) {
-  const [entities, setEntities] = useState<Entity[] | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const info = ENTITY_KINDS[kind]
+  const [entries, setEntries] = useState<Entry[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
 
+  const library = useLibrary(uid, info.collection)
+  const compatible = library?.items.filter((e) => e.system === system) ?? []
+  const [pick, setPick] = useState("")
   const [adding, setAdding] = useState(false)
-  const [name, setName] = useState("")
-  const [description, setDescription] = useState("")
-  const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
-    const ref = collection(db, "dungeons", dungeonId, subcollection)
     return onSnapshot(
-      ref,
+      collection(db, "dungeons", dungeonId, info.collection),
       (snapshot) => {
-        const next = snapshot.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<Entity, "id">),
-        }))
+        const next = snapshot.docs.map((d) => {
+          const data = d.data()
+          return {
+            id: d.id,
+            name: String(data.name ?? ""),
+            description: data.description as string | undefined,
+            system: isSystemId(data.system) ? data.system : undefined,
+            sheet: data.sheet as Sheet | undefined,
+            createdAt: (data.createdAt as Timestamp | undefined) ?? null,
+          }
+        })
         // Oldest first; pending server timestamps (null) sort last.
         next.sort(
           (a, b) =>
             (a.createdAt?.toMillis() ?? Infinity) -
             (b.createdAt?.toMillis() ?? Infinity)
         )
-        setEntities(next)
+        setEntries(next)
       },
-      (err) => setLoadError(err.message)
+      (err) => setError(err.message)
     )
-  }, [dungeonId, subcollection])
+  }, [dungeonId, info.collection])
 
-  function resetForm() {
-    setAdding(false)
-    setName("")
-    setDescription("")
-    setSaveError(null)
-  }
-
-  async function onAdd(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) {
-      setSaveError(`Give the ${singular.toLowerCase()} a name.`)
-      return
-    }
-
-    setSaving(true)
-    setSaveError(null)
+  async function onAdd() {
+    const entity = compatible.find((e) => e.id === pick)
+    if (!entity) return
+    setAdding(true)
+    setError(null)
     try {
-      await addDoc(collection(db, "dungeons", dungeonId, subcollection), {
-        name: trimmed,
-        description: description.trim(),
-        createdAt: serverTimestamp(),
-      })
-      resetForm()
+      await addEntityToDungeon(kind, entity, dungeonId)
+      setPick("")
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Something went wrong.")
+      setError(err instanceof Error ? err.message : "Something went wrong.")
     } finally {
-      setSaving(false)
+      setAdding(false)
     }
   }
 
-  async function onRemove(entity: Entity) {
-    if (!window.confirm(`Remove ${entity.name}?`)) return
+  async function onRemove(entry: Entry) {
+    if (!window.confirm(`Remove ${entry.name} from this dungeon?`)) return
     try {
-      await deleteDoc(doc(db, "dungeons", dungeonId, subcollection, entity.id))
+      await deleteDoc(doc(db, "dungeons", dungeonId, info.collection, entry.id))
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Something went wrong.")
+      setError(err instanceof Error ? err.message : "Something went wrong.")
     }
   }
+
+  const singular = info.singularLower
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-semibold">{title}</h2>
-        {!adding ? (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-            Add {singular.toLowerCase()}
-          </Button>
+        <h2 className="font-heading text-lg font-semibold">{info.plural}</h2>
+        {system ? (
+          <Link
+            href={`/libraries/${info.collection}/new?system=${system}&dungeon=${dungeonId}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            New {singular}
+          </Link>
         ) : null}
       </div>
 
-      {adding ? (
-        <form onSubmit={onAdd} className="flex flex-col gap-3">
-          <input
-            aria-label={`${singular} name`}
-            placeholder="Name"
-            autoFocus
-            maxLength={100}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className={inputClass}
-          />
-          <textarea
-            aria-label={`${singular} description`}
-            placeholder="Description, notes, stats…"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            className={textareaClass}
-          />
-          {saveError ? (
-            <p className="text-sm text-destructive">{saveError}</p>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetForm}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Adding…" : "Add"}
-            </Button>
-          </div>
-        </form>
+      {!system ? (
+        <p className="text-sm text-muted-foreground">
+          Choose a rule system for this dungeon to add {info.pluralLower}.
+        </p>
+      ) : library && compatible.length > 0 ? (
+        <div className="flex gap-2">
+          <select
+            aria-label={`Add ${singular} from your library`}
+            value={pick}
+            onChange={(e) => setPick(e.target.value)}
+            className={selectClass}
+          >
+            <option value="">From your library…</option>
+            {compatible.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+          <Button onClick={onAdd} disabled={!pick || adding}>
+            Add
+          </Button>
+        </div>
+      ) : library ? (
+        <p className="text-xs text-muted-foreground">
+          No {systemById(system)?.label} {info.pluralLower} in your library yet.
+        </p>
       ) : null}
 
-      {loadError ? (
-        <p className="text-sm text-destructive">{loadError}</p>
-      ) : entities === null ? (
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      {entries === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : entities.length === 0 ? (
+      ) : entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
-          {entities.map((entity) => (
-            <li
-              key={entity.id}
-              className="flex items-start justify-between gap-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="font-medium">{entity.name}</p>
-                {entity.description ? (
-                  <p className="mt-0.5 text-sm whitespace-pre-wrap text-muted-foreground">
-                    {entity.description}
-                  </p>
+          {entries.map((entry) => {
+            const hasSheet = entry.system && entry.sheet
+            const isOpen = open === entry.id
+            return (
+              <li key={entry.id} className="flex flex-col gap-3 py-3">
+                <div className="flex items-start justify-between gap-4">
+                  <button
+                    type="button"
+                    disabled={!hasSheet}
+                    aria-expanded={hasSheet ? isOpen : undefined}
+                    onClick={() => setOpen(isOpen ? null : entry.id)}
+                    className="min-w-0 text-left"
+                  >
+                    <p className="font-medium">{entry.name}</p>
+                    <p className="mt-0.5 text-sm whitespace-pre-wrap text-muted-foreground">
+                      {hasSheet
+                        ? sheetSummary(kind, entry.system!, entry.sheet!)
+                        : entry.description}
+                    </p>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onRemove(entry)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+                {hasSheet && isOpen ? (
+                  <div className="rounded-lg border border-border p-4">
+                    <SheetView
+                      kind={kind}
+                      system={entry.system!}
+                      sheet={entry.sheet!}
+                    />
+                  </div>
                 ) : null}
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onRemove(entity)}
-              >
-                Remove
-              </Button>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
