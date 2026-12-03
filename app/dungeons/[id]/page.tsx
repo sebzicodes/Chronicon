@@ -18,6 +18,7 @@ import { doc, onSnapshot, updateDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
+import { DungeonInviteFriends } from "@/components/dungeon-invite-friends"
 import { DungeonLorePanel } from "@/components/dungeon-lore-panel"
 import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
 import { DungeonSharedContent } from "@/components/dungeon-shared-content"
@@ -447,6 +448,13 @@ function DungeonLobby() {
                 />
               </div>
 
+              <DungeonInviteFriends
+                user={user}
+                dungeonId={id}
+                dungeonName={dungeon.name}
+                players={dungeon.players ?? []}
+              />
+
               <StartGame players={playerCount} />
             </>
           ) : null}
@@ -564,7 +572,7 @@ function StartGame({ players }: { players: number }) {
       </h2>
       <p className="max-w-md text-sm text-muted-foreground">
         {players === 0
-          ? "Everything's in place. Share the invite link above so your players can join, then begin."
+          ? "Everything's in place. Invite your friends or share the invite link so your players can join, then begin."
           : `${players} player${players === 1 ? " is" : "s are"} in. Begin when everyone's at the table.`}
       </p>
       <Button size="lg" className="px-6" onClick={() => setPressed(true)}>
