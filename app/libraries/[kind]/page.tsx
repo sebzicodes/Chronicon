@@ -1,22 +1,25 @@
 "use client"
 
 import Link from "next/link"
-import { useParams } from "next/navigation"
-import { useState } from "react"
+import { useParams, useSearchParams } from "next/navigation"
+import { Suspense, useState } from "react"
 import type { User } from "firebase/auth"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { deleteDoc, doc } from "firebase/firestore"
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
-import { buttonVariants } from "@/components/ui/button"
+import { VisibilityTag } from "@/components/visibility"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { useLibrary } from "@/hooks/use-library"
 import {
   kindFromCollection,
   sheetSummary,
   type EntityKindInfo,
+  type LibraryEntity,
 } from "@/lib/entities"
+import { db } from "@/lib/firebase"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
+import { worldLabel } from "@/lib/worlds"
 import { cn } from "@/lib/utils"
 
 /** A library list: /libraries/characters, /libraries/npcs, /libraries/creatures. */
@@ -28,7 +31,9 @@ export default function LibraryListPage() {
     <AppPage back={{ href: "/libraries", label: "Libraries" }}>
       {(user) =>
         info ? (
-          <LibraryList user={user} info={info} />
+          <Suspense>
+            <LibraryList user={user} info={info} />
+          </Suspense>
         ) : (
           <p className="text-muted-foreground">There&apos;s no library here.</p>
         )
@@ -40,6 +45,33 @@ export default function LibraryListPage() {
 function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
   const library = useLibrary(user.uid, info.collection)
   const [filter, setFilter] = useState<SystemId | "all">("all")
+  // Set by the wizard (`?created={id}` / `?updated={id}`) to highlight the
+  // one just saved.
+  const searchParams = useSearchParams()
+  const updated = searchParams.has("updated")
+  const savedId = searchParams.get("created") ?? searchParams.get("updated")
+  const saved = library?.items.find((e) => e.id === savedId)
+  // The card whose Edit / Delete / Play buttons are showing.
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  async function onDelete(entity: LibraryEntity) {
+    if (
+      !window.confirm(
+        `Delete ${entity.name}? Copies already in your dungeons stay there.`
+      )
+    )
+      return
+    setDeleteError(null)
+    try {
+      await deleteDoc(doc(db, info.collection, entity.id))
+      setOpenId(null)
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Something went wrong."
+      )
+    }
+  }
   const shown =
     library?.items.filter((e) => filter === "all" || e.system === filter) ?? []
 
@@ -78,6 +110,19 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
         ))}
       </div>
 
+      {saved ? (
+        <p
+          role="status"
+          className="rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-sm"
+        >
+          <span className="font-medium">{saved.name}</span>{" "}
+          {updated ? "was updated." : `was added to your ${info.pluralLower}.`}
+        </p>
+      ) : null}
+      {deleteError ? (
+        <p className="text-sm text-destructive">{deleteError}</p>
+      ) : null}
+
       {!library ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : library.error ? (
@@ -90,28 +135,83 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {shown.map((entity) => (
-            <li key={entity.id}>
-              <Link
-                href={`/libraries/${info.collection}/${entity.id}`}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+          {shown.map((entity) => {
+            const isSaved = entity.id === savedId
+            const isOpen = openId === entity.id
+            const detailHref = `/libraries/${info.collection}/${entity.id}`
+            return (
+              <li
+                key={entity.id}
+                ref={
+                  isSaved
+                    ? (el) => el?.scrollIntoView({ block: "nearest" })
+                    : undefined
+                }
+                className={cn(
+                  "rounded-xl border border-border bg-card transition-colors",
+                  isSaved && "border-primary ring-2 ring-primary/30",
+                  isOpen && "border-primary/60"
+                )}
               >
-                <div className="min-w-0">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenId(isOpen ? null : entity.id)}
+                  className="w-full rounded-xl p-4 text-left hover:bg-muted/50"
+                >
                   <p className="truncate font-medium">{entity.name}</p>
                   <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                    {sheetSummary(info.kind, entity.system, entity.sheet)}
+                    {sheetSummary(
+                      info.kind,
+                      entity.system,
+                      entity.sheet,
+                      entity.world
+                    )}
                   </p>
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {isSaved ? (
+                      <Tag>{updated ? "Just updated" : "Just added"}</Tag>
+                    ) : null}
                     <Tag>{systemTag(entity.system)}</Tag>
+                    {entity.world ? (
+                      <Tag>{worldLabel(entity.world)}</Tag>
+                    ) : null}
+                    <VisibilityTag value={entity.visibility} />
                   </div>
-                </div>
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-              </Link>
-            </li>
-          ))}
+                </button>
+                {isOpen ? (
+                  <div className="flex gap-2 border-t border-border px-4 py-3">
+                    <Link
+                      href={`${detailHref}/edit`}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      })}
+                    >
+                      Edit
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => onDelete(entity)}
+                    >
+                      Delete
+                    </Button>
+                    <Link
+                      href={detailHref}
+                      className={buttonVariants({
+                        size: "sm",
+                        className: "ml-auto",
+                      })}
+                    >
+                      {info.kind === "character" ? "Play" : "Use"}
+                    </Link>
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
         </ul>
       )}
     </>

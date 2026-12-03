@@ -9,10 +9,17 @@ import { Button } from "@/components/ui/button"
 import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
 import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
+import { DungeonSharedContent } from "@/components/dungeon-shared-content"
+import {
+  DUNGEON_VISIBILITY_NOTE,
+  VisibilityControl,
+} from "@/components/visibility"
+import { readVisibility } from "@/lib/visibility"
 import { OptionList } from "@/components/form-fields"
 import { useAuth } from "@/hooks/use-auth"
 import { db } from "@/lib/firebase"
 import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
+import { isWorldId } from "@/lib/worlds"
 import {
   isSystemId,
   SRD_ATTRIBUTION,
@@ -39,6 +46,7 @@ type DungeonDoc = {
   equipment?: string
   powerSystem?: string
   players?: string[]
+  visibility?: string
 }
 
 type EditableField = "worldStory" | "equipment" | "powerSystem"
@@ -79,9 +87,10 @@ export default function DungeonDashboardPage() {
         setDungeon(snapshot.data() as DungeonDoc)
       },
       (err) => {
-        // Most likely cause: the signed-in user is neither this dungeon's
-        // master nor one of its players, so firestore.rules denies the read.
-        setLoadError(err.message)
+        // Denied: the user isn't the master or a player and the dungeon
+        // isn't shared (or was just made private while they were viewing).
+        if (err.code === "permission-denied") setNotFound(true)
+        else setLoadError(err.message)
       }
     )
   }, [user, id])
@@ -95,7 +104,10 @@ export default function DungeonDashboardPage() {
   }
 
   const isMaster = dungeon?.master === user.uid
+  // Neither master nor player: seeing it because it's shared by link/public.
+  const isPlayer = dungeon?.players?.includes(user.uid) ?? false
   const typeLabel = dungeonTypeById(dungeon?.type)?.label
+  const world = isWorldId(dungeon?.type) ? dungeon.type : undefined
   const system: SystemId | undefined = isSystemId(dungeon?.system)
     ? dungeon.system
     : undefined
@@ -168,7 +180,7 @@ export default function DungeonDashboardPage() {
 
       {notFound ? (
         <p className="text-muted-foreground">
-          That dungeon doesn&apos;t exist (or isn&apos;t yours).
+          That dungeon doesn&apos;t exist, or it&apos;s private.
         </p>
       ) : loadError ? (
         <p className="text-sm text-destructive">{loadError}</p>
@@ -244,8 +256,21 @@ export default function DungeonDashboardPage() {
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {typeLabel ? <Tag>{typeLabel}</Tag> : null}
                 {system ? <Tag>{systemTag(system)}</Tag> : null}
-                {!isMaster ? <Tag>You&apos;re a player</Tag> : null}
+                {isPlayer ? <Tag>You&apos;re a player</Tag> : null}
+                {!isMaster && !isPlayer ? <Tag>Shared with you</Tag> : null}
               </div>
+              {isMaster ? (
+                <div className="mt-4 max-w-sm">
+                  <VisibilityControl
+                    value={readVisibility(dungeon.visibility)}
+                    shareUrl={`/dungeons/${id}`}
+                    extraNote={DUNGEON_VISIBILITY_NOTE}
+                    onChange={(visibility) =>
+                      updateDoc(doc(db, "dungeons", id), { visibility })
+                    }
+                  />
+                </div>
+              ) : null}
             </div>
             {isMaster ? (
               <Button variant="outline" onClick={startEditing}>
@@ -276,9 +301,23 @@ export default function DungeonDashboardPage() {
 
           {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
 
-          {!isMaster ? (
-            <YourCharacter user={user} dungeonId={id} system={system} />
+          {isPlayer ? (
+            <YourCharacter
+              user={user}
+              dungeonId={id}
+              system={system}
+              world={world}
+            />
           ) : null}
+
+          {!isMaster && !isPlayer ? (
+            <section className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+              You&apos;re viewing a shared dungeon. To play in it, ask the DM
+              for an invite link.
+            </section>
+          ) : null}
+
+          {!isMaster ? <DungeonSharedContent dungeonId={id} /> : null}
 
           {isMaster ? (
             <>
@@ -309,6 +348,7 @@ export default function DungeonDashboardPage() {
                   dungeonId={id}
                   kind="npc"
                   system={system}
+                  world={world}
                   emptyText="No NPCs yet. Who lives in this world?"
                 />
                 <DungeonEntityList
@@ -316,6 +356,7 @@ export default function DungeonDashboardPage() {
                   dungeonId={id}
                   kind="creature"
                   system={system}
+                  world={world}
                   emptyText="No creatures yet. What lurks in the dark?"
                 />
               </div>

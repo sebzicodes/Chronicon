@@ -1,9 +1,14 @@
 import type { ReactNode } from "react"
 
 import type { EntityKind, Sheet } from "@/lib/entities"
+import type { WorldNames } from "@/lib/worlds"
 
 /** One wizard step for a system-specific builder. */
 export type StepDef<D> = {
+  /**
+   * Must not clash with the wizard's own step ids: "system", "kind",
+   * "world", "name", "world-details", "review".
+   */
   id: string
   title: string
   hint: string
@@ -18,7 +23,8 @@ export type StepDef<D> = {
  */
 export type Builder<D> = {
   initial: (kind: EntityKind) => D
-  steps: (kind: EntityKind) => StepDef<D>[]
+  /** Mechanics come from the system; labels come from the world. */
+  steps: (kind: EntityKind, names: WorldNames) => StepDef<D>[]
   toSheet: (draft: D, kind: EntityKind) => Sheet
 }
 

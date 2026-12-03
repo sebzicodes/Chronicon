@@ -9,7 +9,10 @@ import {
   Sword01Icon,
 } from "@hugeicons/core-free-icons"
 
+import Link from "next/link"
+
 import { AppPage, PageTitle } from "@/components/app-page"
+import { buttonVariants } from "@/components/ui/button"
 import { SectionCard } from "@/components/section-card"
 
 type Library = {
@@ -64,10 +67,15 @@ export default function LibrariesPage() {
     <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
       {() => (
         <>
-          <PageTitle
-            title="Libraries"
-            description="Everything you create, kept in one place to reuse across your dungeons."
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <PageTitle
+              title="Libraries"
+              description="Everything you create, kept in one place to reuse across your dungeons."
+            />
+            <Link href="/libraries/new" className={buttonVariants()}>
+              Create character, NPC or creature
+            </Link>
+          </div>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {libraries.map((library) => (
               <SectionCard key={library.title} {...library} />

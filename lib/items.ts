@@ -2,6 +2,8 @@
 // documentation/firestore-schema.md and firestore.rules (which re-checks these
 // same constraints).
 
+import { readVisibility, type Visibility } from "@/lib/visibility"
+
 export type ItemFields = {
   name: string
   description: string
@@ -13,6 +15,8 @@ export type ItemFields = {
   effects: string
   /** Optional — "" when unset. */
   lore: string
+  /** Who can see it (lib/visibility.ts). */
+  visibility: Visibility
 }
 
 export type Item = ItemFields & { id: string }
@@ -25,6 +29,7 @@ export type ItemFormValues = {
   strength: string
   effects: string
   lore: string
+  visibility: Visibility
 }
 
 export const EMPTY_ITEM_FORM: ItemFormValues = {
@@ -34,6 +39,7 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
   strength: "",
   effects: "",
   lore: "",
+  visibility: "private",
 }
 
 export const ITEM_STAT_MAX = 9999
@@ -46,11 +52,20 @@ export function itemToForm(item: ItemFields): ItemFormValues {
     strength: String(item.strength),
     effects: item.effects,
     lore: item.lore,
+    visibility: item.visibility,
   }
 }
 
+/** True when nothing's been typed (the privacy choice alone doesn't count). */
 export function isItemFormEmpty(form: ItemFormValues) {
-  return Object.values(form).every((value) => !value.trim())
+  return [
+    form.name,
+    form.description,
+    form.durability,
+    form.strength,
+    form.effects,
+    form.lore,
+  ].every((value) => !value.trim())
 }
 
 function parseStat(value: string) {
@@ -93,12 +108,15 @@ export function parseItemForm(
       strength,
       effects: form.effects.trim(),
       lore: form.lore.trim(),
+      visibility: form.visibility,
     },
   }
 }
 
 /** Just the stored fields — drops ids, timestamps, or anything else extra. */
-export function pickItemFields(item: ItemFields): ItemFields {
+export function pickItemFields(
+  item: Omit<ItemFields, "visibility"> & { visibility?: unknown }
+): ItemFields {
   return {
     name: item.name,
     description: item.description,
@@ -106,5 +124,7 @@ export function pickItemFields(item: ItemFields): ItemFields {
     strength: item.strength,
     effects: item.effects,
     lore: item.lore,
+    // Items made before the setting existed are private.
+    visibility: readVisibility(item.visibility),
   }
 }

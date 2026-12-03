@@ -1,18 +1,22 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { useRouter } from "next/navigation"
+import { useRef, useState, type FormEvent } from "react"
 import {
-  addDoc,
   collection,
   doc,
   serverTimestamp,
+  setDoc,
   writeBatch,
 } from "firebase/firestore"
 
 import { inputClass, OptionList, textareaClass } from "@/components/form-fields"
 import { ItemsEditor } from "@/components/items-editor"
-import { WizardFrame } from "@/components/wizard-frame"
+import {
+  DUNGEON_VISIBILITY_NOTE,
+  ITEM_VISIBILITY_NOTE,
+  VisibilityPicker,
+} from "@/components/visibility"
+import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
 import { auth, db } from "@/lib/firebase"
 import {
   DUNGEON_TYPES,
@@ -21,6 +25,8 @@ import {
   type DungeonTypeId,
 } from "@/lib/dungeon-options"
 import { pickItemFields, type Item } from "@/lib/items"
+import { withTimeout } from "@/lib/save"
+import type { Visibility } from "@/lib/visibility"
 import {
   SRD_ATTRIBUTION,
   SYSTEM_CREATE_NEW,
@@ -36,6 +42,7 @@ type Draft = {
   items: Item[]
   equipment: string
   powerSystem: string
+  visibility: Visibility
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -46,6 +53,7 @@ const EMPTY_DRAFT: Draft = {
   items: [],
   equipment: "",
   powerSystem: "",
+  visibility: "private",
 }
 
 const STEPS = [
@@ -56,6 +64,7 @@ const STEPS = [
   "items",
   "equipment",
   "powerSystem",
+  "sharing",
 ] as const
 
 type Step = (typeof STEPS)[number]
@@ -76,11 +85,15 @@ function localId() {
  * that dungeon's dashboard.
  */
 export function CreateDungeonWizard() {
-  const router = useRouter()
   const [stepIndex, setStepIndex] = useState(0)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Doc ids reserved on the first Create, reused by retries.
+  const savedIds = useRef<{
+    dungeon?: string
+    items: Record<string, string>
+  }>({ items: {} })
   // Whether the items step's "Add item" form has input that isn't in the
   // list yet — we don't let the DM move on and silently lose it.
   const [itemUnsaved, setItemUnsaved] = useState(false)
@@ -101,7 +114,7 @@ export function CreateDungeonWizard() {
         (value) => typeof value === "string" && value.trim()
       )
     if (hasWork && !window.confirm("Discard this dungeon?")) return
-    router.push("/dungeons")
+    nav.leave("/dungeons")
   }
 
   /** Returns an error message if the current step can't be left yet. */
@@ -121,11 +134,13 @@ export function CreateDungeonWizard() {
       itemUnsaved &&
       !window.confirm("Discard the item you're working on?")
     )
-      return
+      return false
     setItemUnsaved(false)
     setError(null)
     setStepIndex((index) => Math.max(0, index - 1))
   }
+
+  const nav = useWizardHistory(stepIndex, back)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -155,32 +170,44 @@ export function CreateDungeonWizard() {
       // `master` is set from the signed-in user's own uid — Firestore rules
       // (see firestore.rules) reject any create where this doesn't match
       // request.auth.uid, so this can't be spoofed to another user's id.
-      const ref = await addDoc(collection(db, "dungeons"), {
-        name: draft.name.trim(),
-        type: draft.type,
-        system: draft.system,
-        worldStory: draft.worldStory.trim(),
-        equipment: draft.equipment.trim(),
-        powerSystem: draft.powerSystem.trim(),
-        master: user.uid,
-        players: [],
-        createdAt: serverTimestamp(),
-      })
+      // Ids are reserved on the first attempt and reused by retries, so a
+      // retry after a timeout can't create a second dungeon or duplicate
+      // items (see lib/save.ts).
+      savedIds.current.dungeon ??= doc(collection(db, "dungeons")).id
+      const ref = doc(db, "dungeons", savedIds.current.dungeon)
+      await withTimeout(
+        setDoc(ref, {
+          name: draft.name.trim(),
+          type: draft.type,
+          system: draft.system,
+          worldStory: draft.worldStory.trim(),
+          equipment: draft.equipment.trim(),
+          powerSystem: draft.powerSystem.trim(),
+          visibility: draft.visibility,
+          master: user.uid,
+          players: [],
+          createdAt: serverTimestamp(),
+        })
+      )
 
       // Items live in a subcollection; write them all in one batch now that
       // the dungeon (and so its master) exists for the rules to check.
       if (draft.items.length > 0) {
         const batch = writeBatch(db)
         for (const item of draft.items) {
-          batch.set(doc(collection(db, "dungeons", ref.id, "items")), {
+          savedIds.current.items[item.id] ??= doc(
+            collection(db, "dungeons", ref.id, "items")
+          ).id
+          const itemId = savedIds.current.items[item.id]
+          batch.set(doc(db, "dungeons", ref.id, "items", itemId), {
             ...pickItemFields(item),
             createdAt: serverTimestamp(),
           })
         }
-        await batch.commit()
+        await withTimeout(batch.commit())
       }
 
-      router.replace(`/dungeons/${ref.id}`)
+      nav.leave(`/dungeons/${ref.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
       setSubmitting(false)
@@ -219,6 +246,10 @@ export function CreateDungeonWizard() {
           ? "How does magic work here? Who can use it, and what does it cost? Optional."
           : "What technology exists, and what are its limits? Optional.",
     },
+    sharing: {
+      title: "Sharing",
+      hint: "Who can see this dungeon's world and story? You can change this later.",
+    },
   }
 
   return (
@@ -233,7 +264,7 @@ export function CreateDungeonWizard() {
       submitLabel="Create dungeon"
       submittingLabel="Creating…"
       onCancel={cancel}
-      onBack={back}
+      onBack={nav.back}
       onSubmit={onSubmit}
     >
       {step === "name" ? (
@@ -272,10 +303,17 @@ export function CreateDungeonWizard() {
             <p className="text-xs text-muted-foreground">{SRD_ATTRIBUTION}</p>
           ) : null}
         </div>
+      ) : step === "sharing" ? (
+        <VisibilityPicker
+          value={draft.visibility}
+          onChange={(visibility) => update("visibility", visibility)}
+          extraNote={DUNGEON_VISIBILITY_NOTE}
+        />
       ) : step === "items" ? (
         <ItemsEditor
           items={draft.items}
           onUnsavedChange={setItemUnsaved}
+          visibilityNote={ITEM_VISIBILITY_NOTE}
           onSave={(item, id) =>
             update(
               "items",

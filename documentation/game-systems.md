@@ -9,6 +9,21 @@ Chronicon supports two rule systems. Every dungeon, character, NPC and creature 
 
 Code: `lib/systems.ts` (ids, labels, attribution), `lib/srd5.ts` (strict data + math), `lib/narrative.ts` (creative data), `components/entity-builders/` (the wizard steps per kind × system), `components/sheet-view.tsx` (read-only sheets).
 
+## Game system × world type
+
+Creation follows this flow (from the user's sketch): **game system → player character / NPC / creature → world type → build**.
+
+- The **system** decides the mechanics: which slots and input fields exist, the math, and what's stored in `sheet`. Stored ids (`wizard`, `dwarf`, `vanguard`, `might`…) are the same in every world.
+- The **world type** (the same five as dungeon types: medieval, post-apocalyptic, modern day, future civilization, Type II civilization) only changes **names and extras**, via `lib/worlds.ts`:
+  - Step names: Species / Class / Background become e.g. Strain / Trade / Before (post-apocalyptic), Bloodline / Calling / Background (modern day), Gene-line / Specialization / Service record (future), Form / Discipline / Origin (Type II).
+  - Every species, class, background and playbook gets an era-appropriate name and blurb (a Wizard is an Archivist, Hermeticist, Technomancer or Savant). Strict options show the SRD name alongside ("SRD: Dwarf") when renamed.
+  - Some skills, creature types and the Spirit stat are renamed (Arcana → Old Tech / Occult / Technology / Stellar Science; Construct → Machine; Spirit → Omen / Psi / Resonance). `moveText()` rewrites "+Spirit" in move text to match.
+  - A **world details** step near the end asks world-specific questions (homeland/faith/heirloom; settlement/mutations/prized scrap; day job/city/secret; homeworld/augmentations/allegiance; origin habitat/form/allegiance), with different prompts for NPCs and creatures. Stored in `details`.
+  - **Suggest a name** generates a world-appropriate name.
+- Medieval uses the base SRD / creative names. Entities made before world types have no `world` and display with medieval names.
+- **Compatibility:** the system must match a dungeon's (hard rule, enforced in Firestore rules). World type is soft: same-world entities are listed first in dungeon pickers, others are labeled with their world. Creating from a dungeon presets both its system and its world.
+- Routes: `/libraries/new` asks everything; `/libraries/{characters|npcs|creatures}/new` presets the kind; `?system=&world=&dungeon=` presets the rest.
+
 ## Where the system is used
 
 - **Dungeon wizard** (`/dungeons/new`): the old story/balanced/calculated "Gameplay" step became the "Rule system" step. The system can't change after creation. Dungeons made before this have no `system`; their master gets a one-time "Choose a rule system" card on the dashboard.
@@ -33,6 +48,10 @@ Wizards of the Coast released the SRD 5.2 (and the older SRD 5.1) under **Creati
 - **No trademarks.** CC BY grants no trademark rights. Don't use "Dungeons & Dragons", "D&D", the ampersand logo or other WotC marks as a product or feature name, and don't imply endorsement. Describe strict mode as "5E SRD" or "fifth edition compatible". The `/licenses` page carries a non-affiliation note.
   - ⚠️ Existing copy outside this feature still names D&D (the site `<meta>` description in `app/layout.tsx`, `documentation/branding.md`). Saying who the product is *for* is generally treated as nominative fair use, but it's the riskiest wording in the app. Consider "fifth edition" or "tabletop RPG" before launch.
 
+### World-type names
+
+Renaming SRD options is allowed (CC BY permits adaptation; attribution still applies). All world names, blurbs, prompts and name lists in `lib/worlds.ts` are original. **Never** use names owned by other franchises (e.g. Netrunner, Pathfinder, Jedi, Vault Dweller, Road Warrior, Hulk, Ghostrunner); generic words (Templar, Psion, Titan) are fine.
+
 ### Creative: Chronicon's own 2d6 system
 
 Inspired by games **Powered by the Apocalypse** (PbtA), the family started by *Apocalypse World* (Vincent and Meguey Baker).
@@ -43,8 +62,9 @@ Inspired by games **Powered by the Apocalypse** (PbtA), the family started by *A
 
 ## Open questions / next steps
 
-- Library entities can be created and deleted but not edited yet. Dungeon and party entries are **snapshots** (copied when added), so a future edit flow needs to decide whether to push changes into dungeons.
+- Editing (`/libraries/{kind}/{id}/edit`, the same wizard pre-filled) can change the world but not the system or kind. Editing a character re-syncs its party copies in joined dungeons; NPC/creature copies in dungeons are **snapshots** and don't follow edits (the rules only allow creating them).
 - Strict sheets don't cover equipment, spells, feats, subclasses or leveling up. Those need SRD-only data added to `lib/srd5.ts` (all of it is in the SRD 5.2).
 - Creative mode has no advancement (XP, new moves), and harm isn't tracked live in play yet.
 - Dice roller: strict uses d20 + modifiers and assorted damage dice; creative is always 2d6 + stat. A future roller can read the sheet for modifiers.
 - "Create your own system" is shown disabled.
+- Strict species *trait* text is still the base wording (e.g. a Heavyworlder "senses stone"); world-specific trait wording is a possible follow-up.

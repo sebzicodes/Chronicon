@@ -7,17 +7,26 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  updateDoc,
   type Timestamp,
 } from "firebase/firestore"
 
 import { selectClass } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
+import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
+import { readVisibility, type Visibility } from "@/lib/visibility"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLibrary } from "@/hooks/use-library"
-import { ENTITY_KINDS, sheetSummary, type Sheet } from "@/lib/entities"
+import {
+  ENTITY_KINDS,
+  readDetails,
+  sheetSummary,
+  type Sheet,
+} from "@/lib/entities"
 import { addEntityToDungeon } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
+import { byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
 
 type Entry = {
   id: string
@@ -26,6 +35,9 @@ type Entry = {
   description?: string
   system?: SystemId
   sheet?: Sheet
+  world?: WorldId
+  details: Record<string, string>
+  visibility: Visibility
   createdAt: Timestamp | null
 }
 
@@ -39,12 +51,15 @@ export function DungeonEntityList({
   dungeonId,
   kind,
   system,
+  world,
   emptyText,
 }: {
   uid: string
   dungeonId: string
   kind: "npc" | "creature"
   system: SystemId | undefined
+  /** The dungeon's world type: same-world entries are listed first. */
+  world: WorldId | undefined
   emptyText: string
 }) {
   const info = ENTITY_KINDS[kind]
@@ -69,6 +84,9 @@ export function DungeonEntityList({
             description: data.description as string | undefined,
             system: isSystemId(data.system) ? data.system : undefined,
             sheet: data.sheet as Sheet | undefined,
+            world: isWorldId(data.world) ? data.world : undefined,
+            details: readDetails(data.details),
+            visibility: readVisibility(data.visibility),
             createdAt: (data.createdAt as Timestamp | undefined) ?? null,
           }
         })
@@ -116,7 +134,7 @@ export function DungeonEntityList({
         <h2 className="font-heading text-lg font-semibold">{info.plural}</h2>
         {system ? (
           <Link
-            href={`/libraries/${info.collection}/new?system=${system}&dungeon=${dungeonId}`}
+            href={`/libraries/${info.collection}/new?system=${system}${world ? `&world=${world}` : ""}&dungeon=${dungeonId}`}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             New {singular}
@@ -137,9 +155,9 @@ export function DungeonEntityList({
             className={selectClass}
           >
             <option value="">From your library…</option>
-            {compatible.map((e) => (
+            {byWorldFit(compatible, world).map(({ item: e, label }) => (
               <option key={e.id} value={e.id}>
-                {e.name}
+                {label}
               </option>
             ))}
           </select>
@@ -177,9 +195,17 @@ export function DungeonEntityList({
                     <p className="font-medium">{entry.name}</p>
                     <p className="mt-0.5 text-sm whitespace-pre-wrap text-muted-foreground">
                       {hasSheet
-                        ? sheetSummary(kind, entry.system!, entry.sheet!)
+                        ? sheetSummary(
+                            kind,
+                            entry.system!,
+                            entry.sheet!,
+                            entry.world
+                          )
                         : entry.description}
                     </p>
+                    <div className="mt-1.5">
+                      <VisibilityTag value={entry.visibility} />
+                    </div>
                   </button>
                   <Button
                     variant="ghost"
@@ -190,11 +216,40 @@ export function DungeonEntityList({
                   </Button>
                 </div>
                 {hasSheet && isOpen ? (
-                  <div className="rounded-lg border border-border p-4">
+                  <div className="flex flex-col gap-4 rounded-lg border border-border p-4">
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-sm font-medium">
+                        Who can see this {singular}
+                      </p>
+                      <VisibilityPicker
+                        value={entry.visibility}
+                        extraNote={`Shared ${info.pluralLower} are shown to your players and to anyone who can see this dungeon.`}
+                        onChange={(visibility) =>
+                          updateDoc(
+                            doc(
+                              db,
+                              "dungeons",
+                              dungeonId,
+                              info.collection,
+                              entry.id
+                            ),
+                            { visibility }
+                          ).catch((err) =>
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : "Something went wrong."
+                            )
+                          )
+                        }
+                      />
+                    </div>
                     <SheetView
                       kind={kind}
                       system={entry.system!}
                       sheet={entry.sheet!}
+                      world={entry.world}
+                      details={entry.details}
                     />
                   </div>
                 ) : null}

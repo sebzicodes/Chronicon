@@ -1,49 +1,130 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { useRouter } from "next/navigation"
-import { addDoc, collection, serverTimestamp } from "firebase/firestore"
+import { useRef, useState, type FormEvent } from "react"
+import {
+  collection,
+  doc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore"
 
 import { builderFor } from "@/components/entity-builders"
-import { inputClass, OptionList } from "@/components/form-fields"
+import {
+  Field,
+  inputClass,
+  OptionList,
+  textareaClass,
+} from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
-import { WizardFrame } from "@/components/wizard-frame"
-import { ENTITY_KINDS, type EntityKind } from "@/lib/entities"
-import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
+import { VisibilityPicker } from "@/components/visibility"
+import { Button } from "@/components/ui/button"
+import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
+import {
+  ENTITY_KINDS,
+  type EntityKind,
+  type LibraryEntity,
+} from "@/lib/entities"
+import {
+  addEntityToDungeon,
+  setPartyCharacter,
+  syncPartyCharacter,
+} from "@/lib/entity-actions"
 import { auth, db } from "@/lib/firebase"
+import { withTimeout } from "@/lib/save"
 import { SRD_ATTRIBUTION, SYSTEMS, type SystemId } from "@/lib/systems"
+import type { Visibility } from "@/lib/visibility"
+import {
+  suggestName,
+  worldLabel,
+  worldNames,
+  WORLDS,
+  type WorldId,
+} from "@/lib/worlds"
 
 type Step = { id: string; title: string; hint: string }
 
+const KIND_OPTIONS: { id: EntityKind; label: string; description: string }[] = [
+  {
+    id: "character",
+    label: "Player character",
+    description: "A hero for you to play.",
+  },
+  {
+    id: "npc",
+    label: "NPC",
+    description: "Someone the DM plays: allies, rivals, shopkeepers.",
+  },
+  {
+    id: "creature",
+    label: "Creature",
+    description: "Beasts, monsters and threats.",
+  },
+]
+
 /**
- * Full-screen creation for a character, NPC or creature. The first step
- * picks the rule system, which decides every step after it (see
- * components/entity-builders). With `dungeonId`, the system is fixed to the
- * dungeon's and the result is added to that dungeon when it's saved.
+ * Full-screen creation for a character, NPC or creature, in this order:
+ * game system → what you're making → world type → name → the system's
+ * mechanics steps (components/entity-builders) → world details → review.
+ * The system decides the slots and fields; the world decides what things
+ * are called, the extra details asked for and the suggested names.
+ *
+ * Anything passed as a preset skips its step. With `dungeonId` (system and
+ * world fixed to the dungeon's), the result is added to that dungeon.
  */
 export function CreateEntityWizard({
-  kind,
+  presetKind,
   presetSystem,
+  presetWorld,
   dungeonId,
+  editing,
 }: {
-  kind: EntityKind
+  presetKind?: EntityKind
   presetSystem?: SystemId
+  presetWorld?: WorldId
   dungeonId?: string
+  /**
+   * Edit an existing library entity: everything is pre-filled, the kind and
+   * system are fixed (rules forbid changing the system), and saving updates
+   * the doc instead of creating one. Pass presetKind/presetSystem with it.
+   */
+  editing?: LibraryEntity
 }) {
-  const info = ENTITY_KINDS[kind]
-  const router = useRouter()
   const [stepIndex, setStepIndex] = useState(0)
   const [system, setSystem] = useState<SystemId | null>(presetSystem ?? null)
-  const [name, setName] = useState("")
-  // The current system's draft; replaced whenever the system changes.
+  const [kind, setKind] = useState<EntityKind | null>(presetKind ?? null)
+  const [world, setWorld] = useState<WorldId | null>(
+    presetWorld ?? editing?.world ?? null
+  )
+  const [name, setName] = useState(editing?.name ?? "")
+  // The current system × kind's draft; replaced when either changes.
   const [sheetDraft, setSheetDraft] = useState<Record<string, unknown>>(() =>
-    presetSystem ? builderFor(kind, presetSystem).initial(kind) : {}
+    editing
+      ? // Stored sheets hold every draft field, so they load straight back in.
+        { ...(editing.sheet as Record<string, unknown>) }
+      : presetSystem && presetKind
+        ? builderFor(presetKind, presetSystem).initial(presetKind)
+        : {}
+  )
+  const [visibility, setVisibility] = useState<Visibility>(
+    editing?.visibility ?? "private"
+  )
+  const [details, setDetails] = useState<Record<string, string>>(
+    editing?.details ?? {}
   )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Doc ids reserved on the first Create, reused by retries (see lib/save.ts).
+  const savedIds = useRef<{ collection: string; id: string; copyId: string }>(
+    null
+  )
 
-  const builder = system ? builderFor(kind, system) : null
-  const builderSteps = builder?.steps(kind) ?? []
+  const info = kind ? ENTITY_KINDS[kind] : null
+  const singular = info?.singularLower ?? "character"
+  const names = worldNames(world ?? undefined)
+  const builder = system && kind ? builderFor(kind, system) : null
+  const builderSteps = builder && kind ? builder.steps(kind, names) : []
+  const detailFields = kind && world ? names.details(kind) : []
 
   const steps: Step[] = [
     ...(presetSystem
@@ -51,8 +132,26 @@ export function CreateEntityWizard({
       : [
           {
             id: "system",
-            title: "Rule system",
-            hint: `Which rules is this ${info.singularLower} built on? It decides the steps that follow, and it can only be used in dungeons running the same system.`,
+            title: "Game system",
+            hint: "Which rules is this built on? It decides the steps that follow, and it can only be used in dungeons running the same system.",
+          },
+        ]),
+    ...(presetKind
+      ? []
+      : [
+          {
+            id: "kind",
+            title: "What are you making?",
+            hint: "Each one is built differently.",
+          },
+        ]),
+    ...(presetWorld
+      ? []
+      : [
+          {
+            id: "world",
+            title: "World type",
+            hint: "Where does it come from? The rules stay the same, but names, options and details change to fit the world.",
           },
         ]),
     {
@@ -60,39 +159,64 @@ export function CreateEntityWizard({
       title: "Name",
       hint:
         kind === "character"
-          ? "What's your character called?"
-          : `What's this ${info.singularLower} called?`,
+          ? "What's your character called? Stuck? Get a suggestion that fits the world."
+          : `What's this ${singular} called? Stuck? Get a suggestion that fits the world.`,
     },
     ...builderSteps,
+    ...(detailFields.length
+      ? [
+          {
+            id: "world-details",
+            title: `${worldLabel(world ?? undefined)} details`,
+            hint: "World-specific details. All optional.",
+          },
+        ]
+      : []),
     {
       id: "review",
       title: "Review",
-      hint: "Check everything over. Go back to change anything.",
+      hint: "Check everything over and choose who can see it. Go back to change anything.",
     },
   ]
-  const step = steps[stepIndex]
-  const isLastStep = stepIndex === steps.length - 1
+  const step = steps[Math.min(stepIndex, steps.length - 1)]
+  const isLastStep = stepIndex >= steps.length - 1
   const builderStep = builderSteps.find((s) => s.id === step.id)
 
   function cancel() {
-    if (
-      (name.trim() || system !== presetSystem) &&
-      !window.confirm(`Discard this ${info.singularLower}?`)
-    )
-      return
-    router.push(
-      dungeonId ? `/dungeons/${dungeonId}` : `/libraries/${info.collection}`
+    const started =
+      name.trim() ||
+      (system && system !== presetSystem) ||
+      (kind && kind !== presetKind)
+    const prompt = editing
+      ? "Discard your changes?"
+      : `Discard this ${singular}?`
+    if ((editing || started) && !window.confirm(prompt)) return
+    nav.leave(
+      dungeonId
+        ? `/dungeons/${dungeonId}`
+        : info
+          ? `/libraries/${info.collection}`
+          : "/libraries"
     )
   }
 
   function chooseSystem(id: SystemId) {
     if (id === system) return
     setSystem(id)
-    setSheetDraft(builderFor(kind, id).initial(kind))
+    if (kind) setSheetDraft(builderFor(kind, id).initial(kind))
+  }
+
+  function chooseKind(id: EntityKind) {
+    if (id === kind) return
+    setKind(id)
+    setDetails({})
+    if (system) setSheetDraft(builderFor(id, system).initial(id))
   }
 
   function validateStep(): string | null {
-    if (step.id === "system" && !system) return "Pick a rule system."
+    if (step.id === "system" && !system) return "Pick a game system."
+    if (step.id === "kind" && !kind) return "Pick what you're making."
+    if (step.id === "world" && !world) return "Pick a world type."
     if (step.id === "name" && !name.trim()) return "Give it a name."
     return builderStep?.validate?.(sheetDraft) ?? null
   }
@@ -101,6 +225,8 @@ export function CreateEntityWizard({
     setError(null)
     setStepIndex((index) => Math.max(0, index - 1))
   }
+
+  const nav = useWizardHistory(stepIndex, back)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -117,7 +243,7 @@ export function CreateEntityWizard({
     }
 
     const user = auth.currentUser
-    if (!user || !system || !builder) {
+    if (!user || !system || !kind || !world || !builder || !info) {
       setError("You need to be signed in.")
       return
     }
@@ -127,23 +253,64 @@ export function CreateEntityWizard({
       const entity = {
         name: name.trim(),
         system,
+        world,
+        visibility,
         sheet: builder.toSheet(sheetDraft, kind),
+        details: Object.fromEntries(
+          detailFields
+            .map((f) => [f.id, (details[f.id] ?? "").trim()])
+            .filter(([, value]) => value)
+        ),
       }
-      const ref = await addDoc(collection(db, info.collection), {
-        ...entity,
-        owner: user.uid,
-        createdAt: serverTimestamp(),
-      })
+      if (editing) {
+        await withTimeout(
+          updateDoc(doc(db, info.collection, editing.id), entity)
+        )
+        // Keep the copy in any dungeon this character is played in current.
+        if (kind === "character") {
+          await withTimeout(
+            syncPartyCharacter(user, { id: editing.id, ...entity })
+          )
+        }
+        nav.leave(`/libraries/${info.collection}?updated=${editing.id}`)
+        return
+      }
+
+      if (savedIds.current?.collection !== info.collection) {
+        savedIds.current = {
+          collection: info.collection,
+          id: doc(collection(db, info.collection)).id,
+          copyId: doc(collection(db, info.collection)).id,
+        }
+      }
+      const ref = doc(db, info.collection, savedIds.current.id)
+      await withTimeout(
+        setDoc(ref, {
+          ...entity,
+          owner: user.uid,
+          createdAt: serverTimestamp(),
+        })
+      )
 
       if (dungeonId) {
         if (kind === "character") {
-          await setPartyCharacter(user, { id: ref.id, ...entity }, dungeonId)
+          await withTimeout(
+            setPartyCharacter(user, { id: ref.id, ...entity }, dungeonId)
+          )
         } else {
-          await addEntityToDungeon(kind, { id: ref.id, ...entity }, dungeonId)
+          await withTimeout(
+            addEntityToDungeon(
+              kind,
+              { id: ref.id, ...entity },
+              dungeonId,
+              savedIds.current.copyId
+            )
+          )
         }
-        router.replace(`/dungeons/${dungeonId}`)
+        nav.leave(`/dungeons/${dungeonId}`)
       } else {
-        router.replace(`/libraries/${info.collection}/${ref.id}`)
+        // Back to the full list, with the new one highlighted.
+        nav.leave(`/libraries/${info.collection}?created=${ref.id}`)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
@@ -153,17 +320,19 @@ export function CreateEntityWizard({
 
   return (
     <WizardFrame
-      heading={`New ${info.singularLower}`}
+      heading={
+        editing ? `Edit ${singular}` : `New ${info ? singular : "creation"}`
+      }
       stepTitles={steps.map((s) => s.title)}
       stepIndex={stepIndex}
       title={step.title}
       hint={step.hint}
       error={error}
       submitting={submitting}
-      submitLabel={`Create ${info.singularLower}`}
-      submittingLabel="Creating…"
+      submitLabel={editing ? "Save changes" : `Create ${singular}`}
+      submittingLabel={editing ? "Saving…" : "Creating…"}
       onCancel={cancel}
-      onBack={back}
+      onBack={nav.back}
       onSubmit={onSubmit}
     >
       {step.id === "system" ? (
@@ -182,23 +351,73 @@ export function CreateEntityWizard({
             <p className="text-xs text-muted-foreground">{SRD_ATTRIBUTION}</p>
           ) : null}
         </div>
-      ) : step.id === "name" ? (
-        <input
-          aria-label="Name"
-          autoFocus
-          maxLength={100}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className={inputClass}
+      ) : step.id === "kind" ? (
+        <OptionList
+          options={KIND_OPTIONS}
+          selected={kind}
+          onSelect={(id) => chooseKind(id as EntityKind)}
         />
-      ) : step.id === "review" && system && builder ? (
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
-          <h2 className="font-heading text-xl font-semibold">{name.trim()}</h2>
-          <SheetView
-            kind={kind}
-            system={system}
-            sheet={builder.toSheet(sheetDraft, kind)}
+      ) : step.id === "world" ? (
+        <OptionList
+          options={WORLDS}
+          selected={world}
+          onSelect={(id) => setWorld(id as WorldId)}
+        />
+      ) : step.id === "name" && kind ? (
+        <div className="flex flex-col gap-3">
+          <input
+            aria-label="Name"
+            autoFocus
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className={inputClass}
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => setName(suggestName(world ?? undefined, kind))}
+          >
+            Suggest a name
+          </Button>
+        </div>
+      ) : step.id === "world-details" ? (
+        <div className="flex flex-col gap-4">
+          {detailFields.map((f) => (
+            <Field key={f.id} label={f.label} htmlFor={`detail-${f.id}`}>
+              <textarea
+                id={`detail-${f.id}`}
+                placeholder={f.placeholder}
+                maxLength={1000}
+                value={details[f.id] ?? ""}
+                onChange={(e) =>
+                  setDetails({ ...details, [f.id]: e.target.value })
+                }
+                className={`${textareaClass} min-h-20`}
+              />
+            </Field>
+          ))}
+        </div>
+      ) : step.id === "review" && system && kind && builder ? (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">Who can see this</p>
+            <VisibilityPicker value={visibility} onChange={setVisibility} />
+          </div>
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+            <h2 className="font-heading text-xl font-semibold">
+              {name.trim()}
+            </h2>
+            <SheetView
+              kind={kind}
+              system={system}
+              world={world ?? undefined}
+              sheet={builder.toSheet(sheetDraft, kind)}
+              details={details}
+            />
+          </div>
         </div>
       ) : builderStep ? (
         <div key={builderStep.id}>

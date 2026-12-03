@@ -1,9 +1,93 @@
 "use client"
 
-import { useEffect, type FormEvent } from "react"
+import { useEffect, useRef, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+
+/**
+ * Makes the browser's back button (and the phone's back swipe) go back one
+ * wizard step instead of leaving the page. While past the first step, one
+ * extra "guard" history entry sits on top; popping it steps back and puts
+ * it back if there are still steps to go back to. Only one entry is ever
+ * added, so leaving the wizard doesn't leave a trail of copies behind.
+ *
+ * `onBack` returns false if it refused to move (e.g. the user cancelled a
+ * "discard?" confirm). Use the returned `back` for the Back button and
+ * `leave` instead of router.push/replace when leaving the wizard.
+ */
+export function useWizardHistory(
+  stepIndex: number,
+  onBack: () => boolean | void
+) {
+  const router = useRouter()
+  const stepRef = useRef(stepIndex)
+  const onBackRef = useRef(onBack)
+  const guardRef = useRef(false)
+  const leavingRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    stepRef.current = stepIndex
+    onBackRef.current = onBack
+  })
+
+  function pushGuard() {
+    window.history.pushState({ ...window.history.state, wizardGuard: true }, "")
+    guardRef.current = true
+  }
+
+  // Past the first step: make sure the guard entry is there.
+  useEffect(() => {
+    if (stepIndex > 0 && !guardRef.current && !leavingRef.current) pushGuard()
+  }, [stepIndex])
+
+  useEffect(() => {
+    function onPopState(event: PopStateEvent) {
+      if (leavingRef.current) {
+        const url = leavingRef.current
+        leavingRef.current = null
+        router.replace(url)
+        return
+      }
+      if (event.state?.wizardGuard) {
+        // Forward onto the guard (after stepping back to the first step).
+        guardRef.current = true
+        return
+      }
+      if (!guardRef.current) return
+      guardRef.current = false
+      const current = stepRef.current
+      const moved = onBackRef.current() !== false
+      if ((moved ? current - 1 : current) > 0) pushGuard()
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [router])
+
+  return {
+    /** For the Back button: same path as the browser's back. */
+    back() {
+      if (guardRef.current) window.history.back()
+      else onBackRef.current()
+    },
+    /** Leave the wizard, replacing its history entries with `url`. */
+    leave(url: string) {
+      if (guardRef.current) {
+        leavingRef.current = url
+        window.history.back()
+        // Fallback in case the browser never fires popstate for that back.
+        setTimeout(() => {
+          if (leavingRef.current !== url) return
+          leavingRef.current = null
+          router.replace(url)
+        }, 1000)
+      } else {
+        router.replace(url)
+      }
+    },
+  }
+}
 
 /**
  * Full-screen, one-step-at-a-time creation layout: sticky header with a

@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore"
 
 import { ItemsEditor } from "@/components/items-editor"
+import { ITEM_VISIBILITY_NOTE } from "@/components/visibility"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item, type ItemFields } from "@/lib/items"
 
@@ -68,7 +69,12 @@ export function DungeonItemsPanel({ dungeonId }: { dungeonId: string }) {
       ) : items === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <ItemsEditor items={items} onSave={onSave} onRemove={onRemove} />
+        <ItemsEditor
+          items={items}
+          onSave={onSave}
+          onRemove={onRemove}
+          visibilityNote={ITEM_VISIBILITY_NOTE}
+        />
       )}
     </section>
   )

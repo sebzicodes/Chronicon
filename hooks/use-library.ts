@@ -16,6 +16,7 @@ import {
 } from "@/lib/entities"
 import { db } from "@/lib/firebase"
 import { isSystemId, type SystemId } from "@/lib/systems"
+import { isWorldId, type WorldId } from "@/lib/worlds"
 
 type Loaded<T> = { key: string; items: T[]; error: string | null }
 
@@ -31,10 +32,24 @@ export function useLibrary(uid: string, collectionName: EntityCollection) {
 
   useEffect(() => {
     const k = `${uid}/${collectionName}`
-    return onSnapshot(
+    let latest: Loaded<LibraryEntity> | null = null
+    let shown = false
+    const show = () => {
+      if (latest) {
+        shown = true
+        setState(latest)
+      }
+    }
+    // Right after creating something, the first snapshot comes from the
+    // local cache and holds only the new doc, so the rest of the list would
+    // flash in a moment later. Wait for the server's copy, but fall back to
+    // the cache after 2s (e.g. offline).
+    const fallback = setTimeout(show, 2000)
+    const unsubscribe = onSnapshot(
       query(collection(db, collectionName), where("owner", "==", uid)),
-      (snapshot) =>
-        setState({
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        latest = {
           key: k,
           error: null,
           items: snapshot.docs
@@ -45,9 +60,15 @@ export function useLibrary(uid: string, collectionName: EntityCollection) {
                 (a.createdAt?.toMillis() ?? Infinity) -
                 (b.createdAt?.toMillis() ?? Infinity)
             ),
-        }),
+        }
+        if (shown || !snapshot.metadata.fromCache) show()
+      },
       (err) => setState({ key: k, items: [], error: err.message })
     )
+    return () => {
+      clearTimeout(fallback)
+      unsubscribe()
+    }
   }, [uid, collectionName])
 
   return state?.key === key ? state : null
@@ -58,6 +79,8 @@ export type DungeonRef = {
   name: string
   /** Undefined for dungeons made before rule systems existed. */
   system: SystemId | undefined
+  /** World type (the dungeon's `type`). */
+  world: WorldId | undefined
   createdAt: Timestamp | null
 }
 
@@ -89,6 +112,7 @@ export function useDungeonRefs(uid: string, mode: "master" | "player") {
               id: d.id,
               name: String(d.data().name ?? ""),
               system: isSystemId(d.data().system) ? d.data().system : undefined,
+              world: isWorldId(d.data().type) ? d.data().type : undefined,
               createdAt: (d.data().createdAt as Timestamp | undefined) ?? null,
             }))
             .sort(

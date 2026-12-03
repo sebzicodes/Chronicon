@@ -4,6 +4,18 @@ The data model for what's actually stored in Firestore, collection by collection
 
 **Deploying rules:** `npx firebase-tools deploy --only firestore:rules` (config in `firebase.json` / `.firebaserc`, project `chronicon-1cccd`; run `npx firebase-tools login` once first). Or paste `firestore.rules` into the Firebase console: **Build → Firestore Database → Rules tab → Publish.**
 
+## Privacy (`visibility`)
+
+Everything people create has a `visibility` field: dungeons, dungeon items, dungeon NPC/creature copies, and library characters/NPCs/creatures. Values and helpers are in `lib/visibility.ts`; UI in `components/visibility.tsx` (`VisibilityPicker` in creation forms, `VisibilityControl` with a Copy link button on owners' pages, `VisibilityTag` in lists). **Missing = `private`** (content made before the setting existed).
+
+| Value | Who can read it | In queries? |
+|---|---|---|
+| `private` (default) | The creator only. Dungeons: also their players. | Creator only |
+| `link` | Anyone signed in who has the URL (`get` of the single doc) | No |
+| `public` | Anyone signed in | Yes (`list`), for discovery/search later |
+
+Dungeon content (items, NPCs, creatures) is readable by non-masters only if it's `link`/`public` **and** the reader can see the dungeon (master, player, or the dungeon itself is shared). Non-masters load it with `where("visibility", "in", ["link", "public"])` (`components/dungeon-shared-content.tsx`); the `where` is required for the rules to allow the query. Player characters in a dungeon's `party` are visible to that dungeon's members regardless (joining shares your character with the table). Profiles aren't content and stay owner-only.
+
 ## `users`
 
 One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.tsx`) and edited on `/profile`. Types, limits and helpers live in `lib/profile.ts`; `hooks/use-profile.ts` reads it live (the avatar in the header uses it too, so a name change shows everywhere at once).
@@ -21,7 +33,7 @@ Older accounts may have no doc until they first save their profile; the UI falls
 
 ## `dungeons`
 
-Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → rule system → world story → items → equipment → technology/magic. Option ids/labels live in `lib/dungeon-options.ts` and `lib/systems.ts`.
+Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → rule system → world story → items → equipment → technology/magic → sharing. Option ids/labels live in `lib/dungeon-options.ts` and `lib/systems.ts`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -33,12 +45,13 @@ Created by the full-screen multi-step wizard at `/dungeons/new` (`components/cre
 | `powerSystem` | `string` | Free text, optional. Labelled "Magic" for medieval dungeons and "Technology" for the rest (`powerSystemLabel()`). |
 | `master` | `string` | Creator's `uid`. Must match the signed-in user on create; can never change. |
 | `players` | `string[]` | uids of players who joined via the invite link. Must be `[]` on create. |
+| `visibility` | `string` | `private` / `link` / `public` (see Privacy). Set on the wizard's final Sharing step; the master changes it from the dashboard header. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`. Used to order the dashboard list. |
 
 Dungeons created before the wizard only have `name`, `master`, `createdAt` — the UI treats every other field as optional. Dungeons created before rule systems have a `gameplay` field (`story`/`balanced`/`calculated`) instead of `system`; the UI ignores it.
 
 **Access (see `firestore.rules`):**
-- **Read:** the master, or any uid in `players`.
+- **Read:** the master, any uid in `players`, or anyone signed in if `visibility` is `link`/`public` (only `public` ones are listable).
 - **Update:** the master can change anything but `master` (and `system`, once set). Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) — nothing else.
 - **Delete:** master only.
 
@@ -62,9 +75,10 @@ Structured items. Edited with `components/items-editor.tsx` (an "Add item" form 
 | `strength` | `int` | Required, 0–9999. |
 | `effects` | `string` | Optional (`""` when unset). |
 | `lore` | `string` | Optional (`""` when unset). |
+| `visibility` | `string` | See Privacy. Chosen in the item form. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list sorted oldest-first client-side. |
 
-Validation lives in `parseItemForm()` in `lib/items.ts` and is mirrored in `firestore.rules`, which also rejects unknown keys. **Access:** master only, so players can't see items yet.
+Validation lives in `parseItemForm()` in `lib/items.ts` and is mirrored in `firestore.rules`, which also rejects unknown keys. **Access:** master reads/writes all; others read only `link`/`public` items in dungeons they can see (see Privacy).
 
 ## `dungeons/{id}/npcs` and `dungeons/{id}/creatures`
 
@@ -75,12 +89,14 @@ Managed by `components/dungeon-entity-list.tsx` on the dungeon dashboard. Each e
 | `name` | `string` | 1–100 chars. |
 | `system` | `string` | Must equal the dungeon's `system` (enforced in rules). |
 | `sheet` | `map` | Copy of the library entity's sheet at the time it was added. |
+| `world`, `details` | | Copied from the library entity (`world` absent for pre-world entities). |
+| `visibility` | `string` | Starts as the library entity's setting; the master can change it per dungeon (the only field a copy can update). |
 | `sourceId` | `string` | Id of the library doc it was copied from. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list is sorted oldest-first client-side. |
 
 Older entries have only `name` + `description` (free text); they still display and can be removed, but new ones can't be created that way.
 
-**Access:** master only (read/create/delete; no update), checked with a `get()` on the parent dungeon. Rules reject unknown keys. Players can't see NPCs or creatures.
+**Access:** master creates/deletes, and may update only `visibility`; others read only `link`/`public` copies in dungeons they can see (see Privacy). Rules reject unknown keys.
 
 ## `dungeons/{id}/party`
 
@@ -92,6 +108,7 @@ One doc per player, doc id = the player's uid: the character they're playing in 
 | `name` | `string` | 1–100 chars. |
 | `system` | `string` | Must equal the dungeon's `system`. |
 | `sheet` | `map` | Snapshot of the character sheet, so the master can read it (library docs are owner-only). |
+| `world`, `details` | | Copied from the character. |
 | `playerName` | `string` | The player's display name at the time, ≤100 chars. |
 | `updatedAt` | `Timestamp` | `serverTimestamp()`. |
 
@@ -99,21 +116,24 @@ One doc per player, doc id = the player's uid: the character they're playing in 
 
 ## `characters`, `npcs`, `creatures` (libraries)
 
-Top-level collections, one doc per entity, created by the full-screen wizard at `/libraries/{collection}/new` (`components/create-entity-wizard.tsx`), listed at `/libraries/{collection}` and shown at `/libraries/{collection}/{id}`. Types and helpers: `lib/entities.ts`; sheet shapes: `lib/srd5.ts` and `lib/narrative.ts`.
+Top-level collections, one doc per entity, created by the full-screen wizard at `/libraries/new` (or `/libraries/{collection}/new` with the kind preset) (`components/create-entity-wizard.tsx`), listed at `/libraries/{collection}` and shown at `/libraries/{collection}/{id}`. Types and helpers: `lib/entities.ts`; sheet shapes: `lib/srd5.ts` and `lib/narrative.ts`.
 
 | Field | Type | Notes |
 |---|---|---|
 | `owner` | `string` | Creator's uid; must match the signed-in user. |
 | `system` | `string` | `strict` or `creative`. Can't change after creation. |
 | `name` | `string` | 1–100 chars. |
+| `world` | `string` | World type it was made for (same ids as dungeon `type`). Optional in rules: entities made before world types have none. Only changes names, never mechanics; see `lib/worlds.ts`. |
+| `visibility` | `string` | See Privacy. Chosen on the wizard's Review step; changed from the entity's page. |
+| `details` | `map<string,string>` | World-specific answers (homeland, augmentations…), keyed by field id from `lib/worlds.ts`; ≤10 entries. Empty answers are left out. |
 | `sheet` | `map` | Shape depends on kind × system: `StrictCharacterSheet`, `StrictStatBlock`, `CreativeCharacterSheet`, `CreativeThreatSheet`. Validated by the wizard steps client-side only; rules just check it's a map. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; lists sorted oldest-first client-side. |
 
-**Access:** owner only (read/create/update/delete); rules reject unknown keys. Queried with `where("owner", "==", uid)`. No edit UI yet.
+**Access:** owner only (read/create/update/delete); rules reject unknown keys. Queried with `where("owner", "==", uid)`. Edited at `/libraries/{collection}/{id}/edit` (update keeps `system`; editing a character also refreshes its `party` copies via `syncPartyCharacter()`).
 
 ## Open questions
 
 - Equipment/world story/power system are still free text; items are structured (see above). Dungeons created before structured items may still have an old `items` string field. The UI ignores it. Type and gameplay can't be changed after creation yet.
-- Sheets inside the library maps aren't validated by rules (only shape at the top level). Library entities can't be edited yet, and dungeon/party entries are snapshots that won't follow future edits.
+- Sheets inside the library maps aren't validated by rules (only shape at the top level). NPC/creature copies in dungeons are snapshots and don't follow edits to the library version.
 - No dungeon delete in the UI yet (rules allow it). No way for a player to leave, or for the DM to remove a player.
 - No other collections exist yet (other library content, friends, sessions/logs). Add a section here for each as they're built.

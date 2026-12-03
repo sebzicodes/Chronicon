@@ -47,8 +47,11 @@ app/                  Next.js App Router
   dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined dungeons
   libraries/page.tsx  Libraries dashboard: lore, backstories, items (placeholders); characters, NPCs, creatures (built)
   libraries/[kind]/page.tsx       Library list for characters|npcs|creatures, filterable by rule system
-  libraries/[kind]/new/page.tsx   Full-screen creation wizard (?system=&dungeon= locks the system and adds the result to that dungeon)
-  libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), delete
+  libraries/new/page.tsx          Creation from scratch: game system → PC/NPC/creature → world type → build
+  libraries/[kind]/new/page.tsx   Same wizard with the kind preset (?system=&world=&dungeon= preset those and add the result to that dungeon)
+  libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), edit, delete
+  libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
+  (List cards: tap to reveal Edit / Delete / Play; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
@@ -65,10 +68,13 @@ components/
   create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
   dungeon-entity-list.tsx   A dungeon's NPCs/creatures: add matching-system entries from the library or create new
   dungeon-party-panel.tsx   PartyList (DM sees players' characters) + YourCharacter (player picks a compatible character)
-  create-entity-wizard.tsx  Character/NPC/creature wizard: system step, then that system's builder steps
+  create-entity-wizard.tsx  Character/NPC/creature wizard: system → kind → world → name → system's builder steps → world details → review
+  new-entity-page.tsx       Auth gate + query-param presets for the creation routes
   entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)
   sheet-view.tsx            Read-only sheet for any kind × system
-  wizard-frame.tsx          Full-screen step layout (progress, Back/Next) shared by all creation wizards
+  wizard-frame.tsx          Full-screen step layout (progress, Back/Next) shared by all creation wizards; useWizardHistory makes browser/phone back go back a step (leave via nav.leave(), not router.push)
+  visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
+  dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
   form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
   items-editor.tsx          "Add item" form + list below it (edit/remove); used by the wizard and the dashboard
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
@@ -79,8 +85,11 @@ lib/
   systems.ts          Rule systems (strict | creative), labels, SRD attribution text
   srd5.ts             Strict mode: SRD 5.2 data (species, classes, backgrounds, skills, CR) + 5e math
   narrative.ts        Creative mode: original 2d6 stats, basic moves, playbooks, threat tags
+  worlds.ts           World flavor: per-world names for species/classes/backgrounds/playbooks/stats, detail prompts, name suggestions
   entities.ts         Character/NPC/creature kinds, library doc parsing, one-line sheet summaries
   entity-actions.ts   Add an NPC/creature to a dungeon; set a player's party character
+  visibility.ts       Privacy setting on all created content: private | link | public (enforced in firestore.rules)
+  save.ts             withTimeout() for creation writes (Firestore waits forever when its connection is blocked); pair with pre-generated doc ids so retries don't duplicate
   items.ts            Item type, form parsing/validation (mirrored in firestore.rules)
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
@@ -110,16 +119,17 @@ Real, working pieces so far:
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, email, join date, editable name/bio/tags, sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
-- **Character / NPC / creature creation**: Libraries → Characters/NPCs/Creatures → full-screen wizard whose first step is the rule system, which decides the remaining steps. Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
-- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 7-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
+- **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
+- **Privacy**: everything people create (dungeons, items, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
+- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 8-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
-Still unbuilt: editing library entities, leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories, items) and Friends, dungeon templates, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories, items) and Friends, dungeon templates, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 
 ## Local preview after every change
 
 The user previews changes on their phone over local Wi-Fi. After **every** change:
 
-1. Say whether the dev server needs restarting. Code changes hot-reload, but changes to `next.config.ts`, `.env.local`, or installed packages need a restart. If it needs one, give the command: `npx next dev -H 0.0.0.0`. `allowedDevOrigins` in `next.config.ts` lets the LAN IP load the dev server's JS.
+1. Say whether the dev server needs restarting. Code changes hot-reload, but changes to `next.config.ts`, `.env.local`, or installed packages need a restart. If it needs one, give the command: `npx next dev -H 0.0.0.0`. `allowedDevOrigins` in `next.config.ts` lets the LAN IP load the dev server's JS. `devIndicators: false` hides the floating Next.js "N" badge, which covered the wizards' Back button on phones (errors still show).
 2. **Always send the preview links**, pointing at the page that changed:
    - Mac: `http://localhost:3000/<path>`
    - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.

@@ -9,10 +9,11 @@ import { selectClass } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLibrary } from "@/hooks/use-library"
-import { sheetSummary, type Sheet } from "@/lib/entities"
+import { readDetails, sheetSummary, type Sheet } from "@/lib/entities"
 import { setPartyCharacter } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
+import { byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
 
 type PartyMember = {
   uid: string
@@ -20,6 +21,8 @@ type PartyMember = {
   name: string
   system: SystemId
   sheet: Sheet
+  world: WorldId | undefined
+  details: Record<string, string>
   playerName: string
 }
 
@@ -31,6 +34,8 @@ function toMember(uid: string, data: Record<string, unknown> | undefined) {
     name: String(data.name ?? ""),
     system: data.system,
     sheet: data.sheet as Sheet,
+    world: isWorldId(data.world) ? data.world : undefined,
+    details: readDetails(data.details),
     playerName: String(data.playerName ?? ""),
   } satisfies PartyMember
 }
@@ -74,12 +79,18 @@ export function PartyList({ dungeonId }: { dungeonId: string }) {
               </span>
             </p>
             <p className="text-sm text-muted-foreground">
-              {sheetSummary("character", m.system, m.sheet)}
+              {sheetSummary("character", m.system, m.sheet, m.world)}
             </p>
           </button>
           {open === m.uid ? (
             <div className="rounded-lg border border-border p-4">
-              <SheetView kind="character" system={m.system} sheet={m.sheet} />
+              <SheetView
+                kind="character"
+                system={m.system}
+                sheet={m.sheet}
+                world={m.world}
+                details={m.details}
+              />
             </div>
           ) : null}
         </li>
@@ -96,10 +107,13 @@ export function YourCharacter({
   user,
   dungeonId,
   system,
+  world,
 }: {
   user: User
   dungeonId: string
   system: SystemId | undefined
+  /** The dungeon's world type: same-world characters are listed first. */
+  world: WorldId | undefined
 }) {
   const [member, setMember] = useState<PartyMember | null | undefined>(
     undefined
@@ -169,7 +183,12 @@ export function YourCharacter({
             >
               <p className="font-medium">{member.name}</p>
               <p className="text-sm text-muted-foreground">
-                {sheetSummary("character", member.system, member.sheet)}
+                {sheetSummary(
+                  "character",
+                  member.system,
+                  member.sheet,
+                  member.world
+                )}
               </p>
             </button>
             <Button variant="ghost" size="sm" onClick={leave}>
@@ -182,6 +201,8 @@ export function YourCharacter({
                 kind="character"
                 system={member.system}
                 sheet={member.sheet}
+                world={member.world}
+                details={member.details}
               />
             </div>
           ) : null}
@@ -206,13 +227,14 @@ export function YourCharacter({
                 <option value="">
                   {member ? "Swap for…" : "Choose a character…"}
                 </option>
-                {compatible
-                  .filter((c) => c.id !== member?.characterId)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                {byWorldFit(
+                  compatible.filter((c) => c.id !== member?.characterId),
+                  world
+                ).map(({ item: c, label }) => (
+                  <option key={c.id} value={c.id}>
+                    {label}
+                  </option>
+                ))}
               </select>
               <Button onClick={play} disabled={!pick || busy}>
                 Play
@@ -220,7 +242,7 @@ export function YourCharacter({
             </div>
           ) : null}
           <Link
-            href={`/libraries/characters/new?system=${system}&dungeon=${dungeonId}`}
+            href={`/libraries/characters/new?system=${system}${world ? `&world=${world}` : ""}&dungeon=${dungeonId}`}
             className={buttonVariants({
               variant: "outline",
               size: "sm",
