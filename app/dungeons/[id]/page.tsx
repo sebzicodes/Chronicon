@@ -14,6 +14,7 @@ import {
   Sword01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { deleteField, doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
@@ -302,7 +303,6 @@ function DungeonLobby() {
     "items",
     "npcs",
     "creatures",
-    "invite-friends",
     "have",
     "know",
   ]
@@ -459,155 +459,51 @@ function DungeonLobby() {
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-3">
-            {isMaster ? (
-              <AccordionSection
-                {...section("story")}
-                icon={BookOpen01Icon}
-                title="Story"
-                summary={`What the players know · World story · Equipment · ${powerLabel}`}
-                count={null}
+          {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
+
+          {isMaster ? (
+            <div className="flex flex-col gap-8">
+              <SectionGroup
+                title="The world"
+                note="The setting, its history and what can be found in it"
               >
-                <div className="flex flex-col gap-5">
-                  {sections.map(({ field, title, shared }) => (
-                    <div key={field}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-semibold">{title}</h3>
-                        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                          {shared ? "Players see this" : "Only you"}
-                        </span>
+                <AccordionSection
+                  {...section("story")}
+                  icon={BookOpen01Icon}
+                  title="Story"
+                  summary={`What the players know · World story · Equipment · ${powerLabel}`}
+                  count={null}
+                >
+                  <div className="flex flex-col gap-5">
+                    {sections.map(({ field, title, shared }) => (
+                      <div key={field}>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="text-sm font-semibold">{title}</h3>
+                          <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                            {shared ? "Players see this" : "Only you"}
+                          </span>
+                        </div>
+                        {storyText(field) ? (
+                          <p className="mt-1 text-sm whitespace-pre-wrap">
+                            {storyText(field)}
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Nothing here yet.
+                          </p>
+                        )}
                       </div>
-                      {storyText(field) ? (
-                        <p className="mt-1 text-sm whitespace-pre-wrap">
-                          {storyText(field)}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          Nothing here yet.
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="self-start"
-                    onClick={startEditing}
-                  >
-                    Edit setup
-                  </Button>
-                </div>
-              </AccordionSection>
-            ) : (
-              <AccordionSection
-                {...section("story")}
-                icon={BookOpen01Icon}
-                title="The story so far"
-                summary="What your characters know as they arrive"
-                count={null}
-              >
-                {dungeon.playerIntro ? (
-                  <p className="text-sm whitespace-pre-wrap">
-                    {dungeon.playerIntro}
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Your DM hasn&apos;t written the opening yet. You&apos;ll
-                    learn more when the adventure begins.
-                  </p>
-                )}
-              </AccordionSection>
-            )}
-
-            {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
-
-            {isMaster ? (
-              <AccordionSection
-                {...section("players")}
-                icon={UserGroupIcon}
-                title="Players"
-                summary={
-                  playerCount === 0
-                    ? "No one has joined yet"
-                    : "Who's joined and the characters they play"
-                }
-                count={playerCount}
-              >
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-muted-foreground">
-                      {playerCount === 0
-                        ? "Share the invite link with your party, or invite friends below."
-                        : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
-                    </p>
-                    <Button size="sm" onClick={copyInviteLink}>
-                      {copied ? "Link copied!" : "Copy invite link"}
+                    ))}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={startEditing}
+                    >
+                      Edit setup
                     </Button>
                   </div>
-                  <PartyList dungeonId={id} />
-                </div>
-              </AccordionSection>
-            ) : null}
-
-            {isPlayer || isMaster ? (
-              <AccordionSection
-                {...section("your-character")}
-                icon={Sword01Icon}
-                title="Your character"
-                summary={
-                  isMaster
-                    ? "Play a character of your own here (optional)"
-                    : "Who you're playing in this dungeon"
-                }
-                count={null}
-              >
-                <YourCharacter
-                  user={user}
-                  dungeonId={id}
-                  system={system}
-                  world={world}
-                  bare
-                />
-              </AccordionSection>
-            ) : null}
-
-            {!isMaster ? (
-              <>
-                <AccordionSection
-                  {...section("have")}
-                  icon={Package01Icon}
-                  title="What you have"
-                  summary="Gear in this world and items you've been given"
-                  count={null}
-                >
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <h3 className="text-sm font-semibold">Equipment</h3>
-                      <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
-                        {dungeon.equipment ||
-                          "Your DM hasn't listed the gear of this world yet."}
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="mb-2 text-sm font-semibold">Items</h3>
-                      <SharedItems dungeonId={id} />
-                    </div>
-                  </div>
                 </AccordionSection>
-                <AccordionSection
-                  {...section("know")}
-                  icon={Scroll01Icon}
-                  title="What you know"
-                  summary="Lore, people and creatures your characters have learned of"
-                  count={null}
-                >
-                  <SharedKnowledge dungeonId={id} />
-                </AccordionSection>
-              </>
-            ) : null}
-
-            {isMaster ? (
-              <>
                 <AccordionSection
                   {...section("lore")}
                   icon={Scroll01Icon}
@@ -623,20 +519,6 @@ function DungeonLobby() {
                   />
                 </AccordionSection>
                 <AccordionSection
-                  {...section("backstory")}
-                  icon={QuillWrite01Icon}
-                  title="Backstories"
-                  summary="Who the people of this world were before the story"
-                  count={counts.backstory}
-                >
-                  <DungeonLorePanel
-                    dungeonId={id}
-                    kind="backstory"
-                    highlightId={highlight("backstory")}
-                    bare
-                  />
-                </AccordionSection>
-                <AccordionSection
                   {...section("items")}
                   icon={Package01Icon}
                   title="Items"
@@ -645,6 +527,12 @@ function DungeonLobby() {
                 >
                   <DungeonItemsPanel dungeonId={id} world={world} bare />
                 </AccordionSection>
+              </SectionGroup>
+
+              <SectionGroup
+                title="Who lives here"
+                note="The people and creatures your players will meet"
+              >
                 <AccordionSection
                   {...section("npcs")}
                   icon={MaskTheaterIcon}
@@ -660,6 +548,20 @@ function DungeonLobby() {
                     world={world}
                     emptyText="No NPCs yet. Who lives in this world?"
                     highlightId={highlight("npcs")}
+                    bare
+                  />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("backstory")}
+                  icon={QuillWrite01Icon}
+                  title="Backstories"
+                  summary="Who the people of this world were before the story"
+                  count={counts.backstory}
+                >
+                  <DungeonLorePanel
+                    dungeonId={id}
+                    kind="backstory"
+                    highlightId={highlight("backstory")}
                     bare
                   />
                 </AccordionSection>
@@ -681,24 +583,143 @@ function DungeonLobby() {
                     bare
                   />
                 </AccordionSection>
+              </SectionGroup>
+
+              <SectionGroup
+                title="Your table"
+                note="Who's playing, and getting them in before you begin"
+              >
                 <AccordionSection
-                  {...section("invite-friends")}
-                  icon={Mail01Icon}
-                  title="Invite friends"
-                  summary="Send an invite to a friend's inbox"
+                  {...section("players")}
+                  icon={UserGroupIcon}
+                  title="Players"
+                  summary={
+                    playerCount === 0
+                      ? "No one has joined yet · Invite your party"
+                      : "Who's joined, their characters, and invites"
+                  }
+                  count={playerCount}
+                >
+                  <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm text-muted-foreground">
+                          {playerCount === 0
+                            ? "Share the invite link with your party, or invite friends below."
+                            : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
+                        </p>
+                        <Button size="sm" onClick={copyInviteLink}>
+                          {copied ? "Link copied!" : "Copy invite link"}
+                        </Button>
+                      </div>
+                      <PartyList dungeonId={id} />
+                    </div>
+                    <div className="flex flex-col gap-2 border-t border-border pt-4">
+                      <h3 className="flex items-center gap-2 text-sm font-semibold">
+                        <HugeiconsIcon icon={Mail01Icon} className="size-4" />
+                        Invite friends
+                      </h3>
+                      <DungeonInviteFriends
+                        user={user}
+                        dungeonId={id}
+                        dungeonName={dungeon.name}
+                        players={dungeon.players ?? []}
+                        bare
+                      />
+                    </div>
+                  </div>
+                </AccordionSection>
+                <AccordionSection
+                  {...section("your-character")}
+                  icon={Sword01Icon}
+                  title="Your character"
+                  summary="Play a character of your own here (optional)"
                   count={null}
                 >
-                  <DungeonInviteFriends
+                  <YourCharacter
                     user={user}
                     dungeonId={id}
-                    dungeonName={dungeon.name}
-                    players={dungeon.players ?? []}
+                    system={system}
+                    world={world}
                     bare
                   />
                 </AccordionSection>
-              </>
-            ) : null}
-          </div>
+              </SectionGroup>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-8">
+              <SectionGroup title="The story">
+                <AccordionSection
+                  {...section("story")}
+                  icon={BookOpen01Icon}
+                  title="The story so far"
+                  summary="What your characters know as they arrive"
+                  count={null}
+                >
+                  {dungeon.playerIntro ? (
+                    <p className="text-sm whitespace-pre-wrap">
+                      {dungeon.playerIntro}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Your DM hasn&apos;t written the opening yet. You&apos;ll
+                      learn more when the adventure begins.
+                    </p>
+                  )}
+                </AccordionSection>
+                <AccordionSection
+                  {...section("know")}
+                  icon={Scroll01Icon}
+                  title="What you know"
+                  summary="Lore, people and creatures your characters have learned of"
+                  count={null}
+                >
+                  <SharedKnowledge dungeonId={id} />
+                </AccordionSection>
+              </SectionGroup>
+
+              <SectionGroup title={isPlayer ? "You" : "Gear"}>
+                {isPlayer ? (
+                  <AccordionSection
+                    {...section("your-character")}
+                    icon={Sword01Icon}
+                    title="Your character"
+                    summary="Who you're playing in this dungeon"
+                    count={null}
+                  >
+                    <YourCharacter
+                      user={user}
+                      dungeonId={id}
+                      system={system}
+                      world={world}
+                      bare
+                    />
+                  </AccordionSection>
+                ) : null}
+                <AccordionSection
+                  {...section("have")}
+                  icon={Package01Icon}
+                  title="What you have"
+                  summary="Gear in this world and items you've been given"
+                  count={null}
+                >
+                  <div className="flex flex-col gap-4">
+                    <div>
+                      <h3 className="text-sm font-semibold">Equipment</h3>
+                      <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
+                        {dungeon.equipment ||
+                          "Your DM hasn't listed the gear of this world yet."}
+                      </p>
+                    </div>
+                    <div>
+                      <h3 className="mb-2 text-sm font-semibold">Items</h3>
+                      <SharedItems dungeonId={id} />
+                    </div>
+                  </div>
+                </AccordionSection>
+              </SectionGroup>
+            </div>
+          )}
 
           {!isMaster && !isPlayer ? (
             <section className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
@@ -710,6 +731,29 @@ function DungeonLobby() {
           {isMaster ? <StartGame players={playerCount} /> : null}
         </>
       )}
+    </div>
+  )
+}
+
+/** A labelled group of related lobby sections. */
+function SectionGroup({
+  title,
+  note,
+  children,
+}: {
+  title: string
+  note?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="px-1">
+        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {title}
+        </h2>
+        {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      </div>
+      {children}
     </div>
   )
 }
