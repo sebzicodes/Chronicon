@@ -7,9 +7,12 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from "firebase/firestore"
 
 import { Field, inputClass, textareaClass } from "@/components/form-fields"
@@ -84,6 +87,24 @@ function LibraryLoreForm({
   // Reserved on the first save, reused by retries (lib/save.ts).
   const newId = useRef<string | null>(null)
   const nav = useWizardHistory(0, () => {})
+  const [names, setNames] = useState<string[]>([])
+
+  // Backstories are usually about the user's characters and NPCs: offer
+  // their names.
+  useEffect(() => {
+    if (kind !== "backstory") return
+    Promise.all(
+      (["characters", "npcs"] as const).map((name) =>
+        getDocs(
+          query(collection(db, name), where("owner", "==", user.uid))
+        ).then((snapshot) =>
+          snapshot.docs.map((d) => String(d.data().name ?? ""))
+        )
+      )
+    )
+      .then((lists) => setNames([...new Set(lists.flat().filter(Boolean))]))
+      .catch(() => {})
+  }, [kind, user.uid])
 
   useEffect(() => {
     if (!editId) return
@@ -181,11 +202,19 @@ function LibraryLoreForm({
             id="lore-title"
             autoFocus
             maxLength={LORE_TITLE_MAX}
+            list={names.length > 0 ? "lore-names" : undefined}
             value={draft.title}
             placeholder={library.titlePlaceholder}
             onChange={(event) => update("title", event.target.value)}
             className={inputClass}
           />
+          {names.length > 0 ? (
+            <datalist id="lore-names">
+              {names.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          ) : null}
         </Field>
         <Field label="Text" htmlFor="lore-body">
           <textarea
