@@ -33,6 +33,7 @@ const libraries: Library[] = [
     title: "Backstories",
     body: "Where your heroes came from, and what they're running from.",
     icon: QuillWrite01Icon,
+    href: "/libraries/backstories",
   },
   {
     title: "Characters",
@@ -61,8 +62,8 @@ const libraries: Library[] = [
 ]
 
 /**
- * Libraries dashboard: reusable content. Lore, characters, NPCs, creatures
- * and items are built; the rest are placeholders.
+ * Libraries dashboard: reusable content (lore, backstories, characters,
+ * NPCs, creatures, items).
  */
 export default function LibrariesPage() {
   return (

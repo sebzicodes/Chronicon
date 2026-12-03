@@ -6,7 +6,7 @@ The data model for what's actually stored in Firestore, collection by collection
 
 ## Privacy (`visibility`)
 
-Everything people create has a `visibility` field: dungeons, dungeon items, dungeon NPC/creature copies, and library characters/NPCs/creatures/items/lore. Values and helpers are in `lib/visibility.ts`; UI in `components/visibility.tsx` (`VisibilityPicker` in creation forms, `VisibilityControl` with a Copy link button on owners' pages, `VisibilityTag` in lists). **Missing = `private`** (content made before the setting existed).
+Everything people create has a `visibility` field: dungeons, dungeon items, dungeon NPC/creature copies, and library characters/NPCs/creatures/items/lore/backstories. Values and helpers are in `lib/visibility.ts`; UI in `components/visibility.tsx` (`VisibilityPicker` in creation forms, `VisibilityControl` with a Copy link button on owners' pages, `VisibilityTag` in lists). **Missing = `private`** (content made before the setting existed).
 
 | Value | Who can read it | In queries? |
 |---|---|---|
@@ -194,14 +194,14 @@ Same fields as `dungeons/{id}/items` (name, description, durability, strength, e
 
 **Access:** owner reads/writes all; anyone signed in can open a `link`/`public` item by URL; only `public` ones appear in queries. Rules (`match /items/{itemId}`) re-check the same validation as dungeon items and reject unknown keys. Copies in dungeons are independent: editing or deleting the library item doesn't touch them.
 
-## `lore` (Lore library)
+## `lore` (Lore and Backstories libraries)
 
-Reusable text entries the user owns (`lib/library-lore.ts`), with the same fields as `dungeons/{id}/lore` (`kind`, `title`, `body`, `visibility`, `createdAt`) plus `owner`. Pages: `/libraries/lore` (list; tap a card for View / Edit / Delete; `?created=` / `?updated=` highlights the one just saved), `/libraries/lore/new` (full-screen form; `?edit={id}` edits) and `/libraries/lore/{id}` (full text, privacy with Copy link, Edit, Delete, and **Add to a dungeon**, which copies it as a private entry into `dungeons/{id}/lore` of a dungeon the user runs and calls `keepDungeon()`). Shared components: `components/library-lore-{list,form,detail}.tsx`; live list: `hooks/use-library-lore.ts` (`where owner ==` + `where kind ==`).
+Reusable text entries the user owns, lore and backstories together, told apart by `kind` (`lib/library-lore.ts`), with the same fields as `dungeons/{id}/lore` (`kind`, `title`, `body`, `visibility`, `createdAt`) plus `owner`. Pages: `/libraries/lore` (list; tap a card for View / Edit / Delete; `?created=` / `?updated=` highlights the one just saved), `/libraries/lore/new` (full-screen form; `?edit={id}` edits) and `/libraries/lore/{id}` (full text, privacy with Copy link, Edit, Delete, and **Add to a dungeon**, which copies it as a private entry into `dungeons/{id}/lore` of a dungeon the user runs and calls `keepDungeon()`). Backstories have the same three pages under `/libraries/backstories`; their form suggests the names of the user's library characters and NPCs. Shared components: `components/library-lore-{list,form,detail}.tsx`; live list: `hooks/use-library-lore.ts` (`where owner ==` + `where kind ==`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `owner` | `string` | Creator's uid; must equal `request.auth.uid`. |
-| `kind` | `string` | `lore`. Can't change after creation. |
+| `kind` | `string` | `lore` \| `backstory`. Can't change after creation. |
 
 **Access:** like the Items library: owner reads/writes all; anyone signed in can open a `link`/`public` entry by URL; only `public` ones appear in queries. Rules reject unknown keys and re-check the same limits as dungeon lore (title 1–100, body 1–5000). Copies in dungeons are independent.
 

@@ -4,7 +4,7 @@
 //   - a dungeon (with one item, plus the matching NPC and creature added)
 //   - a character, an NPC and a creature in the library
 //   - six items in the Items library, one per rarity
-//   - a lore entry in the Lore library
+//   - a lore entry and a backstory in the Lore / Backstories libraries
 // Everything is written as the signed-in dev user, so firestore.rules apply
 // exactly as they would for content made through the wizards.
 
@@ -315,6 +315,14 @@ export async function seedDevContent(uid: string) {
     kind: "lore",
     title: "The Drowned Abbey",
     body: "Three hundred years ago the abbey of Saint Wen slid into the marsh in a single night. The monks' bell still rings under the water when a storm is coming, and the fishers who follow the sound never come home.",
+    visibility: "private",
+    createdAt: serverTimestamp(),
+  })
+  library.set(doc(collection(db, "lore")), {
+    owner: uid,
+    kind: "backstory",
+    title: "Sister Maren",
+    body: "The last novice to leave the abbey before it sank. She swore she'd never go near water again, and now runs a dry goods stall three days' ride inland. She still wakes at the hour of the bell.",
     visibility: "private",
     createdAt: serverTimestamp(),
   })

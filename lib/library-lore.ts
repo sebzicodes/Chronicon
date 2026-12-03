@@ -1,4 +1,5 @@
-// The Lore library (top-level `lore` collection): entries the user owns and
+// The Lore and Backstories libraries (top-level `lore` collection, told
+// apart by `kind`): entries the user owns and
 // can reuse across dungeons, with the same fields as a dungeon's lore
 // (lib/dungeon-lore.ts) plus `owner`. "Add to a dungeon" copies one into
 // `dungeons/{id}/lore`. Mirrored in firestore.rules.
@@ -6,7 +7,7 @@
 import { readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
 
 /** The kinds the library has pages for. */
-export type LibraryLoreKind = "lore"
+export type LibraryLoreKind = "lore" | "backstory"
 
 export const LIBRARY_LORE: Record<
   LibraryLoreKind,
@@ -27,10 +28,18 @@ export const LIBRARY_LORE: Record<
     titlePlaceholder: "The night the abbey sank",
     empty: "No lore yet. What do the old songs say?",
   },
+  backstory: {
+    href: "/libraries/backstories",
+    description:
+      "Where your heroes and villains came from, and what they're running from. Add them to any dungeon you run.",
+    hint: "Who someone was before the story began: where they come from, what they want, what they hide.",
+    titlePlaceholder: "A name, e.g. one of your characters or NPCs",
+    empty: "No backstories yet. Who are the people behind your stories?",
+  },
 }
 
 export function isLibraryLoreKind(value: unknown): value is LibraryLoreKind {
-  return value === "lore"
+  return value === "lore" || value === "backstory"
 }
 
 export type LibraryLoreEntry = LoreEntry & { owner: string }

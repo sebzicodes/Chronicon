@@ -341,7 +341,7 @@ service cloud.firestore {
         && validLibraryItem();
     }
 
-    // Lore library (lib/library-lore.ts): the same fields as a dungeon's
+    // Lore and Backstories libraries (lib/library-lore.ts): the same fields as a dungeon's
     // lore plus `owner`. Owner-only unless shared (`visibility`): link/public
     // entries can be opened by anyone signed in, and only public ones appear
     // in queries. `kind` can't change after creation.
@@ -351,7 +351,7 @@ service cloud.firestore {
         return data.keys().hasOnly(
             ['owner', 'kind', 'title', 'body', 'visibility', 'createdAt'])
           && data.owner == request.auth.uid
-          && data.kind in ['lore']
+          && data.kind in ['lore', 'backstory']
           && validVisibility(data)
           && data.title is string
           && data.title.size() > 0
