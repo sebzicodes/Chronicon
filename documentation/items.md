@@ -4,14 +4,16 @@
 
 Every item has a `rarity`, from least to most valuable (`lib/rarity.ts`):
 
-| Id | Label | Catalog items per category |
-|---|---|---|
-| `broken` | Broken | 6 |
-| `poor` | Poor | 5 |
-| `standard` | Standard | 4 |
-| `rare` | Rare | 3 |
-| `legendary` | Legendary | 2 |
-| `mythical` | Mythical | 1 |
+| Id | Label | Color | Catalog items per category |
+|---|---|---|---|
+| `broken` | Broken | Grey | 6 |
+| `poor` | Poor | Red | 5 |
+| `standard` | Standard | Green | 4 |
+| `rare` | Rare | Orange | 3 |
+| `legendary` | Legendary | Purple | 2 |
+| `mythical` | Mythical | White | 1 |
+
+**Display:** wherever an item is shown (dungeon item lists, the catalog, players' shared items, the Items library and an item's own page), its card gets a soft glow and border in its rarity color, and a colored `RarityTag` label. Both come from `components/rarity.tsx` (`rarityGlowClass()`, `RarityTag`); the colors are CSS variables in `app/globals.css` (`.rarity-{id}`, `.rarity-glow`, `.rarity-tag`), with darker label text in light mode and a silver halo so Mythical's white glow shows on a white page. Because the border carries the rarity color, use a ring (not a border color) for selected/editing states on item cards.
 
 Items saved before rarity existed read as `standard`. Ids are stored, so they must stay stable; the list is mirrored in `firestore.rules`.
 

@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { selectClass } from "@/components/form-fields"
-import { RarityTag } from "@/components/rarity"
+import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Button } from "@/components/ui/button"
 import {
   CATALOG_CATEGORIES,
@@ -170,7 +170,10 @@ export function ItemCatalogPicker({
           return (
             <li
               key={item.id}
-              className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+              className={cn(
+                "flex flex-col gap-2 rounded-xl border bg-card p-4",
+                rarityGlowClass(item.rarity)
+              )}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
