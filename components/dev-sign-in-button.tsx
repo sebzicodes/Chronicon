@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
+import { seedDevContent } from "@/lib/dev-seed"
 import { auth, db } from "@/lib/firebase"
 
 const DEV_NAME = "Dev Adventurer"
@@ -74,7 +75,9 @@ async function deleteOwnedData(uid: string) {
  *
  * Every sign-in starts from a blank slate: if the account already exists, its
  * dungeons are deleted, then the Firebase user itself is deleted and created
- * again, so it gets a fresh uid and "new user" metadata.
+ * again, so it gets a fresh uid and "new user" metadata. Then it gets the
+ * sample content in lib/dev-seed.ts (a dungeon, character, NPC and creature
+ * per rule system) so there's something to test with straight away.
  */
 export function DevSignInButton() {
   const router = useRouter()
@@ -126,6 +129,8 @@ export function DevSignInButton() {
         tags: [],
         createdAt: serverTimestamp(),
       }).catch(() => {})
+      setStatus("Adding sample content…")
+      await seedDevContent(user.uid)
       router.push("/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
@@ -136,7 +141,8 @@ export function DevSignInButton() {
   return (
     <div className="mt-6 flex flex-col gap-2 rounded-lg border border-dashed border-border p-3">
       <p className="text-xs text-muted-foreground">
-        Dev only — signs in as {email}, reset to a brand-new account each time
+        Dev only — signs in as {email}, reset to a fresh account with sample
+        content each time
       </p>
       <Button
         type="button"
