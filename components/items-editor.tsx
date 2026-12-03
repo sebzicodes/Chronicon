@@ -2,10 +2,15 @@
 
 import { useRef, useState, type KeyboardEvent } from "react"
 
+import { ItemCatalogPicker } from "@/components/item-catalog-picker"
+import { RarityTag } from "@/components/rarity"
+import { Tag } from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import {
   EMPTY_ITEM_FORM,
+  ITEM_CATEGORIES,
+  itemCategoryLabel,
   isItemFormEmpty,
   itemToForm,
   parseItemForm,
@@ -13,10 +18,14 @@ import {
   type ItemFields,
   type ItemFormValues,
 } from "@/lib/items"
+import { RARITIES, type Rarity } from "@/lib/rarity"
 import { cn } from "@/lib/utils"
+import type { WorldId } from "@/lib/worlds"
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+
+const selectClass = inputClass
 
 const textareaClass =
   "min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
@@ -27,6 +36,9 @@ const textareaClass =
  * it back into the form. Storage is up to the parent: the creation wizard
  * keeps items in memory, the dungeon dashboard writes them to Firestore.
  *
+ * With `catalog` set, an "Add from catalog" button opens the built-in item
+ * catalog (components/item-catalog-picker.tsx) for that world type.
+ *
  * Deliberately not a <form>: it's rendered inside the wizard's form, and forms
  * can't nest. Enter in a single-line field saves the item instead.
  */
@@ -36,6 +48,7 @@ export function ItemsEditor({
   onRemove,
   onUnsavedChange,
   visibilityNote,
+  catalog,
 }: {
   items: Item[]
   /** `id` is set when editing an existing item, undefined when adding. */
@@ -45,7 +58,10 @@ export function ItemsEditor({
   onUnsavedChange?: (hasUnsaved: boolean) => void
   /** Extra line under the privacy choice (who else sees dungeon items). */
   visibilityNote?: string
+  /** Offer the built-in catalog; `world` undefined lets the user pick. */
+  catalog?: { world: WorldId | undefined }
 }) {
+  const [browsing, setBrowsing] = useState(false)
   const [form, setForm] = useState<ItemFormValues>(EMPTY_ITEM_FORM)
   const [editingId, setEditingId] = useState<string | undefined>()
   const [error, setError] = useState<string | null>(null)
@@ -115,6 +131,28 @@ export function ItemsEditor({
 
   return (
     <div className="flex flex-col gap-8">
+      {catalog ? (
+        <div className="flex flex-col gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            aria-expanded={browsing}
+            onClick={() => setBrowsing(!browsing)}
+          >
+            {browsing ? "Close catalog" : "Add from catalog"}
+          </Button>
+          {browsing ? (
+            <div className="rounded-xl border border-border p-4">
+              <ItemCatalogPicker
+                world={catalog.world}
+                onAdd={(item) => onSave(item, undefined)}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div
         ref={formRef}
         onKeyDown={onKeyDown}
@@ -137,6 +175,42 @@ export function ItemsEditor({
             className={inputClass}
           />
         </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category" htmlFor="item-category">
+            <select
+              id="item-category"
+              value={form.category}
+              onChange={(event) =>
+                set(
+                  "category",
+                  event.target.value as ItemFormValues["category"]
+                )
+              }
+              className={selectClass}
+            >
+              {ITEM_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Rarity" htmlFor="item-rarity">
+            <select
+              id="item-rarity"
+              value={form.rarity}
+              onChange={(event) => set("rarity", event.target.value as Rarity)}
+              className={selectClass}
+            >
+              {RARITIES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Durability" htmlFor="item-durability">
@@ -246,7 +320,11 @@ export function ItemsEditor({
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Durability {item.durability} · Strength {item.strength}
                     </p>
-                    <div className="mt-1.5">
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <RarityTag value={item.rarity} />
+                      {item.category !== "other" ? (
+                        <Tag>{itemCategoryLabel(item.category)}</Tag>
+                      ) : null}
                       <VisibilityTag value={item.visibility} />
                     </div>
                   </div>

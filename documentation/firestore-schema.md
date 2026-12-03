@@ -69,6 +69,8 @@ Structured items. Edited with `components/items-editor.tsx` (an "Add item" form 
 - **Creation wizard (items step):** items are held in memory and written in one `writeBatch` right after the dungeon doc is created. Next is blocked while the form has un-added input.
 - **Dungeon dashboard:** `components/dungeon-items-panel.tsx` reads and writes the subcollection live.
 
+Both offer **Add from catalog** (the built-in catalog for the dungeon's world type; see `documentation/items.md`), which adds a private copy.
+
 | Field | Type | Notes |
 |---|---|---|
 | `name` | `string` | Required, 1–100 chars. |
@@ -77,6 +79,8 @@ Structured items. Edited with `components/items-editor.tsx` (an "Add item" form 
 | `strength` | `int` | Required, 0–9999. |
 | `effects` | `string` | Optional (`""` when unset). |
 | `lore` | `string` | Optional (`""` when unset). |
+| `category` | `string` | `weapons` \| `armor` \| `consumables` \| `tools` \| `relics` \| `other` (`lib/items.ts`). Missing = `other`. |
+| `rarity` | `string` | `broken` \| `poor` \| `standard` \| `rare` \| `legendary` \| `mythical` (`lib/rarity.ts`). Missing = `standard`. |
 | `visibility` | `string` | See Privacy. Chosen in the item form. |
 | `createdAt` | `Timestamp` | `serverTimestamp()`; list sorted oldest-first client-side. |
 

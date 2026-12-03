@@ -77,7 +77,9 @@ components/
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
   form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
-  items-editor.tsx          "Add item" form + list below it (edit/remove); used by the wizard and the dashboard
+  items-editor.tsx          "Add item" form + list below it (edit/remove) + "Add from catalog"; used by the wizard and the dashboard
+  item-catalog-picker.tsx   Browse the built-in catalog by category and rarity, add copies
+  rarity.tsx                RarityTag
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
@@ -91,7 +93,9 @@ lib/
   entity-actions.ts   Add an NPC/creature to a dungeon; set a player's party character
   visibility.ts       Privacy setting on all created content: private | link | public (enforced in firestore.rules)
   save.ts             withTimeout() for creation writes (Firestore waits forever when its connection is blocked); pair with pre-generated doc ids so retries don't duplicate
-  items.ts            Item type, form parsing/validation (mirrored in firestore.rules)
+  items.ts            Item type and categories, form parsing/validation (mirrored in firestore.rules)
+  rarity.ts           Item rarity: broken → poor → standard → rare → legendary → mythical
+  item-catalog/       Built-in items per world type × category, fewer at each rarity (see documentation/items.md)
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules)
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
@@ -123,7 +127,7 @@ Real, working pieces so far:
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Privacy**: everything people create (dungeons, items, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
-- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 8-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, description, durability, strength, optional effects/lore; added one at a time into a list) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
+- **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 8-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, category, rarity, description, durability, strength, optional effects/lore; added one at a time into a list, or picked from the built-in catalog for the world type) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
 Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories, items) and Friends, dungeon templates, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 

@@ -358,6 +358,7 @@ export function CreateDungeonWizard({
           items={draft.items}
           onUnsavedChange={setItemUnsaved}
           visibilityNote={ITEM_VISIBILITY_NOTE}
+          catalog={{ world: draft.type ?? undefined }}
           onSave={(item, id) =>
             update(
               "items",

@@ -16,13 +16,21 @@ import { ItemsEditor } from "@/components/items-editor"
 import { ITEM_VISIBILITY_NOTE } from "@/components/visibility"
 import { db } from "@/lib/firebase"
 import { pickItemFields, type Item, type ItemFields } from "@/lib/items"
+import type { WorldId } from "@/lib/worlds"
 
 /**
  * The dungeon dashboard's Items section: the shared ItemsEditor, backed live
  * by the `dungeons/{id}/items` subcollection (master-only, see
  * firestore.rules).
  */
-export function DungeonItemsPanel({ dungeonId }: { dungeonId: string }) {
+export function DungeonItemsPanel({
+  dungeonId,
+  world,
+}: {
+  dungeonId: string
+  /** The dungeon's type, for the catalog. */
+  world: WorldId | undefined
+}) {
   const [items, setItems] = useState<Item[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -74,6 +82,7 @@ export function DungeonItemsPanel({ dungeonId }: { dungeonId: string }) {
           onSave={onSave}
           onRemove={onRemove}
           visibilityNote={ITEM_VISIBILITY_NOTE}
+          catalog={{ world }}
         />
       )}
     </section>

@@ -340,7 +340,7 @@ export default function DungeonDashboardPage() {
                 <PartyList dungeonId={id} />
               </section>
 
-              <DungeonItemsPanel dungeonId={id} />
+              <DungeonItemsPanel dungeonId={id} world={world} />
 
               <div className="grid gap-6 md:grid-cols-2">
                 <DungeonEntityList
