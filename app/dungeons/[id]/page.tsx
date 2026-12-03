@@ -1,13 +1,24 @@
 "use client"
 
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState, type FormEvent } from "react"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useState, type FormEvent } from "react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import {
+  BookOpen01Icon,
+  MaskTheaterIcon,
+  MonsterIcon,
+  Package01Icon,
+  QuillWrite01Icon,
+  Scroll01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 import { doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
+import { DungeonLorePanel } from "@/components/dungeon-lore-panel"
 import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
 import { DungeonSharedContent } from "@/components/dungeon-shared-content"
 import {
@@ -17,6 +28,10 @@ import {
 import { readVisibility } from "@/lib/visibility"
 import { OptionList } from "@/components/form-fields"
 import { useAuth } from "@/hooks/use-auth"
+import {
+  useDungeonCounts,
+  type DungeonCounts,
+} from "@/hooks/use-dungeon-counts"
 import { db } from "@/lib/firebase"
 import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
 import { isWorldId } from "@/lib/worlds"
@@ -53,8 +68,26 @@ type EditableField = "worldStory" | "equipment" | "powerSystem"
 
 type Draft = { name: string } & Record<EditableField, string>
 
+/**
+ * The dungeon lobby. The master sees everything in the dungeon at a glance
+ * (story, lore, backstories, items, NPCs, creatures, players), can add to
+ * any of it, and starts the game from the bottom. Players and visitors see
+ * what's been shared with them. `?created={section}/{id}` (after a create
+ * form) outlines the new entry and scrolls to it.
+ */
 export default function DungeonDashboardPage() {
+  return (
+    <Suspense>
+      <DungeonLobby />
+    </Suspense>
+  )
+}
+
+function DungeonLobby() {
   const { id } = useParams<{ id: string }>()
+  const [createdSection, createdId] = (
+    useSearchParams().get("created") ?? ""
+  ).split("/")
   const { user, loading } = useAuth()
   const router = useRouter()
 
@@ -67,6 +100,15 @@ export default function DungeonDashboardPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const [copied, setCopied] = useState(false)
+  const counts = useDungeonCounts(id, !!user && dungeon?.master === user.uid)
+
+  // Back from creating a party character: show the party.
+  useEffect(() => {
+    if (createdSection !== "party" || !dungeon) return
+    document
+      .getElementById("your-character")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [createdSection, dungeon])
 
   useEffect(() => {
     if (!loading && !user) {
@@ -113,6 +155,8 @@ export default function DungeonDashboardPage() {
     : undefined
   const powerLabel = powerSystemLabel(dungeon?.type)
   const playerCount = dungeon?.players?.length ?? 0
+  const highlight = (section: string) =>
+    createdSection === section ? createdId : undefined
 
   function startEditing() {
     if (!dungeon) return
@@ -250,7 +294,10 @@ export default function DungeonDashboardPage() {
         <>
           <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border bg-card p-6">
             <div>
-              <h1 className="font-heading text-2xl font-semibold">
+              <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                {isMaster ? "Dungeon lobby · You're the DM" : "Dungeon"}
+              </p>
+              <h1 className="mt-1 font-heading text-2xl font-semibold">
                 {dungeon.name}
               </h1>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
@@ -279,7 +326,15 @@ export default function DungeonDashboardPage() {
             ) : null}
           </header>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          {isMaster ? (
+            <Overview
+              counts={counts}
+              players={playerCount}
+              powerLabel={powerLabel}
+            />
+          ) : null}
+
+          <div id="story" className="grid scroll-mt-6 gap-6 md:grid-cols-2">
             {sections.map(({ field, title }) => (
               <section
                 key={field}
@@ -302,12 +357,14 @@ export default function DungeonDashboardPage() {
           {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
 
           {isPlayer || isMaster ? (
-            <YourCharacter
-              user={user}
-              dungeonId={id}
-              system={system}
-              world={world}
-            />
+            <div id="your-character" className="scroll-mt-6">
+              <YourCharacter
+                user={user}
+                dungeonId={id}
+                system={system}
+                world={world}
+              />
+            </div>
           ) : null}
 
           {!isMaster && !isPlayer ? (
@@ -321,7 +378,10 @@ export default function DungeonDashboardPage() {
 
           {isMaster ? (
             <>
-              <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+              <section
+                id="players"
+                className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="font-heading text-lg font-semibold">
@@ -340,7 +400,22 @@ export default function DungeonDashboardPage() {
                 <PartyList dungeonId={id} />
               </section>
 
-              <DungeonItemsPanel dungeonId={id} world={world} />
+              <div className="grid gap-6 md:grid-cols-2">
+                <DungeonLorePanel
+                  dungeonId={id}
+                  kind="lore"
+                  highlightId={highlight("lore")}
+                />
+                <DungeonLorePanel
+                  dungeonId={id}
+                  kind="backstory"
+                  highlightId={highlight("backstory")}
+                />
+              </div>
+
+              <div id="items" className="scroll-mt-6">
+                <DungeonItemsPanel dungeonId={id} world={world} />
+              </div>
 
               <div className="grid gap-6 md:grid-cols-2">
                 <DungeonEntityList
@@ -350,6 +425,7 @@ export default function DungeonDashboardPage() {
                   system={system}
                   world={world}
                   emptyText="No NPCs yet. Who lives in this world?"
+                  highlightId={highlight("npcs")}
                 />
                 <DungeonEntityList
                   uid={user.uid}
@@ -358,13 +434,127 @@ export default function DungeonDashboardPage() {
                   system={system}
                   world={world}
                   emptyText="No creatures yet. What lurks in the dark?"
+                  highlightId={highlight("creatures")}
                 />
               </div>
+
+              <StartGame players={playerCount} />
             </>
           ) : null}
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * Everything in the dungeon at a glance; each tile jumps to its section,
+ * where it can be added to.
+ */
+function Overview({
+  counts,
+  players,
+  powerLabel,
+}: {
+  counts: Partial<DungeonCounts>
+  players: number
+  powerLabel: string
+}) {
+  const tiles: {
+    href: string
+    icon: IconSvgElement
+    label: string
+    count?: number
+  }[] = [
+    {
+      href: "#story",
+      icon: BookOpen01Icon,
+      label: `Story · Equipment · ${powerLabel}`,
+    },
+    { href: "#lore", icon: Scroll01Icon, label: "Lore", count: counts.lore },
+    {
+      href: "#backstory",
+      icon: QuillWrite01Icon,
+      label: "Backstories",
+      count: counts.backstory,
+    },
+    {
+      href: "#items",
+      icon: Package01Icon,
+      label: "Items",
+      count: counts.items,
+    },
+    { href: "#npcs", icon: MaskTheaterIcon, label: "NPCs", count: counts.npcs },
+    {
+      href: "#creatures",
+      icon: MonsterIcon,
+      label: "Creatures",
+      count: counts.creatures,
+    },
+    {
+      href: "#players",
+      icon: UserGroupIcon,
+      label: "Players",
+      count: players,
+    },
+  ]
+  return (
+    <nav aria-label="In this dungeon">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tiles.map((tile) => (
+          <li
+            key={tile.href}
+            className={tile.href === "#story" ? "col-span-2" : undefined}
+          >
+            <a
+              href={tile.href}
+              className="flex h-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted"
+            >
+              <HugeiconsIcon
+                icon={tile.icon}
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <span className="min-w-0 flex-1 truncate">{tile.label}</span>
+              {tile.href !== "#story" ? (
+                <span className="font-heading font-semibold tabular-nums">
+                  {tile.count ?? "–"}
+                </span>
+              ) : null}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/**
+ * The lobby's last step. Live play (map, session log, dice) isn't built
+ * yet, so for now this only says so.
+ */
+function StartGame({ players }: { players: number }) {
+  const [pressed, setPressed] = useState(false)
+  return (
+    <section className="flex flex-col items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-6 text-center">
+      <h2 className="font-heading text-lg font-semibold">
+        Ready when your party is
+      </h2>
+      <p className="max-w-md text-sm text-muted-foreground">
+        {players === 0
+          ? "Everything's in place. Share the invite link above so your players can join, then begin."
+          : `${players} player${players === 1 ? " is" : "s are"} in. Begin when everyone's at the table.`}
+      </p>
+      <Button size="lg" className="px-6" onClick={() => setPressed(true)}>
+        Begin the Adventure
+      </Button>
+      {pressed ? (
+        <p className="max-w-md text-xs text-muted-foreground">
+          Live sessions (the map with fog of war, the voice session log and the
+          dice roller) are on their way. Until then, run the game with
+          everything on this page.
+        </p>
+      ) : null}
+    </section>
   )
 }
 

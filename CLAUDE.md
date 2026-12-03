@@ -44,7 +44,7 @@ app/                  Next.js App Router
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
-  dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
+  dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (Strict / Creative buttons open a list of that system's template for every world type; tapping one creates the whole dungeon and opens its lobby; ?templates=strict|creative), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
   libraries/page.tsx  Libraries dashboard: lore, backstories (placeholders); characters, NPCs, creatures, items (built)
   libraries/items/page.tsx       Items library: your items (add by hand or from the catalog, edit, remove, View); ?edit={id} opens one in the form
   libraries/items/[id]/page.tsx  One item: rarity-glow card, privacy + Copy link, edit, delete, add a copy to a dungeon you run
@@ -58,7 +58,8 @@ app/                  Next.js App Router
   friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
-  dungeons/[id]/page.tsx  Dungeon dashboard: details, rule system, players/invite link + party, your character, NPCs, creatures
+  dungeons/[id]/page.tsx  Dungeon lobby: overview tiles (counts, jump links), story/equipment/magic, players/invite link + party, your character, lore, backstories, items, NPCs, creatures, "Begin the Adventure" at the bottom; ?created={section}/{id} outlines what was just made
+  dungeons/[id]/lore/new/page.tsx  Full-screen create/edit for a lore entry or backstory (?kind= / ?edit=), returns to the lobby
   dungeons/[id]/join/page.tsx  Invite-link target: adds the visitor to the dungeon's players
   globals.css         Tailwind + shadcn CSS variables
 components/
@@ -83,10 +84,14 @@ components/
   item-catalog-picker.tsx   Browse the built-in catalog by category and rarity, add copies
   rarity.tsx                RarityTag (colored label) + rarityGlowClass() (rarity-colored glow on item cards; CSS in globals.css)
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
+  dungeon-lore-panel.tsx    Lobby Lore / Backstories panel: list, visibility, edit, delete, New → full-screen form
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
   dungeon-options.ts  Dungeon type option list for the wizard
+  dungeon-templates/  Ready-made dungeons, one per world type × rule system (strict.ts, creative.ts): story, equipment, magic/tech, catalog items, NPCs, creatures, lore, backstories
+  create-from-template.ts  Writes a whole template dungeon (doc + items/npcs/creatures/lore) in one go
+  dungeon-lore.ts     Lore / backstory entries (dungeons/{id}/lore), validation mirrored in firestore.rules
   systems.ts          Rule systems (strict | creative), labels, SRD attribution text
   srd5.ts             Strict mode: SRD 5.2 data (species, classes, backgrounds, skills, CR) + 5e math
   narrative.ts        Creative mode: original 2d6 stats, basic moves, playbooks, threat tags
@@ -107,6 +112,8 @@ hooks/
   use-profile.ts       Live users/{uid} profile
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
   use-library-items.ts Live Items library list
+  use-dungeon-counts.ts Live counts per dungeon section for the lobby overview
+  use-highlight.ts     Outline + scroll to the entry named by ?created=
 public/               Static assets
 firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
 firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
@@ -133,7 +140,10 @@ Real, working pieces so far:
 - **Privacy**: everything people create (dungeons, dungeon items, library items, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
 - **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 8-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story → items (structured: name, category, rarity, description, durability, strength, optional effects/lore; added one at a time into a list, or picked from the built-in catalog for the world type) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
-Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories) and Friends, dungeon templates, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+- **Dungeon templates**: Templates on the Dungeons dashboard → Strict or Creative → a ready-made dungeon for each of the five world types (`lib/dungeon-templates/`). Each is complete except for players: story, equipment, magic/tech, 4 catalog items, 2 NPCs, 2 creatures, 3 lore entries and a backstory per NPC. Strict ones are structured adventures (level range, floors with encounter difficulty, rests, SRD stat blocks); creative ones are fronts with grim portents, threats and questions for the players. Tapping one creates the whole dungeon (all private) and opens its lobby.
+- **Dungeon lobby** (`/dungeons/{id}`): for the DM, overview tiles with counts that jump to each section, and every section has its own add/create (lore and backstories open a full-screen form, NPCs/creatures the entity wizard, items the inline form); after creating you land back in the lobby with the new entry outlined. "Begin the Adventure" sits at the bottom; live play isn't built, so for now it just says so.
+
+Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories) and Friends, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 
 ## Local preview after every change
 
