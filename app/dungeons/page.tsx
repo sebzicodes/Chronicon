@@ -8,8 +8,11 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
   ArrowRight01Icon,
+  DiceIcon,
   Layout01Icon,
   Link01Icon,
+  Route01Icon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
@@ -298,11 +301,7 @@ function DungeonList({
                     >
                       {dungeon.name}
                     </Link>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {[systemTag(dungeon.system), worldLabel(dungeon.world)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <DungeonStats dungeon={dungeon} />
                   </div>
                   <UseInDungeon
                     user={user}
@@ -318,7 +317,10 @@ function DungeonList({
                     href={`/dungeons/${dungeon.id}`}
                     className="group flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
                   >
-                    <span className="truncate">{dungeon.name}</span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{dungeon.name}</p>
+                      <DungeonStats dungeon={dungeon} />
+                    </div>
                     <HugeiconsIcon
                       icon={ArrowRight01Icon}
                       className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
@@ -335,6 +337,34 @@ function DungeonList({
         )}
       </div>
     </div>
+  )
+}
+
+/** Players, story arcs and rule system under a dungeon's name. */
+function DungeonStats({ dungeon }: { dungeon: DungeonRef }) {
+  const stats = [
+    {
+      icon: UserGroupIcon,
+      text: `${dungeon.players} ${dungeon.players === 1 ? "player" : "players"}`,
+    },
+    {
+      icon: Route01Icon,
+      text: `${dungeon.arcs} ${dungeon.arcs === 1 ? "arc" : "arcs"}`,
+    },
+    {
+      icon: DiceIcon,
+      text: systemTag(dungeon.system) ?? "No rule system",
+    },
+  ]
+  return (
+    <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {stats.map((stat) => (
+        <li key={stat.text} className="flex items-center gap-1">
+          <HugeiconsIcon icon={stat.icon} className="size-3.5 shrink-0" />
+          {stat.text}
+        </li>
+      ))}
+    </ul>
   )
 }
 
