@@ -4,29 +4,21 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { User } from "firebase/auth"
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  query,
-  updateDoc,
-  where,
-} from "firebase/firestore"
+import { deleteDoc, doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { AppPage } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
 import { VisibilityControl } from "@/components/visibility"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { useDungeonRefs, type DungeonRef } from "@/hooks/use-library"
+import { UseInDungeon } from "@/components/use-in-dungeon"
+import { useDungeonRefs } from "@/hooks/use-library"
 import {
   kindFromCollection,
   toLibraryEntity,
   type EntityKindInfo,
   type LibraryEntity,
 } from "@/lib/entities"
-import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
 import { systemById, systemTag } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
@@ -156,16 +148,12 @@ function EntityDetail({
           details={entity.details}
         />
         {isOwner ? (
-          <Button
-            className="self-end"
-            onClick={() =>
-              document
-                .getElementById("dungeons")
-                ?.scrollIntoView({ block: "start", behavior: "smooth" })
-            }
+          <Link
+            href={`/dungeons?use=${info.collection}/${id}`}
+            className={buttonVariants({ className: "self-end" })}
           >
             {info.kind === "character" ? "Play" : "Use"}
-          </Button>
+          </Link>
         ) : null}
       </article>
 
@@ -198,16 +186,7 @@ function CompatibleDungeons({
   const systemLabel = systemById(entity.system)?.label
 
   return (
-    <aside
-      id="dungeons"
-      // Play / Use on a library card links here: the page loads async, so
-      // the browser can't scroll to the hash itself.
-      ref={(el) => {
-        if (el && window.location.hash === "#dungeons")
-          el.scrollIntoView({ block: "start", behavior: "smooth" })
-      }}
-      className="flex scroll-mt-4 flex-col gap-3 self-start rounded-xl border border-border bg-card p-5"
-    >
+    <aside className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
       <h2 className="font-heading text-lg font-semibold">
         Compatible dungeons
       </h2>
@@ -229,23 +208,33 @@ function CompatibleDungeons({
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
-          {compatible!.map((dungeon) =>
-            isCharacter ? (
-              <PartyRow
-                key={dungeon.id}
+          {compatible!.map((dungeon) => (
+            <li
+              key={dungeon.id}
+              className="flex items-center justify-between gap-3 py-2.5"
+            >
+              <div className="min-w-0">
+                <Link
+                  href={`/dungeons/${dungeon.id}`}
+                  className="block truncate text-sm font-medium hover:underline"
+                >
+                  {dungeon.name}
+                </Link>
+                {dungeon.world ? (
+                  <p className="text-xs text-muted-foreground">
+                    {worldLabel(dungeon.world)}
+                  </p>
+                ) : null}
+              </div>
+              <UseInDungeon
                 user={user}
-                dungeon={dungeon}
-                entity={entity}
-              />
-            ) : (
-              <DungeonRow
-                key={dungeon.id}
                 info={info}
-                dungeon={dungeon}
                 entity={entity}
+                dungeon={dungeon}
+                membership={isCharacter ? "player" : "master"}
               />
-            )
-          )}
+            </li>
+          ))}
         </ul>
       )}
       {otherCount > 0 ? (
@@ -255,148 +244,5 @@ function CompatibleDungeons({
         </p>
       ) : null}
     </aside>
-  )
-}
-
-function RowShell({
-  dungeon,
-  children,
-}: {
-  dungeon: DungeonRef
-  children: React.ReactNode
-}) {
-  return (
-    <li className="flex items-center justify-between gap-3 py-2.5">
-      <div className="min-w-0">
-        <Link
-          href={`/dungeons/${dungeon.id}`}
-          className="block truncate text-sm font-medium hover:underline"
-        >
-          {dungeon.name}
-        </Link>
-        {dungeon.world ? (
-          <p className="text-xs text-muted-foreground">
-            {worldLabel(dungeon.world)}
-          </p>
-        ) : null}
-      </div>
-      {children}
-    </li>
-  )
-}
-
-/** A dungeon the player has joined: play this character there. */
-function PartyRow({
-  user,
-  dungeon,
-  entity,
-}: {
-  user: User
-  dungeon: DungeonRef
-  entity: LibraryEntity
-}) {
-  const [current, setCurrent] = useState<string | null | undefined>(undefined)
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    return onSnapshot(
-      doc(db, "dungeons", dungeon.id, "party", user.uid),
-      (snapshot) =>
-        setCurrent((snapshot.data()?.characterId as string) ?? null),
-      () => setCurrent(null)
-    )
-  }, [dungeon.id, user.uid])
-
-  if (current === entity.id)
-    return (
-      <RowShell dungeon={dungeon}>
-        <Tag>Playing</Tag>
-      </RowShell>
-    )
-
-  return (
-    <RowShell dungeon={dungeon}>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={busy || current === undefined}
-        onClick={async () => {
-          if (
-            current &&
-            !window.confirm(
-              "Swap your current character in this dungeon for this one?"
-            )
-          )
-            return
-          setBusy(true)
-          try {
-            await setPartyCharacter(user, entity, dungeon.id)
-          } catch (err) {
-            window.alert(
-              err instanceof Error ? err.message : "Something went wrong."
-            )
-          } finally {
-            setBusy(false)
-          }
-        }}
-      >
-        {current ? "Swap in" : "Play here"}
-      </Button>
-    </RowShell>
-  )
-}
-
-/** A dungeon the user runs: add a copy of this NPC/creature to it. */
-function DungeonRow({
-  info,
-  dungeon,
-  entity,
-}: {
-  info: EntityKindInfo
-  dungeon: DungeonRef
-  entity: LibraryEntity
-}) {
-  const [copies, setCopies] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    return onSnapshot(
-      query(
-        collection(db, "dungeons", dungeon.id, info.collection),
-        where("sourceId", "==", entity.id)
-      ),
-      (snapshot) => setCopies(snapshot.size),
-      () => setCopies(0)
-    )
-  }, [dungeon.id, info.collection, entity.id])
-
-  if (info.kind === "character") return null
-  const kind = info.kind
-
-  return (
-    <RowShell dungeon={dungeon}>
-      <div className="flex shrink-0 items-center gap-2">
-        {copies ? <Tag>{copies === 1 ? "Added" : `×${copies}`}</Tag> : null}
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy || copies === null}
-          onClick={async () => {
-            setBusy(true)
-            try {
-              await addEntityToDungeon(kind, entity, dungeon.id)
-            } catch (err) {
-              window.alert(
-                err instanceof Error ? err.message : "Something went wrong."
-              )
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          {copies ? "Add another" : "Add"}
-        </Button>
-      </div>
-    </RowShell>
   )
 }

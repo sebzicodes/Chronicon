@@ -44,14 +44,14 @@ app/                  Next.js App Router
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
-  dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined dungeons
+  dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (placeholder), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
   libraries/page.tsx  Libraries dashboard: lore, backstories, items (placeholders); characters, NPCs, creatures (built)
   libraries/[kind]/page.tsx       Library list for characters|npcs|creatures, filterable by rule system
   libraries/new/page.tsx          Creation from scratch: game system → PC/NPC/creature → world type → build
   libraries/[kind]/new/page.tsx   Same wizard with the kind preset (?system=&world=&dungeon= preset those and add the result to that dungeon)
   libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), edit, delete
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
-  (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use jumps to its #dungeons panel; after create or edit the list highlights the saved one via ?created= / ?updated=)
+  (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list, search, chat, share (all placeholders)
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, sign out
@@ -67,7 +67,8 @@ components/
   section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
   create-dungeon-wizard.tsx Full-screen multi-step dungeon creation (writes a `dungeons` doc)
   dungeon-entity-list.tsx   A dungeon's NPCs/creatures: add matching-system entries from the library or create new
-  dungeon-party-panel.tsx   PartyList (DM sees players' characters) + YourCharacter (player picks a compatible character)
+  dungeon-party-panel.tsx   PartyList (DM sees players' characters) + YourCharacter (player or DM picks a compatible character)
+  use-in-dungeon.tsx        Per-dungeon Play here / Join & play / Add button for a library entry
   create-entity-wizard.tsx  Character/NPC/creature wizard: system → kind → world → name → system's builder steps → world details → review
   new-entity-page.tsx       Auth gate + query-param presets for the creation routes
   entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react"
 import {
   collection,
+  doc,
+  limit,
   onSnapshot,
   query,
   where,
@@ -10,8 +12,10 @@ import {
 } from "firebase/firestore"
 
 import {
+  kindFromCollection,
   toLibraryEntity,
   type EntityCollection,
+  type EntityKindInfo,
   type LibraryEntity,
 } from "@/lib/entities"
 import { db } from "@/lib/firebase"
@@ -85,10 +89,14 @@ export type DungeonRef = {
 }
 
 /**
- * Live list of dungeons the user runs (`master`) or has joined (`player`),
- * newest first, with each one's rule system.
+ * Live list of dungeons the user runs (`master`), has joined (`player`), or
+ * anyone has made `public` (up to 50), newest first, with each one's rule
+ * system.
  */
-export function useDungeonRefs(uid: string, mode: "master" | "player") {
+export function useDungeonRefs(
+  uid: string,
+  mode: "master" | "player" | "public"
+) {
   const key = `${uid}/${mode}`
   const [state, setState] = useState<Loaded<DungeonRef> | null>(null)
 
@@ -97,10 +105,17 @@ export function useDungeonRefs(uid: string, mode: "master" | "player") {
     const q =
       mode === "master"
         ? query(collection(db, "dungeons"), where("master", "==", uid))
-        : query(
-            collection(db, "dungeons"),
-            where("players", "array-contains", uid)
-          )
+        : mode === "player"
+          ? query(
+              collection(db, "dungeons"),
+              where("players", "array-contains", uid)
+            )
+          : // The `where` is what lets firestore.rules allow this query.
+            query(
+              collection(db, "dungeons"),
+              where("visibility", "==", "public"),
+              limit(50)
+            )
     return onSnapshot(
       q,
       (snapshot) =>
@@ -125,4 +140,51 @@ export function useDungeonRefs(uid: string, mode: "master" | "player") {
   }, [uid, mode])
 
   return state?.key === key ? state : null
+}
+
+/**
+ * Parses a `{collection}/{id}` reference (the `?use=` / `?with=` query
+ * params that carry a library entity into the dungeon pages).
+ */
+export function parseEntityParam(value: string | null) {
+  const [collectionName, id, ...rest] = (value ?? "").split("/")
+  const info = kindFromCollection(collectionName)
+  return info && id && rest.length === 0 ? { info, id } : null
+}
+
+export type OwnedEntity = { info: EntityKindInfo; entity: LibraryEntity }
+
+/**
+ * Live copy of one of the user's own library entities. Undefined while
+ * loading; null if the param is malformed, the entity is missing, or it
+ * isn't theirs.
+ */
+export function useOwnedEntity(uid: string, param: string | null) {
+  const parsed = parseEntityParam(param)
+  const key = parsed ? `${parsed.info.collection}/${parsed.id}` : null
+  const [state, setState] = useState<{
+    key: string
+    value: OwnedEntity | null
+  } | null>(null)
+
+  useEffect(() => {
+    const ref = parseEntityParam(key)
+    if (!ref || !key) return
+    return onSnapshot(
+      doc(db, ref.info.collection, ref.id),
+      (snapshot) => {
+        const data = snapshot.data()
+        const entity = data ? toLibraryEntity(snapshot.id, data) : null
+        setState({
+          key,
+          value:
+            entity && entity.owner === uid ? { info: ref.info, entity } : null,
+        })
+      },
+      () => setState({ key, value: null })
+    )
+  }, [uid, key])
+
+  if (!key) return null
+  return state?.key === key ? state.value : undefined
 }

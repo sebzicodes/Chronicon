@@ -208,7 +208,7 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
                       Delete
                     </Button>
                     <Link
-                      href={`${detailHref}#dungeons`}
+                      href={`/dungeons?use=${info.collection}/${entity.id}`}
                       className={buttonVariants({
                         size: "sm",
                         className: "ml-auto",

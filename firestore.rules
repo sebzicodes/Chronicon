@@ -178,15 +178,17 @@ service cloud.firestore {
           && matchesDungeonSystem(dungeonId);
       }
 
-      // Party: one doc per player (doc id = their uid) holding a copy of
-      // the character they play here. Players set only their own, and only
-      // with a character on the dungeon's rule system. The master and every
-      // player can read the party; the master can also remove anyone.
+      // Party: one doc per member (doc id = their uid) holding a copy of
+      // the character they play here. Players (and the master, who can play
+      // their own character, e.g. a dungeon created for it) set only their
+      // own, and only with a character on the dungeon's rule system. The
+      // master and every player can read the party; the master can also
+      // remove anyone.
       match /party/{uid} {
         allow read: if isMasterOf(dungeonId) || isPlayerOf(dungeonId);
         allow create, update: if signedIn()
           && request.auth.uid == uid
-          && isPlayerOf(dungeonId)
+          && (isPlayerOf(dungeonId) || isMasterOf(dungeonId))
           && request.resource.data.keys().hasOnly(
             ['characterId', 'name', 'system', 'world', 'sheet', 'details', 'playerName', 'updatedAt'])
           && request.resource.data.characterId is string
