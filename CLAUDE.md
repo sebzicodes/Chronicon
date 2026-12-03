@@ -45,7 +45,10 @@ app/                  Next.js App Router
   login/page.tsx      Sign in (email/password)
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
   dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (Strict / Creative buttons open a list of that system's template for every world type; tapping one creates the whole dungeon and opens its lobby; ?templates=strict|creative), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
-  libraries/page.tsx  Libraries dashboard: lore, backstories (placeholders); characters, NPCs, creatures, items (built)
+  libraries/page.tsx  Libraries dashboard: backstories (placeholder); lore, characters, NPCs, creatures, items (built)
+  libraries/lore/page.tsx        Lore library: your lore entries (tap for View / Edit / Delete); New → full-screen form
+  libraries/lore/new/page.tsx    Full-screen create/edit (?edit={id}) for a library lore entry
+  libraries/lore/[id]/page.tsx   One lore entry: full text, privacy + Copy link, edit, delete, add a copy to a dungeon you run
   libraries/items/page.tsx       Items library: your items (add by hand or from the catalog, edit, remove, View); ?edit={id} opens one in the form
   libraries/items/[id]/page.tsx  One item: rarity-glow card, privacy + Copy link, edit, delete, add a copy to a dungeon you run
   libraries/[kind]/page.tsx       Library list for characters|npcs|creatures, filterable by rule system
@@ -92,6 +95,9 @@ components/
   accordion-section.tsx     Collapsible lobby section: icon, title, summary, count, chevron
   dungeon-invite-friends.tsx  Lobby "Invite friends" section (above Begin the Adventure): Invite sends a dungeon invite to a friend's inbox
   dungeon-lore-panel.tsx    Lobby Lore / Backstories panel: list, visibility, edit, delete, New → full-screen form
+  library-lore-list.tsx     Lore library list (cards with View / Edit / Delete); shared by kind
+  library-lore-form.tsx     Full-screen create/edit form for a library lore entry
+  library-lore-detail.tsx   One library lore entry: text, privacy, edit, delete, Add to a dungeon (private copy)
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
@@ -102,6 +108,7 @@ lib/
   dungeon-notes.ts    DM-only notes (dungeons/{id}/dm/notes): world story + magic/tech, master-only in firestore.rules
   dungeon-draft.ts    Template previews: keepDungeon() (call after any DM edit in a dungeon), findDraft, clearOldDrafts, deleteDungeon
   dungeon-lore.ts     Lore / backstory entries (dungeons/{id}/lore), validation mirrored in firestore.rules
+  library-lore.ts     Lore library (top-level `lore`, + owner): per-kind paths and copy
   systems.ts          Rule systems (strict | creative), labels, SRD attribution text
   srd5.ts             Strict mode: SRD 5.2 data (species, classes, backgrounds, skills, CR) + 5e math
   narrative.ts        Creative mode: original 2d6 stats, basic moves, playbooks, threat tags
@@ -124,6 +131,7 @@ hooks/
   use-profile.ts       Live users/{uid} profile
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
   use-library-items.ts Live Items library list
+  use-library-lore.ts  Live Lore library list
   use-dungeon-counts.ts Live counts per dungeon section for the lobby's accordion headers
   use-open-sections.ts Which accordion sections are open (localStorage per key)
   use-inbox.ts         Live inbox, newest first (also drives the header's unread badge)
@@ -153,7 +161,8 @@ Real, working pieces so far:
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Items**: every item has a category and a rarity (Broken, Poor, Standard, Rare, Legendary, Mythical: grey → red → green → orange → purple → white), shown as a colored label and a glow on its card. A built-in catalog has items per world type × category, fewer at each rarity (6/5/4/3/2/1). Items live in dungeons (wizard + dashboard) and in the Items library (Libraries → Items). See `documentation/items.md`.
-- **Privacy**: everything people create (dungeons, dungeon items, library items, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
+- **Lore library** (`/libraries/lore`): reusable lore entries (title + text + privacy) written once and copied into any dungeon you run ("Add to a dungeon" on the entry's page puts a private copy in that dungeon's Lore). Top-level `lore` collection; see `documentation/firestore-schema.md`.
+- **Privacy**: everything people create (dungeons, dungeon items, library items, lore, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
 - **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 9-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story (DM only) → what the players know → items (structured: name, category, rarity, description, durability, strength, optional effects/lore; added one at a time into a list, or picked from the built-in catalog for the world type) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 
 - **Dungeon templates**: Templates on the Dungeons dashboard → Strict or Creative → a ready-made dungeon for each of the five world types (`lib/dungeon-templates/`). Each is complete except for players: story, equipment, magic/tech, 4 catalog items, 2 NPCs, 2 creatures, 3 lore entries and a backstory per NPC. Strict ones are structured adventures (level range, floors with encounter difficulty, rests, SRD stat blocks); creative ones are fronts with grim portents, threats and questions for the players. Tapping one creates the whole dungeon (all private) as a **preview** (`draft: true`) and opens its lobby. A preview isn't listed under Your dungeons until the DM edits anything in it or a player joins (`lib/dungeon-draft.ts`; any new edit path in a dungeon must call `keepDungeon()`); picking the same template again reopens it, and untouched previews are deleted after a day.
@@ -161,7 +170,7 @@ Real, working pieces so far:
 - **Ready-made NPCs and beasts** (`lib/npc-catalog/`): 25 NPCs (innkeeper, merchant, guards, healer, villains…) and 10 beasts, each set up for both rule systems. They load with the name and role that fit the dungeon's world (a medieval innkeeper "Wenna Barlow" is the post-apocalyptic waterhole owner "Mags 'Tapwater' Ruiz"). The lobby's NPC and Creature panels have a "Ready-made…" picker that adds a copy (`sourceId: "catalog:{id}"`), editable like any other.
 - **Dungeon lobby** (`/dungeons/{id}`): for the DM, every part of the dungeon is a collapsible accordion section (header with icon, title, summary and count; tap to open), so the page stays short. Every section has its own add/create and edit (Edit setup for the dungeon itself, Edit on lore, backstories, items, NPCs and creatures) (lore and backstories open a full-screen form, NPCs/creatures the entity wizard, items the inline form); after creating you land back in the lobby with the new entry outlined. Above the bottom button, **Invite friends** lists the DM's friends with an Invite button each (a `dungeon-invite` in their inbox, whose Join button opens the join page; friends already in show "Joined"). "Begin the Adventure" sits at the bottom; live play isn't built, so for now it just says so.
 
-Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories) and Friends, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
+Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (backstories) and Friends, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 
 ## Local preview after every change
 
@@ -173,7 +182,7 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
    - Phone: `http://<LAN IP>:3000/<path>`. Get the LAN IP fresh with `ipconfig getifaddr en0`, because it changes between networks.
    - Off the home Wi-Fi (preferred, private): Tailscale on both the Mac and the phone, same account. Phone URL: `http://<Mac's Tailscale IP>:3000/<path>`; get the IP with `/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4`. `allowedDevOrigins` already covers `100.*.*.*` and `*.ts.net`.
    - Off the home Wi-Fi (public link): run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. If the tunnel is already running in its own terminal, get its URL with `curl -s http://127.0.0.1:$(lsof -a -p $(pgrep cloudflared) -iTCP -sTCP:LISTEN -Fn | sed -n "s/^n.*://p")/quicktunnel`. The URL is public, and anyone who opens it can use the Dev sign in button.
-3. To get in quickly, use the **Dev sign in** button on `/login` or `/start`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile, library (characters/NPCs/creatures) and dungeons (and their items/NPCs/creatures/party), deletes the Firebase user, and recreates it (as "Dev Adventurer") with a fresh uid, then seeds sample content from `lib/dev-seed.ts`: per rule system, one dungeon (with an item and the matching NPC/creature added), plus one character, NPC and creature in the library (Strict = medieval, Creative = post-apocalyptic), and six catalog items in the Items library, one per rarity. Add to that file when new content types land.
+3. To get in quickly, use the **Dev sign in** button on `/login` or `/start`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile, library (characters/NPCs/creatures) and dungeons (and their items/NPCs/creatures/party), deletes the Firebase user, and recreates it (as "Dev Adventurer") with a fresh uid, then seeds sample content from `lib/dev-seed.ts`: per rule system, one dungeon (with an item and the matching NPC/creature added), plus one character, NPC and creature in the library (Strict = medieval, Creative = post-apocalyptic), six catalog items in the Items library, one per rarity, and a lore entry in the Lore library. Add to that file when new content types land.
 
 ## Mobile conventions
 

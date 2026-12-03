@@ -341,6 +341,39 @@ service cloud.firestore {
         && validLibraryItem();
     }
 
+    // Lore library (lib/library-lore.ts): the same fields as a dungeon's
+    // lore plus `owner`. Owner-only unless shared (`visibility`): link/public
+    // entries can be opened by anyone signed in, and only public ones appear
+    // in queries. `kind` can't change after creation.
+    match /lore/{loreId} {
+      function validLibraryLore() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(
+            ['owner', 'kind', 'title', 'body', 'visibility', 'createdAt'])
+          && data.owner == request.auth.uid
+          && data.kind in ['lore']
+          && validVisibility(data)
+          && data.title is string
+          && data.title.size() > 0
+          && data.title.size() <= 100
+          && data.body is string
+          && data.body.size() > 0
+          && data.body.size() <= 5000;
+      }
+
+      allow get: if signedIn()
+        && (resource.data.owner == request.auth.uid || isShared(resource.data));
+      allow list: if signedIn()
+        && (resource.data.owner == request.auth.uid
+          || resource.data.visibility == 'public');
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && validLibraryLore();
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.kind == resource.data.kind
+        && validLibraryLore();
+    }
+
     // Profiles: owner-only for now (friends will need read access later).
     // Mirrors the limits in lib/profile.ts.
     match /users/{uid} {
