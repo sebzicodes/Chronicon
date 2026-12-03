@@ -78,7 +78,7 @@ export async function addEntityToDungeon(
 }
 
 /**
- * Sets the signed-in player's character in a dungeon they've joined
+ * Sets the signed-in user's character in a dungeon they've joined or run
  * (`dungeons/{id}/party/{uid}`). A snapshot, so the master can read it.
  */
 export function setPartyCharacter(
@@ -99,17 +99,16 @@ export function setPartyCharacter(
 
 /**
  * After a character is edited, refresh its copy in every dungeon the user
- * is playing it in (party docs are snapshots).
+ * is playing it in, joined or their own (party docs are snapshots).
  */
 export async function syncPartyCharacter(user: User, character: EntityRef) {
-  const joined = await getDocs(
-    query(
-      collection(db, "dungeons"),
-      where("players", "array-contains", user.uid)
-    )
-  )
+  const dungeons = collection(db, "dungeons")
+  const [joined, mastered] = await Promise.all([
+    getDocs(query(dungeons, where("players", "array-contains", user.uid))),
+    getDocs(query(dungeons, where("master", "==", user.uid))),
+  ])
   await Promise.all(
-    joined.docs.map(async (dungeon) => {
+    [...joined.docs, ...mastered.docs].map(async (dungeon) => {
       const party = await getDoc(doc(dungeon.ref, "party", user.uid))
       if (party.data()?.characterId === character.id) {
         await setPartyCharacter(user, character, dungeon.id)

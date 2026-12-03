@@ -301,7 +301,7 @@ export default function DungeonDashboardPage() {
 
           {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
 
-          {isPlayer ? (
+          {isPlayer || isMaster ? (
             <YourCharacter
               user={user}
               dungeonId={id}

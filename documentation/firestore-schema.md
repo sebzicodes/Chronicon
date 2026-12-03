@@ -55,7 +55,9 @@ Dungeons created before the wizard only have `name`, `master`, `createdAt` — t
 - **Update:** the master can change anything but `master` (and `system`, once set). Any other signed-in user may only add *their own* uid to `players` (that's the "join" action) — nothing else.
 - **Delete:** master only.
 
-**Sharing / joining:** the dungeon dashboard has a "Copy invite link" button → `/dungeons/{id}/join`. That page can't read the dungeon (the visitor isn't a member yet), so it just offers "Join dungeon", which does `arrayUnion(uid)` on `players`. Knowing the id is effectively the invite. After joining, the player picks a character on the dungeon dashboard (see `party` below). Joined dungeons show on the Dungeons dashboard via `where("players", "array-contains", uid)`, which the read rule allows. The Join card there accepts a pasted invite link (or bare id) and forwards to the join page.
+**Sharing / joining:** the dungeon dashboard has a "Copy invite link" button → `/dungeons/{id}/join`. That page can't read the dungeon (the visitor isn't a member yet), so it just offers "Join dungeon", which does `arrayUnion(uid)` on `players`. Knowing the id is effectively the invite. After joining, the player picks a character on the dungeon dashboard (see `party` below). Joined dungeons show on the Dungeons dashboard via `where("players", "array-contains", uid)`, which the read rule allows. Public dungeons (other people's) show below them via `where("visibility", "==", "public")` (capped at 50); that `where` is what lets the list rule allow the query.
+
+**Picking a dungeon for a library entry:** Play / Use on a character, NPC or creature opens `/dungeons?use={collection}/{id}`. Every dungeon row then gets an action: characters can "Play here" in dungeons the user runs or has joined and "Join & play" in public ones (joins via `arrayUnion`, then sets the party doc); NPCs/creatures can only be added to dungeons the user runs ("DM only" elsewhere); other rule systems show "Other rules". Create goes to `/dungeons/new?with={collection}/{id}`, which locks the rule system to the entity's, presets its world, and adds it after the dungeon is saved (NPC/creature copy with a pre-generated id; a character as the DM's own party doc). The Join card there accepts a pasted invite link (or bare id) and forwards to the join page.
 
 **Querying:** the Dungeons dashboard (`app/dungeons/page.tsx`) subscribes live (`onSnapshot`) to `where("master", "==", uid)` and sorts by `createdAt` client-side in JS rather than using `orderBy` — `where` + `orderBy` on a different field needs a composite index. Switch to server-side `orderBy("createdAt", "desc")` + composite index once lists get big.
 
@@ -100,7 +102,7 @@ Older entries have only `name` + `description` (free text); they still display a
 
 ## `dungeons/{id}/party`
 
-One doc per player, doc id = the player's uid: the character they're playing in this dungeon. Set from the player's "Your character" panel on the dungeon dashboard (`components/dungeon-party-panel.tsx`) or "Play here" on a character's library page (`setPartyCharacter()` in `lib/entity-actions.ts`).
+One doc per member, doc id = their uid: the character they're playing in this dungeon. Players and the master can each set their own (a DM can play their own character, e.g. when a dungeon is created for that character). Set from the "Your character" panel on the dungeon dashboard (`components/dungeon-party-panel.tsx`), "Play here" / "Join & play" on the Dungeons dashboard in picking mode or on a character's library page (`components/use-in-dungeon.tsx` → `setPartyCharacter()` in `lib/entity-actions.ts`), or by creating a dungeon for a character.
 
 | Field | Type | Notes |
 |---|---|---|

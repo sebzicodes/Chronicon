@@ -17,6 +17,8 @@ import {
   VisibilityPicker,
 } from "@/components/visibility"
 import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
+import type { OwnedEntity } from "@/hooks/use-library"
+import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
 import { auth, db } from "@/lib/firebase"
 import {
   DUNGEON_TYPES,
@@ -83,16 +85,34 @@ function localId() {
  * name → type → rule system → world story → items → equipment →
  * technology/magic. Writes one `dungeons` doc at the end and sends the DM to
  * that dungeon's dashboard.
+ *
+ * With `forEntity` (Create on the Dungeons dashboard while picking a dungeon
+ * for a library entry) the rule system is locked to the entity's, the world
+ * starts as its world, and the entity is added once the dungeon is saved: an
+ * NPC/creature as a copy, a character as the DM's own party character.
  */
-export function CreateDungeonWizard() {
+export function CreateDungeonWizard({
+  forEntity,
+}: {
+  forEntity?: OwnedEntity
+}) {
   const [stepIndex, setStepIndex] = useState(0)
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<Draft>(() =>
+    forEntity
+      ? {
+          ...EMPTY_DRAFT,
+          type: forEntity.entity.world ?? null,
+          system: forEntity.entity.system,
+        }
+      : EMPTY_DRAFT
+  )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   // Doc ids reserved on the first Create, reused by retries.
   const savedIds = useRef<{
     dungeon?: string
     items: Record<string, string>
+    copy?: string
   }>({ items: {} })
   // Whether the items step's "Add item" form has input that isn't in the
   // list yet — we don't let the DM move on and silently lose it.
@@ -114,7 +134,11 @@ export function CreateDungeonWizard() {
         (value) => typeof value === "string" && value.trim()
       )
     if (hasWork && !window.confirm("Discard this dungeon?")) return
-    nav.leave("/dungeons")
+    nav.leave(
+      forEntity
+        ? `/dungeons?use=${forEntity.info.collection}/${forEntity.entity.id}`
+        : "/dungeons"
+    )
   }
 
   /** Returns an error message if the current step can't be left yet. */
@@ -207,6 +231,21 @@ export function CreateDungeonWizard() {
         await withTimeout(batch.commit())
       }
 
+      if (forEntity) {
+        const { info, entity } = forEntity
+        if (info.kind === "character") {
+          // setDoc on the DM's own party doc, so a retry just overwrites it.
+          await withTimeout(setPartyCharacter(user, entity, ref.id))
+        } else {
+          savedIds.current.copy ??= doc(
+            collection(db, "dungeons", ref.id, info.collection)
+          ).id
+          await withTimeout(
+            addEntityToDungeon(info.kind, entity, ref.id, savedIds.current.copy)
+          )
+        }
+      }
+
       nav.leave(`/dungeons/${ref.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
@@ -225,7 +264,9 @@ export function CreateDungeonWizard() {
     },
     system: {
       title: "Rule system",
-      hint: "Strict rules or story first? Only characters, NPCs and creatures built on the same system can be used in this dungeon.",
+      hint: forEntity
+        ? `Locked to ${forEntity.entity.name}'s rule system, so they can join this dungeon.`
+        : "Strict rules or story first? Only characters, NPCs and creatures built on the same system can be used in this dungeon.",
     },
     worldStory: {
       title: "World story",
@@ -254,7 +295,9 @@ export function CreateDungeonWizard() {
 
   return (
     <WizardFrame
-      heading="New dungeon"
+      heading={
+        forEntity ? `New dungeon for ${forEntity.entity.name}` : "New dungeon"
+      }
       stepTitles={STEPS.map((s) => titles[s].title)}
       stepIndex={stepIndex}
       title={titles[step].title}
@@ -293,6 +336,7 @@ export function CreateDungeonWizard() {
                 label: s.label,
                 meta: s.engine,
                 description: s.description,
+                disabled: !!forEntity && s.id !== forEntity.entity.system,
               })),
               SYSTEM_CREATE_NEW,
             ]}

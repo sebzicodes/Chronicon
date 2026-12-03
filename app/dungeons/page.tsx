@@ -1,16 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useState, type FormEvent } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useState, type FormEvent } from "react"
 import type { User } from "firebase/auth"
-import {
-  collection,
-  onSnapshot,
-  query,
-  where,
-  type Timestamp,
-} from "firebase/firestore"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
@@ -20,70 +13,21 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
+import { Tag } from "@/components/form-fields"
 import { SectionCard } from "@/components/section-card"
-import { Button } from "@/components/ui/button"
-import { db } from "@/lib/firebase"
-
-type DungeonSummary = {
-  id: string
-  name: string
-  createdAt: Timestamp | null
-}
-
-type ListState = {
-  uid: string
-  dungeons: DungeonSummary[]
-  error: string | null
-}
+import { Button, buttonVariants } from "@/components/ui/button"
+import { UseInDungeon, type Membership } from "@/components/use-in-dungeon"
+import {
+  useDungeonRefs,
+  useOwnedEntity,
+  type DungeonRef,
+  type OwnedEntity,
+} from "@/hooks/use-library"
+import { systemTag } from "@/lib/systems"
+import { worldLabel } from "@/lib/worlds"
 
 const inputClass =
   "h-9 w-full min-w-0 rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-
-/**
- * Live list of dungeons matching `field` (`master ==` uid, or `players`
- * array-contains uid), newest first. Sorted client-side to avoid needing a
- * composite index; see documentation/firestore-schema.md.
- */
-function useDungeons(user: User, mode: "master" | "player") {
-  // Tagged with the uid it was loaded for, so a list from a previous user
-  // reads as "not loaded" without resetting state inside the effect.
-  const [state, setState] = useState<ListState | null>(null)
-
-  useEffect(() => {
-    const uid = user.uid
-    const dungeonsQuery =
-      mode === "master"
-        ? query(collection(db, "dungeons"), where("master", "==", uid))
-        : query(
-            collection(db, "dungeons"),
-            where("players", "array-contains", uid)
-          )
-
-    return onSnapshot(
-      dungeonsQuery,
-      (snapshot) => {
-        setState({
-          uid,
-          error: null,
-          dungeons: snapshot.docs
-            .map((doc) => ({
-              id: doc.id,
-              name: doc.data().name as string,
-              createdAt:
-                (doc.data().createdAt as Timestamp | undefined) ?? null,
-            }))
-            .sort(
-              (a, b) =>
-                (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0)
-            ),
-        })
-      },
-      (err) => setState({ uid, dungeons: [], error: err.message })
-    )
-  }, [user, mode])
-
-  return state?.uid === user.uid ? state : null
-}
 
 /**
  * Accepts a full invite link (".../dungeons/{id}/join"), a dungeon link, or a
@@ -96,20 +40,43 @@ function dungeonIdFrom(input: string) {
   return /^[A-Za-z0-9_-]+$/.test(trimmed) ? trimmed : null
 }
 
+/**
+ * The Dungeons dashboard. With `?use={collection}/{id}` (Play / Use on a
+ * library entry) it's also a picker: every list gets a per-dungeon button to
+ * bring that character, NPC or creature in, and Create makes a dungeon that
+ * already has it.
+ */
 export default function DungeonsPage() {
   return (
     <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
-      {(user) => <DungeonsDashboard user={user} />}
+      {(user) => (
+        <Suspense>
+          <DungeonsDashboard user={user} />
+        </Suspense>
+      )}
     </AppPage>
   )
 }
 
 function DungeonsDashboard({ user }: { user: User }) {
   const router = useRouter()
-  const mastered = useDungeons(user, "master")
-  const joined = useDungeons(user, "player")
+  const useParam = useSearchParams().get("use")
+  const using = useOwnedEntity(user.uid, useParam)
+  const mastered = useDungeonRefs(user.uid, "master")
+  const joined = useDungeonRefs(user.uid, "player")
+  const publicDungeons = useDungeonRefs(user.uid, "public")
   const [invite, setInvite] = useState("")
   const [inviteError, setInviteError] = useState<string | null>(null)
+
+  // Public ones the user already runs or plays in show in those lists.
+  const mine = new Set([
+    ...(mastered?.items ?? []).map((d) => d.id),
+    ...(joined?.items ?? []).map((d) => d.id),
+  ])
+  const others = publicDungeons && {
+    ...publicDungeons,
+    items: publicDungeons.items.filter((d) => !mine.has(d.id)),
+  }
 
   function onJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -121,6 +88,10 @@ function DungeonsDashboard({ user }: { user: User }) {
     router.push(`/dungeons/${id}/join`)
   }
 
+  const createHref = using
+    ? `/dungeons/new?with=${using.info.collection}/${using.entity.id}`
+    : "/dungeons/new"
+
   return (
     <>
       <PageTitle
@@ -128,17 +99,28 @@ function DungeonsDashboard({ user }: { user: User }) {
         description="Build worlds as a DM, or join one as a player."
       />
 
+      {using ? <UsingBanner using={using} /> : null}
+      {useParam && using === null ? (
+        <p className="text-sm text-destructive">
+          That character, NPC or creature couldn&apos;t be found.
+        </p>
+      ) : null}
+
       <section className="grid gap-4 md:grid-cols-3">
         <div className="flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground">
           <ActionHeading icon={Add01Icon} title="Create" />
           <p className="mt-1 flex-1 text-sm text-muted-foreground">
-            Forge a new dungeon and run it as its DM.
+            {using
+              ? `Forge a new dungeon with ${using.entity.name} already in it.`
+              : "Forge a new dungeon and run it as its DM."}
           </p>
           <Button
             className="mt-4 self-start"
-            onClick={() => router.push("/dungeons/new")}
+            onClick={() => router.push(createHref)}
           >
-            Create dungeon
+            {using
+              ? `Create a dungeon for ${using.entity.name}`
+              : "Create dungeon"}
           </Button>
         </div>
 
@@ -185,16 +167,66 @@ function DungeonsDashboard({ user }: { user: User }) {
           title="Your dungeons"
           audience="DM"
           state={mastered}
+          membership="master"
+          user={user}
+          using={using}
           empty="No dungeons yet. Every legend needs a world to live in."
         />
         <DungeonList
           title="Joined dungeons"
-          audience="Player"
+          audience="Player · friends and invite links"
           state={joined}
+          membership="player"
+          user={user}
+          using={using}
           empty="You haven't joined a dungeon yet. Ask your DM for an invite link."
         />
       </section>
+
+      <DungeonList
+        title="Public dungeons"
+        audience="Open to everyone"
+        state={others}
+        membership="none"
+        user={user}
+        using={using}
+        empty="No public dungeons yet. Set one of yours to Public to list it here."
+      />
     </>
+  )
+}
+
+/** "Choosing a dungeon for …" with a way out of picking mode. */
+function UsingBanner({ using }: { using: OwnedEntity }) {
+  const { info, entity } = using
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/60 bg-primary/5 p-4">
+      <div className="min-w-0">
+        <p className="text-sm text-muted-foreground">
+          {info.kind === "character"
+            ? "Choose a dungeon to play"
+            : `Choose a dungeon for your ${info.singularLower}`}
+        </p>
+        <p className="truncate font-heading text-lg font-semibold">
+          {entity.name}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          <Tag>{systemTag(entity.system)}</Tag>
+          {entity.world ? <Tag>{worldLabel(entity.world)}</Tag> : null}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {info.kind === "character"
+            ? "Only dungeons with the same rule system can take this character."
+            : `Only dungeons you run with the same rule system can take this ${info.singularLower}.`}
+        </p>
+      </div>
+      <Link
+        href="/dungeons"
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        Done
+      </Link>
+    </section>
   )
 }
 
@@ -219,13 +251,25 @@ function DungeonList({
   title,
   audience,
   state,
+  membership,
+  user,
+  using,
   empty,
 }: {
   title: string
   audience: string
-  state: ListState | null
+  state: { items: DungeonRef[]; error: string | null } | null
+  membership: Membership
+  user: User
+  using: OwnedEntity | null | undefined
   empty: string
 }) {
+  // While picking, dungeons that can take the entity come first (same
+  // world before other worlds).
+  const dungeons = using
+    ? [...(state?.items ?? [])].sort((a, b) => fit(b, using) - fit(a, using))
+    : (state?.items ?? [])
+
   return (
     <div className="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground">
       <div>
@@ -239,22 +283,50 @@ function DungeonList({
           <p className="text-sm text-destructive">{state.error}</p>
         ) : !state ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : state.dungeons.length > 0 ? (
+        ) : dungeons.length > 0 ? (
           <ul className="flex flex-col gap-2">
-            {state.dungeons.map((dungeon) => (
-              <li key={dungeon.id}>
-                <Link
-                  href={`/dungeons/${dungeon.id}`}
-                  className="group flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
+            {dungeons.map((dungeon) =>
+              using ? (
+                <li
+                  key={dungeon.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm"
                 >
-                  <span className="truncate">{dungeon.name}</span>
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  <div className="min-w-0">
+                    <Link
+                      href={`/dungeons/${dungeon.id}`}
+                      className="block truncate font-medium hover:underline"
+                    >
+                      {dungeon.name}
+                    </Link>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {[systemTag(dungeon.system), worldLabel(dungeon.world)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <UseInDungeon
+                    user={user}
+                    info={using.info}
+                    entity={using.entity}
+                    dungeon={dungeon}
+                    membership={membership}
                   />
-                </Link>
-              </li>
-            ))}
+                </li>
+              ) : (
+                <li key={dungeon.id}>
+                  <Link
+                    href={`/dungeons/${dungeon.id}`}
+                    className="group flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
+                  >
+                    <span className="truncate">{dungeon.name}</span>
+                    <HugeiconsIcon
+                      icon={ArrowRight01Icon}
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </li>
+              )
+            )}
           </ul>
         ) : (
           <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
@@ -264,4 +336,10 @@ function DungeonList({
       </div>
     </div>
   )
+}
+
+/** 2 = same system and world, 1 = same system, 0 = can't take it. */
+function fit(dungeon: DungeonRef, { entity }: OwnedEntity) {
+  if (dungeon.system !== entity.system) return 0
+  return dungeon.world === entity.world ? 2 : 1
 }
