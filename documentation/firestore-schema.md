@@ -32,6 +32,16 @@ Older accounts may have no doc until they first save their profile; the UI falls
 
 **Access:** owner only (read/create/update/delete); rules reject unknown keys.
 
+## `users/{uid}/inbox`
+
+Each account's inbox (`lib/inbox.ts`, `/inbox`, unread badge on the envelope in the header). Fields: `type` (`message` / `friend-request` / `dungeon-invite`), `fromUid`, `fromName` (≤50), `text` (≤1000), `dungeonId` + `dungeonName` (invites only), `read` (bool), `createdAt`.
+
+**Access:** anyone signed in can create one in anyone's inbox, but `fromUid` must be their own uid and `read` must start false; a `dungeon-invite` must come from that dungeon's master. Only the owner reads, deletes, and updates (`read` only).
+
+## `friendships`
+
+One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and joined with `_`. Fields: `members` (the two uids, sorted), `names` (uid → display name at request time), `requester`, `status` (`pending` / `accepted`), `createdAt`. A request creates it pending and drops a `friend-request` in the other inbox; the other member accepts (status → accepted, the only update allowed) or declines (delete). Either member can delete (unfriend). Listed with `where("members", "array-contains", uid)`.
+
 ## `directory`
 
 The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) is a prefix range query on `nameLower` (single field, no composite index).

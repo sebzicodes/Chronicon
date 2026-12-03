@@ -45,6 +45,18 @@ async function deleteOwnedData(uid: string) {
   // this keeps dev sign-in working before the users rules are deployed.
   await deleteDoc(doc(db, "users", uid)).catch(() => {})
   await deleteDoc(doc(db, "directory", uid)).catch(() => {})
+  // Inbox and friendships (tolerate failure before their rules are deployed).
+  await getDocs(collection(db, "users", uid, "inbox"))
+    .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
+    .catch(() => {})
+  await getDocs(
+    query(
+      collection(db, "friendships"),
+      where("members", "array-contains", uid)
+    )
+  )
+    .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
+    .catch(() => {})
   await Promise.all(
     LIBRARY_COLLECTIONS.map(async (name) => {
       const docs = await getDocs(
