@@ -2,22 +2,27 @@
 
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useState, type FormEvent } from "react"
+import { Suspense, useRef, useState, type FormEvent } from "react"
+import { collection, doc } from "firebase/firestore"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
   ArrowRight01Icon,
+  Scroll01Icon,
   DiceIcon,
+  MonsterIcon,
+  Globe02Icon,
   Layout01Icon,
   Link01Icon,
+  PackageIcon,
   Route01Icon,
   UserGroupIcon,
+  MaskTheaterIcon,
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
-import { SectionCard } from "@/components/section-card"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { UseInDungeon, type Membership } from "@/components/use-in-dungeon"
 import {
@@ -26,7 +31,21 @@ import {
   type DungeonRef,
   type OwnedEntity,
 } from "@/hooks/use-library"
-import { systemTag } from "@/lib/systems"
+import {
+  templateItems,
+  templatesFor,
+  type DungeonTemplate,
+} from "@/lib/dungeon-templates"
+import { createDungeonFromTemplate } from "@/lib/create-from-template"
+import { db } from "@/lib/firebase"
+import {
+  isSystemId,
+  SRD_ATTRIBUTION,
+  SYSTEMS,
+  systemTag,
+  type SystemId,
+} from "@/lib/systems"
+import { cn } from "@/lib/utils"
 import { worldLabel } from "@/lib/worlds"
 
 const inputClass =
@@ -63,8 +82,28 @@ export default function DungeonsPage() {
 
 function DungeonsDashboard({ user }: { user: User }) {
   const router = useRouter()
-  const useParam = useSearchParams().get("use")
+  const searchParams = useSearchParams()
+  const useParam = searchParams.get("use")
   const using = useOwnedEntity(user.uid, useParam)
+  // Which rule system's templates are open (`?templates=`), kept in the URL
+  // so coming back from the wizard reopens the same list. While picking a
+  // dungeon for an entity, only its system's templates can be used.
+  const templatesParam = searchParams.get("templates")
+  const templateMode: SystemId | null = !isSystemId(templatesParam)
+    ? null
+    : using
+      ? using.entity.system
+      : templatesParam
+
+  function showTemplates(mode: SystemId | null) {
+    const params = new URLSearchParams(searchParams.toString())
+    if (mode) params.set("templates", mode)
+    else params.delete("templates")
+    const query = params.toString()
+    router.replace(query ? `/dungeons?${query}` : "/dungeons", {
+      scroll: false,
+    })
+  }
   const mastered = useDungeonRefs(user.uid, "master")
   const joined = useDungeonRefs(user.uid, "player")
   const publicDungeons = useDungeonRefs(user.uid, "public")
@@ -109,7 +148,12 @@ function DungeonsDashboard({ user }: { user: User }) {
         </p>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section
+        className={cn(
+          "grid gap-4",
+          templateMode ? "md:grid-cols-2" : "md:grid-cols-3"
+        )}
+      >
         <div className="flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground">
           <ActionHeading icon={Add01Icon} title="Create" />
           <p className="mt-1 flex-1 text-sm text-muted-foreground">
@@ -158,10 +202,11 @@ function DungeonsDashboard({ user }: { user: User }) {
           ) : null}
         </form>
 
-        <SectionCard
-          icon={Layout01Icon}
-          title="Templates"
-          body="Start from a ready-made world instead of a blank page."
+        <TemplatesCard
+          user={user}
+          mode={templateMode}
+          onMode={showTemplates}
+          using={using}
         />
       </section>
 
@@ -196,6 +241,177 @@ function DungeonsDashboard({ user }: { user: User }) {
         empty="No public dungeons yet. Set one of yours to Public to list it here."
       />
     </>
+  )
+}
+
+/**
+ * Ready-made dungeons (lib/dungeon-templates.ts). Starts as two buttons,
+ * Strict and Creative; picking one widens the card into a list of that
+ * system's template for every world type, with the buttons kept on top to
+ * switch between them.
+ */
+function TemplatesCard({
+  user,
+  mode,
+  onMode,
+  using,
+}: {
+  user: User
+  mode: SystemId | null
+  onMode: (mode: SystemId | null) => void
+  using: OwnedEntity | null | undefined
+}) {
+  const router = useRouter()
+  const [creating, setCreating] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // Dungeon id reserved per template on the first tap, reused by retries.
+  const reserved = useRef<Record<string, string>>({})
+
+  async function create(template: DungeonTemplate) {
+    if (creating) return
+    setCreating(template.id)
+    setError(null)
+    try {
+      reserved.current[template.id] ??= doc(collection(db, "dungeons")).id
+      const id = await createDungeonFromTemplate(
+        user,
+        template,
+        reserved.current[template.id],
+        using ?? undefined
+      )
+      router.push(`/dungeons/${id}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.")
+      setCreating(null)
+    }
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground",
+        mode && "md:col-span-2 md:p-6"
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <ActionHeading icon={Layout01Icon} title="Templates" />
+        {mode ? (
+          <Button variant="ghost" size="sm" onClick={() => onMode(null)}>
+            Hide
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {mode
+          ? "Ready-to-play dungeons for every world type, with story, items, NPCs, creatures, lore and backstories. Pick one and invite your players."
+          : "Start from a ready-made world instead of a blank page."}
+      </p>
+      <div
+        role="group"
+        aria-label="Rule system"
+        className={cn("mt-4 flex gap-2", !mode && "flex-1 items-end")}
+      >
+        {SYSTEMS.map((system) => {
+          const locked = !!using && using.entity.system !== system.id
+          return (
+            <Button
+              key={system.id}
+              variant={mode === system.id ? "default" : "outline"}
+              aria-pressed={mode === system.id}
+              disabled={locked}
+              title={
+                locked
+                  ? `${using!.entity.name} uses a different rule system`
+                  : undefined
+              }
+              onClick={() => onMode(system.id)}
+              className={cn(!mode && "flex-1")}
+            >
+              {system.label}
+              <span className="text-xs opacity-70">{system.engine}</span>
+            </Button>
+          )
+        })}
+      </div>
+
+      {mode ? (
+        <>
+          {error ? (
+            <p className="mt-4 text-sm text-destructive">{error}</p>
+          ) : null}
+          <ul className="mt-5 grid gap-2 md:grid-cols-2">
+            {templatesFor(mode).map((template) => (
+              <li key={template.id}>
+                <button
+                  type="button"
+                  onClick={() => create(template)}
+                  disabled={!!creating}
+                  className="group flex h-full w-full items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-left text-sm transition-colors hover:bg-muted disabled:opacity-60"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{template.name}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {creating === template.id
+                        ? "Setting up your dungeon…"
+                        : template.tagline}
+                    </p>
+                    <TemplateStats template={template} />
+                  </div>
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {mode === "strict" ? (
+            <p className="mt-4 text-xs text-muted-foreground">
+              {SRD_ATTRIBUTION}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/** World type and what's inside, under a template's name. */
+function TemplateStats({ template }: { template: DungeonTemplate }) {
+  const count = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`
+  const stats = [
+    { icon: Globe02Icon, text: worldLabel(template.world) },
+    {
+      icon: MaskTheaterIcon,
+      text: count(template.npcs.length, "NPC", "NPCs"),
+    },
+    {
+      icon: MonsterIcon,
+      text: count(template.creatures.length, "creature", "creatures"),
+    },
+    {
+      icon: PackageIcon,
+      text: count(templateItems(template).length, "item", "items"),
+    },
+    {
+      icon: Scroll01Icon,
+      text: count(
+        template.lore.length + template.backstories.length,
+        "lore entry",
+        "lore entries"
+      ),
+    },
+  ]
+  return (
+    <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {stats.map((stat) => (
+        <li key={stat.text} className="flex items-center gap-1">
+          <HugeiconsIcon icon={stat.icon} className="size-3.5 shrink-0" />
+          {stat.text}
+        </li>
+      ))}
+    </ul>
   )
 }
 

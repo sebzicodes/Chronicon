@@ -157,6 +157,26 @@ service cloud.firestore {
           && request.resource.data.lore is string;
       }
 
+      // Lore and backstories (lib/dungeon-lore.ts): the master sees and
+      // edits all; anyone who can see the dungeon sees link/public ones.
+      match /lore/{loreId} {
+        allow read: if isMasterOf(dungeonId)
+          || (resource.data.visibility in ['link', 'public']
+            && canSeeDungeon(dungeonId));
+        allow delete: if isMasterOf(dungeonId);
+        allow create, update: if isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['kind', 'title', 'body', 'visibility', 'createdAt'])
+          && request.resource.data.kind in ['lore', 'backstory']
+          && validVisibility(request.resource.data)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 5000;
+      }
+
       // NPCs and creatures: the master sees all; anyone who can see the
       // dungeon sees the ones set to link or public. Each is a copy of a
       // library entity (see lib/entity-actions.ts) built on the dungeon's
