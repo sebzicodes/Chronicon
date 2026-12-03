@@ -27,6 +27,7 @@ const libraries: Library[] = [
     title: "Lore",
     body: "Histories, legends and world facts you can reuse across dungeons.",
     icon: Scroll01Icon,
+    href: "/libraries/lore",
   },
   {
     title: "Backstories",
@@ -60,8 +61,8 @@ const libraries: Library[] = [
 ]
 
 /**
- * Libraries dashboard: reusable content. Characters, NPCs, creatures and
- * items are built; the rest are placeholders.
+ * Libraries dashboard: reusable content. Lore, characters, NPCs, creatures
+ * and items are built; the rest are placeholders.
  */
 export default function LibrariesPage() {
   return (
