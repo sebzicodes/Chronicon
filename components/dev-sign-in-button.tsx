@@ -28,16 +28,28 @@ const DEV_NAME = "Dev Adventurer"
 // Subcollections under each dungeon. Firestore doesn't cascade deletes, so
 // these must be emptied before the dungeon doc itself (their rules check the
 // parent dungeon's `master`, which fails once the parent is gone).
-const DUNGEON_SUBCOLLECTIONS = ["items", "npcs", "creatures"] as const
+const DUNGEON_SUBCOLLECTIONS = ["items", "npcs", "creatures", "party"] as const
+
+// Top-level library collections, owned via an `owner` field.
+const LIBRARY_COLLECTIONS = ["characters", "npcs", "creatures"] as const
 
 /**
- * Delete everything the user owns: their profile, and every dungeon they're
- * master of, including subcollections.
+ * Delete everything the user owns: their profile, their library
+ * (characters, NPCs, creatures), and every dungeon they're master of,
+ * including subcollections.
  */
 async function deleteOwnedData(uid: string) {
   // Tolerate failure: a leftover profile under the old uid is harmless, and
   // this keeps dev sign-in working before the users rules are deployed.
   await deleteDoc(doc(db, "users", uid)).catch(() => {})
+  await Promise.all(
+    LIBRARY_COLLECTIONS.map(async (name) => {
+      const docs = await getDocs(
+        query(collection(db, name), where("owner", "==", uid))
+      )
+      await Promise.all(docs.docs.map((d) => deleteDoc(d.ref)))
+    })
+  )
   const dungeons = await getDocs(
     query(collection(db, "dungeons"), where("master", "==", uid))
   )

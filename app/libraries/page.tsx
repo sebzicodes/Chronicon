@@ -12,7 +12,14 @@ import {
 import { AppPage, PageTitle } from "@/components/app-page"
 import { SectionCard } from "@/components/section-card"
 
-const libraries = [
+type Library = {
+  title: string
+  body: string
+  icon: typeof Scroll01Icon
+  href?: string
+}
+
+const libraries: Library[] = [
   {
     title: "Lore",
     body: "Histories, legends and world facts you can reuse across dungeons.",
@@ -25,27 +32,33 @@ const libraries = [
   },
   {
     title: "Characters",
-    body: "Your player characters, ready to bring into any dungeon.",
+    body: "Your player characters, ready to bring into any dungeon that runs the same rules.",
     icon: Sword01Icon,
+    href: "/libraries/characters",
   },
   {
     title: "NPCs",
     body: "Shopkeepers, rivals and allies to drop into your worlds.",
     icon: MaskTheaterIcon,
+    href: "/libraries/npcs",
   },
   {
     title: "Creatures",
     body: "A bestiary of everything that lurks in the dark.",
     icon: MonsterIcon,
+    href: "/libraries/creatures",
   },
   {
     title: "Items",
     body: "Weapons, relics and loot with their stats and lore.",
     icon: Package01Icon,
   },
-] as const
+]
 
-/** Libraries dashboard: reusable content. Each library is a placeholder. */
+/**
+ * Libraries dashboard: reusable content. Characters, NPCs and creatures are
+ * built; the rest are placeholders.
+ */
 export default function LibrariesPage() {
   return (
     <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>

@@ -8,13 +8,18 @@ import { doc, onSnapshot, updateDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
+import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
+import { OptionList } from "@/components/form-fields"
 import { useAuth } from "@/hooks/use-auth"
 import { db } from "@/lib/firebase"
+import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
 import {
-  dungeonTypeById,
-  gameplayById,
-  powerSystemLabel,
-} from "@/lib/dungeon-options"
+  isSystemId,
+  SRD_ATTRIBUTION,
+  SYSTEMS,
+  systemTag,
+  type SystemId,
+} from "@/lib/systems"
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -28,7 +33,8 @@ type DungeonDoc = {
   name: string
   master: string
   type?: string
-  gameplay?: string
+  /** Rule system. Missing on dungeons made before systems existed. */
+  system?: string
   worldStory?: string
   equipment?: string
   powerSystem?: string
@@ -90,7 +96,9 @@ export default function DungeonDashboardPage() {
 
   const isMaster = dungeon?.master === user.uid
   const typeLabel = dungeonTypeById(dungeon?.type)?.label
-  const gameplayLabel = gameplayById(dungeon?.gameplay)?.label
+  const system: SystemId | undefined = isSystemId(dungeon?.system)
+    ? dungeon.system
+    : undefined
   const powerLabel = powerSystemLabel(dungeon?.type)
   const playerCount = dungeon?.players?.length ?? 0
 
@@ -235,7 +243,7 @@ export default function DungeonDashboardPage() {
               </h1>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {typeLabel ? <Tag>{typeLabel}</Tag> : null}
-                {gameplayLabel ? <Tag>{gameplayLabel}</Tag> : null}
+                {system ? <Tag>{systemTag(system)}</Tag> : null}
                 {!isMaster ? <Tag>You&apos;re a player</Tag> : null}
               </div>
             </div>
@@ -266,39 +274,48 @@ export default function DungeonDashboardPage() {
             ))}
           </div>
 
+          {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
+
+          {!isMaster ? (
+            <YourCharacter user={user} dungeonId={id} system={system} />
+          ) : null}
+
           {isMaster ? (
             <>
-              <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6">
-                <div>
-                  <h2 className="font-heading text-lg font-semibold">
-                    Players
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {playerCount === 0
-                      ? "No one has joined yet. Share the invite link with your party."
-                      : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
-                  </p>
+              <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">
+                      Players
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {playerCount === 0
+                        ? "No one has joined yet. Share the invite link with your party."
+                        : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
+                    </p>
+                  </div>
+                  <Button onClick={copyInviteLink}>
+                    {copied ? "Link copied!" : "Copy invite link"}
+                  </Button>
                 </div>
-                <Button onClick={copyInviteLink}>
-                  {copied ? "Link copied!" : "Copy invite link"}
-                </Button>
+                <PartyList dungeonId={id} />
               </section>
 
               <DungeonItemsPanel dungeonId={id} />
 
               <div className="grid gap-6 md:grid-cols-2">
                 <DungeonEntityList
+                  uid={user.uid}
                   dungeonId={id}
-                  subcollection="npcs"
-                  title="NPCs"
-                  singular="NPC"
+                  kind="npc"
+                  system={system}
                   emptyText="No NPCs yet. Who lives in this world?"
                 />
                 <DungeonEntityList
+                  uid={user.uid}
                   dungeonId={id}
-                  subcollection="creatures"
-                  title="Creatures"
-                  singular="Creature"
+                  kind="creature"
+                  system={system}
                   emptyText="No creatures yet. What lurks in the dark?"
                 />
               </div>
@@ -315,5 +332,59 @@ function Tag({ children }: { children: React.ReactNode }) {
     <span className="rounded-full border border-border px-2 py-0.5 text-muted-foreground">
       {children}
     </span>
+  )
+}
+
+/**
+ * Dungeons made before rule systems existed have none; the master picks one
+ * here, once (firestore.rules only allows setting it while it's unset).
+ */
+function ChooseSystem({ dungeonId }: { dungeonId: string }) {
+  const [pick, setPick] = useState<SystemId | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    if (!pick) return
+    setSaving(true)
+    setError(null)
+    try {
+      await updateDoc(doc(db, "dungeons", dungeonId), { system: pick })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.")
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-primary/40 bg-card p-6">
+      <div>
+        <h2 className="font-heading text-lg font-semibold">
+          Choose a rule system
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          This dungeon was made before rule systems existed. Pick one so players
+          can bring characters and you can add NPCs and creatures. It can&apos;t
+          be changed afterwards.
+        </p>
+      </div>
+      <OptionList
+        options={SYSTEMS.map((s) => ({
+          id: s.id,
+          label: s.label,
+          meta: s.engine,
+          description: s.description,
+        }))}
+        selected={pick}
+        onSelect={(next) => setPick(next as SystemId)}
+      />
+      {pick === "strict" ? (
+        <p className="text-xs text-muted-foreground">{SRD_ATTRIBUTION}</p>
+      ) : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <Button className="self-start" onClick={save} disabled={!pick || saving}>
+        {saving ? "Saving…" : "Use this system"}
+      </Button>
+    </section>
   )
 }
