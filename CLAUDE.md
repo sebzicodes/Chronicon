@@ -59,7 +59,7 @@ app/                  Next.js App Router
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
-  dungeons/[id]/page.tsx  Dungeon lobby: overview tiles (counts, jump links), story/equipment/magic, players/invite link + party, your character, lore, backstories, items, NPCs, creatures, "Begin the Adventure" at the bottom; ?created={section}/{id} outlines what was just made
+  dungeons/[id]/page.tsx  Dungeon lobby: one accordion (Story, Players, Your character, Lore, Backstories, Items, NPCs, Creatures, Invite friends; headers show counts, open state remembered per dungeon, Expand/Collapse all), "Begin the Adventure" at the bottom; ?created={section}/{id} opens that section and outlines what was just made
   dungeons/[id]/lore/new/page.tsx  Full-screen create/edit for a lore entry or backstory (?kind= / ?edit=), returns to the lobby
   dungeons/[id]/edit/[collection]/[entryId]/page.tsx  Edit a dungeon's own NPC/creature copy in the entity wizard, returns to the lobby
   dungeons/[id]/join/page.tsx  Invite-link target: adds the visitor to the dungeon's players
@@ -89,6 +89,7 @@ components/
   item-catalog-picker.tsx   Browse the built-in catalog by category and rarity, add copies
   rarity.tsx                RarityTag (colored label) + rarityGlowClass() (rarity-colored glow on item cards; CSS in globals.css)
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
+  accordion-section.tsx     Collapsible lobby section: icon, title, summary, count, chevron
   dungeon-invite-friends.tsx  Lobby "Invite friends" section (above Begin the Adventure): Invite sends a dungeon invite to a friend's inbox
   dungeon-lore-panel.tsx    Lobby Lore / Backstories panel: list, visibility, edit, delete, New → full-screen form
   ui/                        shadcn-generated primitives (currently just button.tsx)
@@ -122,7 +123,8 @@ hooks/
   use-profile.ts       Live users/{uid} profile
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
   use-library-items.ts Live Items library list
-  use-dungeon-counts.ts Live counts per dungeon section for the lobby overview
+  use-dungeon-counts.ts Live counts per dungeon section for the lobby's accordion headers
+  use-open-sections.ts Which accordion sections are open (localStorage per key)
   use-inbox.ts         Live inbox, newest first (also drives the header's unread badge)
   use-friendships.ts   Live friendships (accepted + pending, both directions)
   use-highlight.ts     Outline + scroll to the entry named by ?created=
@@ -155,7 +157,7 @@ Real, working pieces so far:
 
 - **Dungeon templates**: Templates on the Dungeons dashboard → Strict or Creative → a ready-made dungeon for each of the five world types (`lib/dungeon-templates/`). Each is complete except for players: story, equipment, magic/tech, 4 catalog items, 2 NPCs, 2 creatures, 3 lore entries and a backstory per NPC. Strict ones are structured adventures (level range, floors with encounter difficulty, rests, SRD stat blocks); creative ones are fronts with grim portents, threats and questions for the players. Tapping one creates the whole dungeon (all private) as a **preview** (`draft: true`) and opens its lobby. A preview isn't listed under Your dungeons until the DM edits anything in it or a player joins (`lib/dungeon-draft.ts`; any new edit path in a dungeon must call `keepDungeon()`); picking the same template again reopens it, and untouched previews are deleted after a day.
 - **Ready-made NPCs and beasts** (`lib/npc-catalog/`): 25 NPCs (innkeeper, merchant, guards, healer, villains…) and 10 beasts, each set up for both rule systems. They load with the name and role that fit the dungeon's world (a medieval innkeeper "Wenna Barlow" is the post-apocalyptic waterhole owner "Mags 'Tapwater' Ruiz"). The lobby's NPC and Creature panels have a "Ready-made…" picker that adds a copy (`sourceId: "catalog:{id}"`), editable like any other.
-- **Dungeon lobby** (`/dungeons/{id}`): for the DM, overview tiles with counts that jump to each section, and every section has its own add/create and edit (Edit setup for the dungeon itself, Edit on lore, backstories, items, NPCs and creatures) (lore and backstories open a full-screen form, NPCs/creatures the entity wizard, items the inline form); after creating you land back in the lobby with the new entry outlined. Above the bottom button, **Invite friends** lists the DM's friends with an Invite button each (a `dungeon-invite` in their inbox, whose Join button opens the join page; friends already in show "Joined"). "Begin the Adventure" sits at the bottom; live play isn't built, so for now it just says so.
+- **Dungeon lobby** (`/dungeons/{id}`): for the DM, every part of the dungeon is a collapsible accordion section (header with icon, title, summary and count; tap to open), so the page stays short. Every section has its own add/create and edit (Edit setup for the dungeon itself, Edit on lore, backstories, items, NPCs and creatures) (lore and backstories open a full-screen form, NPCs/creatures the entity wizard, items the inline form); after creating you land back in the lobby with the new entry outlined. Above the bottom button, **Invite friends** lists the DM's friends with an Invite button each (a `dungeon-invite` in their inbox, whose Join button opens the join page; friends already in show "Joined"). "Begin the Adventure" sits at the bottom; live play isn't built, so for now it just says so.
 
 Still unbuilt: leveling/advancement, equipment and spells on sheets, the rest of Libraries (lore, backstories) and Friends, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war, and the dice roller.
 

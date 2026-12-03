@@ -34,11 +34,14 @@ export function DungeonLorePanel({
   dungeonId,
   kind,
   highlightId,
+  bare = false,
 }: {
   dungeonId: string
   kind: LoreKind
   /** Just created or edited: outlined and scrolled into view. */
   highlightId?: string
+  /** Inside the lobby's accordion: no card, no title (the header has it). */
+  bare?: boolean
 }) {
   const info = LORE_KINDS[kind]
   const [entries, setEntries] = useState<LoreEntry[] | null>(null)
@@ -80,11 +83,22 @@ export function DungeonLorePanel({
 
   return (
     <section
-      id={kind}
-      className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      id={bare ? undefined : kind}
+      className={
+        bare
+          ? "flex flex-col gap-4"
+          : "flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      }
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-semibold">{info.title}</h2>
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          bare ? "justify-end" : "justify-between"
+        )}
+      >
+        {bare ? null : (
+          <h2 className="font-heading text-lg font-semibold">{info.title}</h2>
+        )}
         <Link
           href={`${base}?kind=${kind}`}
           className={buttonVariants({ variant: "outline", size: "sm" })}

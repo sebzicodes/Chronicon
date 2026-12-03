@@ -3,19 +3,21 @@
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useState, type FormEvent } from "react"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   BookOpen01Icon,
+  Mail01Icon,
   MaskTheaterIcon,
   MonsterIcon,
   Package01Icon,
   QuillWrite01Icon,
   Scroll01Icon,
+  Sword01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 import { doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
+import { AccordionSection } from "@/components/accordion-section"
 import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
 import { DungeonInviteFriends } from "@/components/dungeon-invite-friends"
@@ -29,10 +31,8 @@ import {
 import { readVisibility } from "@/lib/visibility"
 import { OptionList } from "@/components/form-fields"
 import { useAuth } from "@/hooks/use-auth"
-import {
-  useDungeonCounts,
-  type DungeonCounts,
-} from "@/hooks/use-dungeon-counts"
+import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
+import { useOpenSections } from "@/hooks/use-open-sections"
 import { db } from "@/lib/firebase"
 import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
 import { isWorldId } from "@/lib/worlds"
@@ -105,7 +105,18 @@ function DungeonLobby() {
   const [copied, setCopied] = useState(false)
   const counts = useDungeonCounts(id, !!user && dungeon?.master === user.uid)
 
-  // Back from creating a party character: show the party.
+  // Collapsible sections, remembered per dungeon. Coming back from a create
+  // form opens the section the new entry is in.
+  const createdOpens =
+    createdSection === "party" ? "your-character" : createdSection || undefined
+  const sectionsOpen = useOpenSections(`lobby-open:${id}`, createdOpens)
+  const section = (key: string) => ({
+    id: key,
+    open: sectionsOpen.open.includes(key),
+    onToggle: () => sectionsOpen.toggle(key),
+  })
+
+  // Back from creating a party character: show it.
   useEffect(() => {
     if (createdSection !== "party" || !dungeon) return
     document
@@ -211,6 +222,18 @@ function DungeonLobby() {
       window.prompt("Copy this invite link:", link)
     }
   }
+
+  const allSections = [
+    "story",
+    "players",
+    "your-character",
+    "lore",
+    "backstory",
+    "items",
+    "npcs",
+    "creatures",
+    "invite-friends",
+  ]
 
   const sections: { field: EditableField; title: string }[] = [
     { field: "worldStory", title: "World story" },
@@ -336,46 +359,206 @@ function DungeonLobby() {
 
           {isMaster && dungeon.draft ? <DraftBanner /> : null}
 
-          {isMaster ? (
-            <Overview
-              counts={counts}
-              players={playerCount}
-              powerLabel={powerLabel}
-            />
-          ) : null}
-
-          <div id="story" className="grid scroll-mt-6 gap-6 md:grid-cols-2">
-            {sections.map(({ field, title }) => (
-              <section
-                key={field}
-                className="flex flex-col gap-2 rounded-xl border border-border bg-card p-6"
+          {isMaster || isPlayer ? (
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => sectionsOpen.setAll(allSections)}
               >
-                <h2 className="font-heading text-lg font-semibold">{title}</h2>
-                {dungeon[field] ? (
-                  <p className="text-sm whitespace-pre-wrap">
-                    {dungeon[field]}
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Nothing here yet.
-                  </p>
-                )}
-              </section>
-            ))}
-          </div>
-
-          {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
-
-          {isPlayer || isMaster ? (
-            <div id="your-character" className="scroll-mt-6">
-              <YourCharacter
-                user={user}
-                dungeonId={id}
-                system={system}
-                world={world}
-              />
+                Expand all
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => sectionsOpen.setAll([])}
+              >
+                Collapse all
+              </Button>
             </div>
           ) : null}
+
+          <div className="flex flex-col gap-3">
+            <AccordionSection
+              {...section("story")}
+              icon={BookOpen01Icon}
+              title="Story"
+              summary={`World story · Equipment · ${powerLabel}`}
+              count={null}
+            >
+              <div className="flex flex-col gap-5">
+                {sections.map(({ field, title }) => (
+                  <div key={field}>
+                    <h3 className="text-sm font-semibold">{title}</h3>
+                    {dungeon[field] ? (
+                      <p className="mt-1 text-sm whitespace-pre-wrap">
+                        {dungeon[field]}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Nothing here yet.
+                      </p>
+                    )}
+                  </div>
+                ))}
+                {isMaster ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={startEditing}
+                  >
+                    Edit setup
+                  </Button>
+                ) : null}
+              </div>
+            </AccordionSection>
+
+            {isMaster && !system ? <ChooseSystem dungeonId={id} /> : null}
+
+            {isMaster ? (
+              <AccordionSection
+                {...section("players")}
+                icon={UserGroupIcon}
+                title="Players"
+                summary={
+                  playerCount === 0
+                    ? "No one has joined yet"
+                    : "Who's joined and the characters they play"
+                }
+                count={playerCount}
+              >
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      {playerCount === 0
+                        ? "Share the invite link with your party, or invite friends below."
+                        : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
+                    </p>
+                    <Button size="sm" onClick={copyInviteLink}>
+                      {copied ? "Link copied!" : "Copy invite link"}
+                    </Button>
+                  </div>
+                  <PartyList dungeonId={id} />
+                </div>
+              </AccordionSection>
+            ) : null}
+
+            {isPlayer || isMaster ? (
+              <AccordionSection
+                {...section("your-character")}
+                icon={Sword01Icon}
+                title="Your character"
+                summary={
+                  isMaster
+                    ? "Play a character of your own here (optional)"
+                    : "Who you're playing in this dungeon"
+                }
+                count={null}
+              >
+                <YourCharacter
+                  user={user}
+                  dungeonId={id}
+                  system={system}
+                  world={world}
+                  bare
+                />
+              </AccordionSection>
+            ) : null}
+
+            {isMaster ? (
+              <>
+                <AccordionSection
+                  {...section("lore")}
+                  icon={Scroll01Icon}
+                  title="Lore"
+                  summary="History, places, legends and rumors"
+                  count={counts.lore}
+                >
+                  <DungeonLorePanel
+                    dungeonId={id}
+                    kind="lore"
+                    highlightId={highlight("lore")}
+                    bare
+                  />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("backstory")}
+                  icon={QuillWrite01Icon}
+                  title="Backstories"
+                  summary="Who the people of this world were before the story"
+                  count={counts.backstory}
+                >
+                  <DungeonLorePanel
+                    dungeonId={id}
+                    kind="backstory"
+                    highlightId={highlight("backstory")}
+                    bare
+                  />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("items")}
+                  icon={Package01Icon}
+                  title="Items"
+                  summary="Loot, gear and relics to be found"
+                  count={counts.items}
+                >
+                  <DungeonItemsPanel dungeonId={id} world={world} bare />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("npcs")}
+                  icon={MaskTheaterIcon}
+                  title="NPCs"
+                  summary="The people who live here"
+                  count={counts.npcs}
+                >
+                  <DungeonEntityList
+                    uid={user.uid}
+                    dungeonId={id}
+                    kind="npc"
+                    system={system}
+                    world={world}
+                    emptyText="No NPCs yet. Who lives in this world?"
+                    highlightId={highlight("npcs")}
+                    bare
+                  />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("creatures")}
+                  icon={MonsterIcon}
+                  title="Creatures"
+                  summary="What lurks in the dark"
+                  count={counts.creatures}
+                >
+                  <DungeonEntityList
+                    uid={user.uid}
+                    dungeonId={id}
+                    kind="creature"
+                    system={system}
+                    world={world}
+                    emptyText="No creatures yet. What lurks in the dark?"
+                    highlightId={highlight("creatures")}
+                    bare
+                  />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("invite-friends")}
+                  icon={Mail01Icon}
+                  title="Invite friends"
+                  summary="Send an invite to a friend's inbox"
+                  count={null}
+                >
+                  <DungeonInviteFriends
+                    user={user}
+                    dungeonId={id}
+                    dungeonName={dungeon.name}
+                    players={dungeon.players ?? []}
+                    bare
+                  />
+                </AccordionSection>
+              </>
+            ) : null}
+          </div>
 
           {!isMaster && !isPlayer ? (
             <section className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
@@ -386,162 +569,10 @@ function DungeonLobby() {
 
           {!isMaster ? <DungeonSharedContent dungeonId={id} /> : null}
 
-          {isMaster ? (
-            <>
-              <section
-                id="players"
-                className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h2 className="font-heading text-lg font-semibold">
-                      Players
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {playerCount === 0
-                        ? "No one has joined yet. Share the invite link with your party."
-                        : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
-                    </p>
-                  </div>
-                  <Button onClick={copyInviteLink}>
-                    {copied ? "Link copied!" : "Copy invite link"}
-                  </Button>
-                </div>
-                <PartyList dungeonId={id} />
-              </section>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <DungeonLorePanel
-                  dungeonId={id}
-                  kind="lore"
-                  highlightId={highlight("lore")}
-                />
-                <DungeonLorePanel
-                  dungeonId={id}
-                  kind="backstory"
-                  highlightId={highlight("backstory")}
-                />
-              </div>
-
-              <div id="items" className="scroll-mt-6">
-                <DungeonItemsPanel dungeonId={id} world={world} />
-              </div>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <DungeonEntityList
-                  uid={user.uid}
-                  dungeonId={id}
-                  kind="npc"
-                  system={system}
-                  world={world}
-                  emptyText="No NPCs yet. Who lives in this world?"
-                  highlightId={highlight("npcs")}
-                />
-                <DungeonEntityList
-                  uid={user.uid}
-                  dungeonId={id}
-                  kind="creature"
-                  system={system}
-                  world={world}
-                  emptyText="No creatures yet. What lurks in the dark?"
-                  highlightId={highlight("creatures")}
-                />
-              </div>
-
-              <DungeonInviteFriends
-                user={user}
-                dungeonId={id}
-                dungeonName={dungeon.name}
-                players={dungeon.players ?? []}
-              />
-
-              <StartGame players={playerCount} />
-            </>
-          ) : null}
+          {isMaster ? <StartGame players={playerCount} /> : null}
         </>
       )}
     </div>
-  )
-}
-
-/**
- * Everything in the dungeon at a glance; each tile jumps to its section,
- * where it can be added to.
- */
-function Overview({
-  counts,
-  players,
-  powerLabel,
-}: {
-  counts: Partial<DungeonCounts>
-  players: number
-  powerLabel: string
-}) {
-  const tiles: {
-    href: string
-    icon: IconSvgElement
-    label: string
-    count?: number
-  }[] = [
-    {
-      href: "#story",
-      icon: BookOpen01Icon,
-      label: `Story · Equipment · ${powerLabel}`,
-    },
-    { href: "#lore", icon: Scroll01Icon, label: "Lore", count: counts.lore },
-    {
-      href: "#backstory",
-      icon: QuillWrite01Icon,
-      label: "Backstories",
-      count: counts.backstory,
-    },
-    {
-      href: "#items",
-      icon: Package01Icon,
-      label: "Items",
-      count: counts.items,
-    },
-    { href: "#npcs", icon: MaskTheaterIcon, label: "NPCs", count: counts.npcs },
-    {
-      href: "#creatures",
-      icon: MonsterIcon,
-      label: "Creatures",
-      count: counts.creatures,
-    },
-    {
-      href: "#players",
-      icon: UserGroupIcon,
-      label: "Players",
-      count: players,
-    },
-  ]
-  return (
-    <nav aria-label="In this dungeon">
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {tiles.map((tile) => (
-          <li
-            key={tile.href}
-            className={tile.href === "#story" ? "col-span-2" : undefined}
-          >
-            <a
-              href={tile.href}
-              className="flex h-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted"
-            >
-              <HugeiconsIcon
-                icon={tile.icon}
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-              <span className="min-w-0 flex-1 truncate">{tile.label}</span>
-              {tile.href !== "#story" ? (
-                <span className="font-heading font-semibold tabular-nums">
-                  {tile.count ?? "–"}
-                </span>
-              ) : null}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
   )
 }
 

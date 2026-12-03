@@ -21,12 +21,15 @@ export function DungeonInviteFriends({
   dungeonId,
   dungeonName,
   players,
+  bare = false,
 }: {
   user: User
   dungeonId: string
   dungeonName: string
   /** uids already in the dungeon. */
   players: string[]
+  /** Inside the lobby's accordion: no card, no title (the header has it). */
+  bare?: boolean
 }) {
   const { profile } = useProfile(user.uid)
   const name = nameFor(user, profile ?? undefined)
@@ -52,11 +55,17 @@ export function DungeonInviteFriends({
 
   return (
     <section
-      id="invite-friends"
-      className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      id={bare ? undefined : "invite-friends"}
+      className={
+        bare
+          ? "flex flex-col gap-4"
+          : "flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      }
     >
       <div>
-        <h2 className="font-heading text-lg font-semibold">Invite friends</h2>
+        {bare ? null : (
+          <h2 className="font-heading text-lg font-semibold">Invite friends</h2>
+        )}
         <p className="mt-1 text-sm text-muted-foreground">
           Send an invite to a friend&apos;s inbox. They join with one tap.
         </p>
