@@ -41,6 +41,15 @@ service cloud.firestore {
       return !('visibility' in data) || data.visibility in ['private', 'link', 'public'];
     }
 
+    // Item category and rarity; mirror lib/items.ts and lib/rarity.ts.
+    // Both optional (older items have neither).
+    function validItemTags(data) {
+      return (!('category' in data)
+          || data.category in ['weapons', 'armor', 'consumables', 'tools', 'relics', 'other'])
+        && (!('rarity' in data)
+          || data.rarity in ['broken', 'poor', 'standard', 'rare', 'legendary', 'mythical']);
+    }
+
     function isShared(data) {
       return data.get('visibility', 'private') in ['link', 'public'];
     }
@@ -130,8 +139,9 @@ service cloud.firestore {
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'description', 'durability', 'strength', 'effects', 'lore',
-              'visibility', 'createdAt'])
+              'category', 'rarity', 'visibility', 'createdAt'])
           && validVisibility(request.resource.data)
+          && validItemTags(request.resource.data)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100

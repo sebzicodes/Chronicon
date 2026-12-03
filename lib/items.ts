@@ -2,7 +2,34 @@
 // documentation/firestore-schema.md and firestore.rules (which re-checks these
 // same constraints).
 
+import { readRarity, type Rarity } from "@/lib/rarity"
 import { readVisibility, type Visibility } from "@/lib/visibility"
+
+/** Item categories. Ids are stored; mirrored in firestore.rules. */
+export type ItemCategoryId =
+  "weapons" | "armor" | "consumables" | "tools" | "relics" | "other"
+
+export const ITEM_CATEGORIES: { id: ItemCategoryId; label: string }[] = [
+  { id: "weapons", label: "Weapons" },
+  { id: "armor", label: "Armor" },
+  { id: "consumables", label: "Consumables" },
+  { id: "tools", label: "Tools & gear" },
+  { id: "relics", label: "Relics" },
+  { id: "other", label: "Other" },
+]
+
+export function isItemCategory(value: unknown): value is ItemCategoryId {
+  return ITEM_CATEGORIES.some((c) => c.id === value)
+}
+
+/** Reads a stored value; missing or unknown is "other". */
+export function readItemCategory(value: unknown): ItemCategoryId {
+  return isItemCategory(value) ? value : "other"
+}
+
+export function itemCategoryLabel(value: unknown) {
+  return ITEM_CATEGORIES.find((c) => c.id === readItemCategory(value))!.label
+}
 
 export type ItemFields = {
   name: string
@@ -15,6 +42,9 @@ export type ItemFields = {
   effects: string
   /** Optional — "" when unset. */
   lore: string
+  category: ItemCategoryId
+  /** lib/rarity.ts; missing on older items = standard. */
+  rarity: Rarity
   /** Who can see it (lib/visibility.ts). */
   visibility: Visibility
 }
@@ -29,6 +59,8 @@ export type ItemFormValues = {
   strength: string
   effects: string
   lore: string
+  category: ItemCategoryId
+  rarity: Rarity
   visibility: Visibility
 }
 
@@ -39,6 +71,8 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
   strength: "",
   effects: "",
   lore: "",
+  category: "other",
+  rarity: "standard",
   visibility: "private",
 }
 
@@ -52,11 +86,13 @@ export function itemToForm(item: ItemFields): ItemFormValues {
     strength: String(item.strength),
     effects: item.effects,
     lore: item.lore,
+    category: item.category,
+    rarity: item.rarity,
     visibility: item.visibility,
   }
 }
 
-/** True when nothing's been typed (the privacy choice alone doesn't count). */
+/** True when nothing's been typed (the pickers alone don't count). */
 export function isItemFormEmpty(form: ItemFormValues) {
   return [
     form.name,
@@ -108,6 +144,8 @@ export function parseItemForm(
       strength,
       effects: form.effects.trim(),
       lore: form.lore.trim(),
+      category: form.category,
+      rarity: form.rarity,
       visibility: form.visibility,
     },
   }
@@ -115,7 +153,11 @@ export function parseItemForm(
 
 /** Just the stored fields — drops ids, timestamps, or anything else extra. */
 export function pickItemFields(
-  item: Omit<ItemFields, "visibility"> & { visibility?: unknown }
+  item: Omit<ItemFields, "visibility" | "category" | "rarity"> & {
+    visibility?: unknown
+    category?: unknown
+    rarity?: unknown
+  }
 ): ItemFields {
   return {
     name: item.name,
@@ -124,6 +166,10 @@ export function pickItemFields(
     strength: item.strength,
     effects: item.effects,
     lore: item.lore,
+    // Items made before categories and rarity existed are "other" and
+    // standard.
+    category: readItemCategory(item.category),
+    rarity: readRarity(item.rarity),
     // Items made before the setting existed are private.
     visibility: readVisibility(item.visibility),
   }

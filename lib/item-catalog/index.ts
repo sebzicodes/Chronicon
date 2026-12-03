@@ -1,0 +1,115 @@
+// Chronicon's built-in item catalog: for every world type (lib/worlds.ts)
+// and item category (lib/items.ts), items at each rarity — the rarer, the
+// fewer (counts in lib/rarity.ts, enforced by ./types.ts). DMs add catalog
+// items to a dungeon as copies (components/item-catalog-picker.tsx), which
+// they can then edit like any other item.
+//
+// Entries only hold names and text; durability and strength are derived
+// from the category and rarity so they stay consistent.
+
+import type { ItemCategoryId, ItemFields } from "@/lib/items"
+import { RARITIES, type Rarity } from "@/lib/rarity"
+import type { WorldId } from "@/lib/worlds"
+
+import { FUTURE_CIV } from "./future-civ"
+import { MEDIEVAL } from "./medieval"
+import { MODERN_DAY } from "./modern-day"
+import { POST_APOCALYPTIC } from "./post-apocalyptic"
+import { TYPE_2_CIV } from "./type-2-civ"
+import type { WorldCatalog } from "./types"
+
+export type CatalogCategory = Exclude<ItemCategoryId, "other">
+
+export type CatalogItem = Omit<ItemFields, "visibility"> & {
+  /** Stable id: `{world}.{category}.{rarity}.{index}`. */
+  id: string
+  world: WorldId
+  category: CatalogCategory
+}
+
+const CATALOGS: Record<WorldId, WorldCatalog> = {
+  medieval: MEDIEVAL,
+  "post-apocalyptic": POST_APOCALYPTIC,
+  "modern-day": MODERN_DAY,
+  "future-civ": FUTURE_CIV,
+  "type-2-civ": TYPE_2_CIV,
+}
+
+export const CATALOG_CATEGORIES: CatalogCategory[] = [
+  "weapons",
+  "armor",
+  "consumables",
+  "tools",
+  "relics",
+]
+
+// Baseline stats for a standard item in each category. For consumables,
+// durability is the number of uses.
+const BASE_STATS: Record<
+  CatalogCategory,
+  { durability: number; strength: number }
+> = {
+  weapons: { durability: 60, strength: 20 },
+  armor: { durability: 80, strength: 15 },
+  consumables: { durability: 2, strength: 10 },
+  tools: { durability: 50, strength: 4 },
+  relics: { durability: 150, strength: 12 },
+}
+
+const RARITY_MULTIPLIER: Record<Rarity, number> = {
+  broken: 0.15,
+  poor: 0.5,
+  standard: 1,
+  rare: 1.8,
+  legendary: 3.5,
+  mythical: 7,
+}
+
+/** Small, stable per-item variation (±15%) so stats aren't all identical. */
+function jitter(name: string) {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0
+  return 0.85 + (Math.abs(hash) % 31) / 100
+}
+
+function stat(base: number, rarity: Rarity, name: string, min: number) {
+  return Math.max(
+    min,
+    Math.min(9999, Math.round(base * RARITY_MULTIPLIER[rarity] * jitter(name)))
+  )
+}
+
+function build(world: WorldId): CatalogItem[] {
+  const catalog = CATALOGS[world]
+  return CATALOG_CATEGORIES.flatMap((category) =>
+    RARITIES.flatMap(({ id: rarity }) =>
+      catalog[category][rarity].map(([name, description, effects], index) => {
+        const base = BASE_STATS[category]
+        return {
+          id: `${world}.${category}.${rarity}.${index}`,
+          world,
+          category,
+          rarity,
+          name,
+          description,
+          effects: effects ?? "",
+          lore: "",
+          durability: stat(base.durability, rarity, name, 1),
+          strength: stat(base.strength, rarity, name, 0),
+        }
+      })
+    )
+  )
+}
+
+const cache = new Map<WorldId, CatalogItem[]>()
+
+/** Every catalog item for a world, by category, then rarity (low → high). */
+export function catalogFor(world: WorldId): CatalogItem[] {
+  let items = cache.get(world)
+  if (!items) {
+    items = build(world)
+    cache.set(world, items)
+  }
+  return items
+}

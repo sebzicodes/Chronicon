@@ -16,6 +16,8 @@ import {
 
 import type { EntityCollection } from "@/lib/entities"
 import { db } from "@/lib/firebase"
+import type { ItemCategoryId } from "@/lib/items"
+import type { Rarity } from "@/lib/rarity"
 import type {
   CreativeCharacterSheet,
   CreativeThreatSheet,
@@ -51,6 +53,8 @@ type SeedDungeon = {
     strength: number
     effects: string
     lore: string
+    category: ItemCategoryId
+    rarity: Rarity
   }
 }
 
@@ -222,6 +226,8 @@ const DUNGEONS: SeedDungeon[] = [
       strength: 5,
       effects: "Sheds light underwater; creatures in its light can't hide.",
       lore: "Carried by the keep's last watch captain the night it sank.",
+      category: "tools",
+      rarity: "rare",
     },
   },
   {
@@ -240,6 +246,8 @@ const DUNGEONS: SeedDungeon[] = [
       strength: 0,
       effects: "Cleans a day's water for a whole camp.",
       lore: "Everyone in Rustwater would kill for one.",
+      category: "relics",
+      rarity: "legendary",
     },
   },
 ]
