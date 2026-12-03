@@ -27,10 +27,13 @@ import type { WorldId } from "@/lib/worlds"
 export function DungeonItemsPanel({
   dungeonId,
   world,
+  bare = false,
 }: {
   dungeonId: string
   /** The dungeon's type, for the catalog. */
   world: WorldId | undefined
+  /** Inside the lobby's accordion: no card, no title (the header has it). */
+  bare?: boolean
 }) {
   const [items, setItems] = useState<Item[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -73,9 +76,17 @@ export function DungeonItemsPanel({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+    <section
+      className={
+        bare
+          ? "flex flex-col gap-4"
+          : "flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      }
+    >
       <div>
-        <h2 className="font-heading text-lg font-semibold">Items</h2>
+        {bare ? null : (
+          <h2 className="font-heading text-lg font-semibold">Items</h2>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">
           Tap an item to edit or remove it.
         </p>

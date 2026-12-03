@@ -108,12 +108,15 @@ export function YourCharacter({
   dungeonId,
   system,
   world,
+  bare = false,
 }: {
   user: User
   dungeonId: string
   system: SystemId | undefined
   /** The dungeon's world type: same-world characters are listed first. */
   world: WorldId | undefined
+  /** Inside the lobby's accordion: no card, no title (the header has it). */
+  bare?: boolean
 }) {
   const [member, setMember] = useState<PartyMember | null | undefined>(
     undefined
@@ -163,8 +166,16 @@ export function YourCharacter({
   const systemLabel = systemById(system)?.label
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
-      <h2 className="font-heading text-lg font-semibold">Your character</h2>
+    <section
+      className={
+        bare
+          ? "flex flex-col gap-4"
+          : "flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      }
+    >
+      {bare ? null : (
+        <h2 className="font-heading text-lg font-semibold">Your character</h2>
+      )}
 
       {!system ? (
         <p className="text-sm text-muted-foreground">

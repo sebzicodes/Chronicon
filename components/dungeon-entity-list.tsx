@@ -58,6 +58,7 @@ export function DungeonEntityList({
   world,
   emptyText,
   highlightId,
+  bare = false,
 }: {
   uid: string
   dungeonId: string
@@ -68,6 +69,8 @@ export function DungeonEntityList({
   emptyText: string
   /** Just created: outlined and scrolled into view. */
   highlightId?: string
+  /** Inside the lobby's accordion: no card, no title (the header has it). */
+  bare?: boolean
 }) {
   const info = ENTITY_KINDS[kind]
   const [entries, setEntries] = useState<Entry[] | null>(null)
@@ -167,11 +170,22 @@ export function DungeonEntityList({
 
   return (
     <section
-      id={info.collection}
-      className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      id={bare ? undefined : info.collection}
+      className={
+        bare
+          ? "flex flex-col gap-4"
+          : "flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      }
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-semibold">{info.plural}</h2>
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          bare ? "justify-end" : "justify-between"
+        )}
+      >
+        {bare ? null : (
+          <h2 className="font-heading text-lg font-semibold">{info.plural}</h2>
+        )}
         {system ? (
           <Link
             href={`/libraries/${info.collection}/new?system=${system}${world ? `&world=${world}` : ""}&dungeon=${dungeonId}`}
