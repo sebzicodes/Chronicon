@@ -51,7 +51,7 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
   const updated = searchParams.has("updated")
   const savedId = searchParams.get("created") ?? searchParams.get("updated")
   const saved = library?.items.find((e) => e.id === savedId)
-  // The card whose Edit / Delete / Play buttons are showing.
+  // The card whose View / Edit / Delete / Play buttons are showing.
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -180,7 +180,16 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
                   </div>
                 </button>
                 {isOpen ? (
-                  <div className="flex gap-2 border-t border-border px-4 py-3">
+                  <div className="flex flex-wrap gap-2 border-t border-border px-4 py-3">
+                    <Link
+                      href={detailHref}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      })}
+                    >
+                      View
+                    </Link>
                     <Link
                       href={`${detailHref}/edit`}
                       className={buttonVariants({
@@ -199,7 +208,7 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
                       Delete
                     </Button>
                     <Link
-                      href={detailHref}
+                      href={`${detailHref}#dungeons`}
                       className={buttonVariants({
                         size: "sm",
                         className: "ml-auto",
