@@ -741,13 +741,23 @@ function StartGame({ players }: { players: number }) {
       </h2>
       <p className="max-w-md text-sm text-muted-foreground">
         {players === 0
-          ? "Everything's in place. Invite your friends or share the invite link so your players can join, then begin."
+          ? "Everything's in place. Invite your friends or share the invite link so your players can join."
           : `${players} player${players === 1 ? " is" : "s are"} in. Begin when everyone's at the table.`}
       </p>
-      <Button size="lg" className="px-6" onClick={() => setPressed(true)}>
+      <Button
+        size="lg"
+        className="px-6"
+        disabled={players === 0}
+        onClick={() => setPressed(true)}
+      >
         Begin the Adventure
       </Button>
-      {pressed ? (
+      {players === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          At least one player needs to join before you can begin.
+        </p>
+      ) : null}
+      {pressed && players > 0 ? (
         <p className="max-w-md text-xs text-muted-foreground">
           Live sessions (the map with fog of war, the voice session log and the
           dice roller) are on their way. Until then, run the game with
