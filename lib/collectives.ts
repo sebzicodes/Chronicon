@@ -10,6 +10,8 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
+  getDocs,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -210,4 +212,85 @@ export function postToCollective(
 /** The author or the owner deletes a post. */
 export function deletePost(collectiveId: string, postId: string) {
   return deleteDoc(doc(db, "collectives", collectiveId, "posts", postId))
+}
+
+// ---- Dungeons -------------------------------------------------------------
+
+/**
+ * A dungeon linked to a collective, with its party, as a summary at
+ * `collectives/{id}/dungeons/{dungeonId}`. The dungeon itself (and its
+ * party) is private to its table, so its DM writes this summary when
+ * adding it and refreshes it whenever they open the collective.
+ */
+export type CollectiveDungeon = {
+  id: string
+  name: string
+  world: string
+  system: string
+  master: string
+  masterName: string
+  party: { uid: string; playerName: string; character: string }[]
+  /** Players who joined but haven't picked a character yet. */
+  waiting: number
+  updatedAt: Timestamp | null
+}
+
+export function readCollectiveDungeon(
+  id: string,
+  data: Record<string, unknown>
+): CollectiveDungeon {
+  return {
+    id,
+    name: String(data.name ?? ""),
+    world: String(data.world ?? ""),
+    system: String(data.system ?? ""),
+    master: String(data.master ?? ""),
+    masterName: String(data.masterName ?? ""),
+    party: Array.isArray(data.party)
+      ? (data.party as CollectiveDungeon["party"])
+      : [],
+    waiting: typeof data.waiting === "number" ? data.waiting : 0,
+    updatedAt: (data.updatedAt as Timestamp | undefined) ?? null,
+  }
+}
+
+/**
+ * DM only: writes (or refreshes) the summary of one of their dungeons on a
+ * collective: name, world, system and who's playing which character.
+ */
+export async function shareDungeonWithCollective(
+  collectiveId: string,
+  dungeonId: string,
+  me: { uid: string; name: string }
+) {
+  const dungeonRef = doc(db, "dungeons", dungeonId)
+  const [dungeon, party] = await Promise.all([
+    getDoc(dungeonRef),
+    getDocs(collection(dungeonRef, "party")),
+  ])
+  const data = dungeon.data()
+  if (!data) throw new Error("That dungeon no longer exists.")
+  const players = Array.isArray(data.players) ? (data.players as string[]) : []
+  const members = party.docs
+    .filter((d) => players.includes(d.id))
+    .map((d) => ({
+      uid: d.id,
+      playerName: String(d.data().playerName ?? "A player").slice(0, 100),
+      character: String(d.data().name ?? "").slice(0, 100),
+    }))
+  await setDoc(doc(db, "collectives", collectiveId, "dungeons", dungeonId), {
+    name: String(data.name ?? "").slice(0, 100),
+    world: String(data.type ?? ""),
+    system: String(data.system ?? ""),
+    master: me.uid,
+    masterName: me.name.slice(0, 50),
+    party: members,
+    waiting: Math.max(0, players.length - members.length),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** The dungeon's DM or the collective's owner takes it off the page. */
+export function unshareDungeon(collectiveId: string, dungeonId: string) {
+  return deleteDoc(doc(db, "collectives", collectiveId, "dungeons", dungeonId))
 }

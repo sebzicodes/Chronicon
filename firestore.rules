@@ -675,6 +675,35 @@ service cloud.firestore {
           && (resource.data.from == request.auth.uid
             || collective().owner == request.auth.uid);
       }
+
+      // Dungeons (lib/collectives.ts): a summary of a dungeon and its party,
+      // doc id = the dungeon's id. Only that dungeon's DM, while a member,
+      // writes it; readable like the feed; the DM or the owner removes it.
+      match /dungeons/{dungeonId} {
+        function collective() {
+          return get(/databases/$(database)/documents/collectives/$(collectiveId)).data;
+        }
+        allow read: if signedIn()
+          && (request.auth.uid in collective().members
+            || collective().get('privacy', 'private') == 'public');
+        allow create, update: if signedIn()
+          && request.auth.uid in collective().members
+          && isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['name', 'world', 'system', 'master', 'masterName', 'party',
+              'waiting', 'updatedAt'])
+          && request.resource.data.master == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.masterName is string
+          && request.resource.data.masterName.size() <= 50
+          && request.resource.data.party is list
+          && request.resource.data.party.size() <= 50
+          && request.resource.data.waiting is int;
+        allow delete: if signedIn()
+          && (resource.data.master == request.auth.uid
+            || collective().owner == request.auth.uid);
+      }
     }
 
     // Chat (lib/chat.ts): one conversation per pair of friends, id = the

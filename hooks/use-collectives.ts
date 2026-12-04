@@ -13,8 +13,10 @@ import {
 
 import {
   readCollective,
+  readCollectiveDungeon,
   readPost,
   type Collective,
+  type CollectiveDungeon,
   type CollectivePost,
 } from "@/lib/collectives"
 import { db } from "@/lib/firebase"
@@ -127,6 +129,32 @@ export function useCollectivePosts(id: string) {
           ),
         }),
       (err) => setState({ id, posts: [], error: err.message })
+    )
+  }, [id])
+
+  return state?.id === id ? state : null
+}
+
+/** Dungeons linked to a collective, by name, live. */
+export function useCollectiveDungeons(id: string) {
+  const [state, setState] = useState<{
+    id: string
+    dungeons: CollectiveDungeon[]
+    error: string | null
+  } | null>(null)
+
+  useEffect(() => {
+    return onSnapshot(
+      collection(db, "collectives", id, "dungeons"),
+      (snapshot) =>
+        setState({
+          id,
+          error: null,
+          dungeons: snapshot.docs
+            .map((d) => readCollectiveDungeon(d.id, d.data()))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        }),
+      (err) => setState({ id, dungeons: [], error: err.message })
     )
   }, [id])
 
