@@ -104,6 +104,7 @@ export function WizardFrame({
   submitting,
   submitLabel,
   submittingLabel,
+  cancelLabel = "Cancel",
   onCancel,
   onBack,
   onSubmit,
@@ -119,6 +120,7 @@ export function WizardFrame({
   submitting: boolean
   submitLabel: string
   submittingLabel: string
+  cancelLabel?: string
   onCancel: () => void
   onBack: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -138,7 +140,7 @@ export function WizardFrame({
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm font-medium">{heading}</p>
             <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
+              {cancelLabel}
             </Button>
           </div>
           <div className="flex gap-1" aria-hidden="true">

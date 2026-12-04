@@ -87,7 +87,12 @@ function WelcomeForm({
         city: city.trim(),
         visibility,
       })
-      router.replace("/dashboard")
+      // New and beginner players get the tutorial first.
+      router.replace(
+        experience === "new" || experience === "beginner"
+          ? "/tutorial"
+          : "/dashboard"
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save.")
       setSaving(false)

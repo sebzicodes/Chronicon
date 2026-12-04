@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
+import Link from "next/link"
 import {
+  ArrowRight01Icon,
   Castle01Icon,
   ChartLineData01Icon,
   DiceFaces05Icon,
+  HelpCircleIcon,
   LibraryIcon,
   MapPinIcon,
   Mic01Icon,
@@ -119,6 +122,27 @@ function Dashboard({ user }: { user: User }) {
           <SectionCard key={section.href} large {...section} />
         ))}
       </section>
+
+      <Link
+        href="/tutorial"
+        className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:bg-muted"
+      >
+        <HugeiconsIcon icon={HelpCircleIcon} className="size-5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {profile?.experience === "new" || profile?.experience === "beginner"
+              ? "New to tabletop RPGs? Start here"
+              : "Tutorial"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            How the game works, and how to use Chronicon.
+          </p>
+        </div>
+        <HugeiconsIcon
+          icon={ArrowRight01Icon}
+          className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+        />
+      </Link>
 
       <section>
         <h2 className="font-heading text-lg font-semibold">On the horizon</h2>
