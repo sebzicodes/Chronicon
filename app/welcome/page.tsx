@@ -29,7 +29,7 @@ import {
  * here, so older accounts fill it in too.
  */
 export default function WelcomePage() {
-  const { user, loading } = useRequireAuth()
+  const { user, loading } = useRequireAuth({ allowWithoutTwoFactor: true })
   if (loading || !user) return <Loading />
   return <WelcomeLoader user={user} />
 }

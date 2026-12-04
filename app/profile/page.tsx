@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { signOut, updateProfile, type User } from "firebase/auth"
+import { multiFactor, signOut, updateProfile, type User } from "firebase/auth"
 import { doc, serverTimestamp, setDoc } from "firebase/firestore"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
@@ -15,6 +15,12 @@ import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
 import { auth, db } from "@/lib/firebase"
+import {
+  isTwoFactorExempt,
+  removeTotp,
+  TOTP_FACTOR_ID,
+  twoFactorErrorMessage,
+} from "@/lib/two-factor"
 import {
   BIO_MAX,
   cleanLinks,
@@ -162,6 +168,8 @@ function ProfileDashboard({ user }: { user: User }) {
       {loaded ? (
         <PrivacyCard user={user} name={name} profile={profile} />
       ) : null}
+
+      <TwoFactorCard user={user} />
 
       <section className="border-t border-border pt-6">
         <Button variant="outline" onClick={() => signOut(auth)}>
@@ -442,6 +450,70 @@ function PrivacyCard({
         selected={current}
         onSelect={(id) => choose(id as ProfileVisibility)}
       />
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    </section>
+  )
+}
+
+/**
+ * Two-factor status. "Set up a new authenticator" (new phone) removes the
+ * current one; the app then sends them straight to setup, since 2FA is
+ * required. Firebase asks for a recent sign in for this.
+ */
+function TwoFactorCard({ user }: { user: User }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const factor = multiFactor(user).enrolledFactors.find(
+    (f) => f.factorId === TOTP_FACTOR_ID
+  )
+  const exempt = isTwoFactorExempt(user)
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <div>
+        <h2 className="text-sm font-semibold">Two-factor authentication</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {factor
+            ? `On: authenticator app, added ${new Date(
+                factor.enrollmentTime
+              ).toLocaleDateString(undefined, {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}. Every sign in asks for a code from it.`
+            : exempt
+              ? "Off for the dev test account (dev mode only)."
+              : "Not set up yet."}
+        </p>
+      </div>
+      {factor ? (
+        <Button
+          variant="outline"
+          className="self-start"
+          disabled={busy}
+          onClick={async () => {
+            if (
+              !window.confirm(
+                "Set up a new authenticator? Your current one stops working, and you'll scan a new QR code right away."
+              )
+            )
+              return
+            setBusy(true)
+            setError(null)
+            try {
+              await removeTotp(user)
+              await user.reload()
+              // The app now sends them to setup (2FA is required).
+              window.location.assign("/security/setup?next=/profile")
+            } catch (err) {
+              setError(twoFactorErrorMessage(err))
+              setBusy(false)
+            }
+          }}
+        >
+          {busy ? "Working…" : "Set up a new authenticator"}
+        </Button>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </section>
   )

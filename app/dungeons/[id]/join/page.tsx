@@ -7,7 +7,7 @@ import { arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import { AppHeader } from "@/components/app-header"
-import { useAuth } from "@/hooks/use-auth"
+import { useRequireAuth } from "@/hooks/use-require-auth"
 import { db } from "@/lib/firebase"
 
 /**
@@ -18,7 +18,7 @@ import { db } from "@/lib/firebase"
  */
 export default function JoinDungeonPage() {
   const { id } = useParams<{ id: string }>()
-  const { user, loading } = useAuth()
+  const { user, loading } = useRequireAuth()
   const router = useRouter()
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
