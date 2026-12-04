@@ -25,6 +25,10 @@ Without it the route answers "Backup codes aren't switched on yet" (codes can st
 
 Helpers live in `lib/two-factor.ts`.
 
+## Help for people new to authenticators
+
+`components/authenticator-help.tsx` shows step-by-step instructions for the device in hand (detected; tabs for iPhone, Android, Mac, Windows/other): setting it up (iPhone/Mac: the built-in Passwords app via Camera or the otpauth link; Android: Google Authenticator from the Play Store; no phone: a password manager's TOTP field) and finding the code at sign in. It's on the sign-up page (collapsed heads-up), the setup screen (open), and the sign-in code screen (collapsed "Where do I find my code?").
+
 ## Dev account
 
 The Dev sign in account (`NEXT_PUBLIC_DEV_EMAIL`) is exempt **only under `next dev`** (`isTwoFactorExempt`), so the one-click reset keeps working. In production builds it needs 2FA like everyone else.

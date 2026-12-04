@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
+import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { auth } from "@/lib/firebase"
 import { NAME_MAX } from "@/lib/profile"
@@ -109,6 +110,19 @@ export default function SignUpPage() {
             {submitting ? "Creating account…" : "Create account"}
           </Button>
         </form>
+
+        <div className="mt-6 flex flex-col gap-2">
+          <p className="text-xs text-muted-foreground">
+            Chronicon protects every account with two-factor sign in. After this
+            you&apos;ll verify your email and add Chronicon to an authenticator:
+            built into iPhone and Mac (Passwords), or a free app on Android.
+          </p>
+          <AuthenticatorHelp
+            mode="setup"
+            collapsed
+            title="How does the authenticator work?"
+          />
+        </div>
 
         <DevSignInButton />
 
