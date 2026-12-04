@@ -75,6 +75,7 @@ components/
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
+  city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
   player-directory.tsx      Players list: all public profiles, City + Experience filters (shown only when your own profile is public)
   friends-list.tsx          Friends + pending requests, with Message/Remove or a custom per-friend action
   compose-message.tsx       Small "write a message" box that sends to someone's inbox
