@@ -9,10 +9,15 @@ import {
   Search01Icon,
   Share08Icon,
   UserGroupIcon,
+  UserMultipleIcon,
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { FriendsList } from "@/components/friends-list"
+import {
+  PlayerDirectory,
+  PlayerDirectoryLocked,
+} from "@/components/player-directory"
 import { SectionCard } from "@/components/section-card"
 import { Button } from "@/components/ui/button"
 import { UserSearch } from "@/components/user-search"
@@ -47,9 +52,16 @@ export default function FriendsPage() {
 }
 
 function Friends({ user }: { user: User }) {
-  const { profile } = useProfile(user.uid)
+  const { loaded, profile } = useProfile(user.uid)
   const name = nameFor(user, profile ?? undefined)
   const friendships = useFriendships(user.uid)?.friendships
+  const addFriend = (entry: DirectoryEntry) => (
+    <AddFriendButton
+      me={{ uid: user.uid, name }}
+      entry={entry}
+      status={friendships?.find((f) => f.uid === entry.uid)?.status ?? null}
+    />
+  )
 
   return (
     <>
@@ -80,6 +92,26 @@ function Friends({ user }: { user: User }) {
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <div className="flex items-center gap-3">
           <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+            <HugeiconsIcon icon={UserMultipleIcon} className="size-5" />
+          </div>
+          <div>
+            <h2 className="font-heading text-base font-semibold">Players</h2>
+            <p className="text-sm text-muted-foreground">
+              Everyone with a public profile. Filter by city or experience.
+            </p>
+          </div>
+        </div>
+        {!loaded ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : profile?.visibility === "public" ? (
+          <PlayerDirectory uid={user.uid} action={addFriend} />
+        ) : (
+          <PlayerDirectoryLocked />
+        )}
+      </section>
+      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
             <HugeiconsIcon icon={Search01Icon} className="size-5" />
           </div>
           <div>
@@ -93,18 +125,7 @@ function Friends({ user }: { user: User }) {
             </p>
           </div>
         </div>
-        <UserSearch
-          uid={user.uid}
-          action={(entry) => (
-            <AddFriendButton
-              me={{ uid: user.uid, name }}
-              entry={entry}
-              status={
-                friendships?.find((f) => f.uid === entry.uid)?.status ?? null
-              }
-            />
-          )}
-        />
+        <UserSearch uid={user.uid} action={addFriend} />
       </section>
       <section className="grid gap-4 sm:grid-cols-2">
         {comingSoon.map((feature) => (

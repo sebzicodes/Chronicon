@@ -34,7 +34,7 @@ export const PROFILE_VISIBILITIES: {
     id: "public",
     label: "Public",
     description:
-      "Anyone signed in can find you by name and see your bio and tags.",
+      "You show up in the Players list and search, with your bio, tags, city and experience. You can browse other public players too.",
   },
 ]
 

@@ -53,7 +53,7 @@ One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and jo
 
 ## `directory`
 
-The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only).
+The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
 
 **Access:** any signed-in user reads; each user writes/deletes only their own listing.
 
