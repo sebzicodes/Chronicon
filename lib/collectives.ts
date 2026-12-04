@@ -3,6 +3,7 @@
 // documentation/firestore-schema.md; validation mirrored in firestore.rules.
 
 import {
+  addDoc,
   arrayRemove,
   arrayUnion,
   collection,
@@ -165,4 +166,48 @@ export async function inviteToCollective(
     collectiveId: collective.id,
     collectiveName: collective.name,
   })
+}
+
+// ---- Feed -----------------------------------------------------------------
+
+export const POST_MAX = 2000
+
+export type CollectivePost = {
+  id: string
+  from: string
+  fromName: string
+  text: string
+  createdAt: Timestamp | null
+}
+
+export function readPost(
+  id: string,
+  data: Record<string, unknown>
+): CollectivePost {
+  return {
+    id,
+    from: String(data.from ?? ""),
+    fromName: String(data.fromName ?? "Someone"),
+    text: String(data.text ?? ""),
+    createdAt: (data.createdAt as Timestamp | undefined) ?? null,
+  }
+}
+
+/** Members post to the feed. */
+export function postToCollective(
+  id: string,
+  me: { uid: string; name: string },
+  text: string
+) {
+  return addDoc(collection(db, "collectives", id, "posts"), {
+    from: me.uid,
+    fromName: me.name.slice(0, 50),
+    text: text.trim().slice(0, POST_MAX),
+    createdAt: serverTimestamp(),
+  })
+}
+
+/** The author or the owner deletes a post. */
+export function deletePost(collectiveId: string, postId: string) {
+  return deleteDoc(doc(db, "collectives", collectiveId, "posts", postId))
 }

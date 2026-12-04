@@ -1,9 +1,22 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { collection, doc, onSnapshot, query, where } from "firebase/firestore"
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore"
 
-import { readCollective, type Collective } from "@/lib/collectives"
+import {
+  readCollective,
+  readPost,
+  type Collective,
+  type CollectivePost,
+} from "@/lib/collectives"
 import { db } from "@/lib/firebase"
 
 /** Collectives the user belongs to, live, by name. Null until loaded. */
@@ -88,4 +101,34 @@ export function usePublicCollectives(uid: string) {
   }, [uid])
 
   return state?.uid === uid ? state : null
+}
+
+/** A collective's feed, newest first (latest 50), live. */
+export function useCollectivePosts(id: string) {
+  const [state, setState] = useState<{
+    id: string
+    posts: CollectivePost[]
+    error: string | null
+  } | null>(null)
+
+  useEffect(() => {
+    return onSnapshot(
+      query(
+        collection(db, "collectives", id, "posts"),
+        orderBy("createdAt", "desc"),
+        limit(50)
+      ),
+      (snapshot) =>
+        setState({
+          id,
+          error: null,
+          posts: snapshot.docs.map((d) =>
+            readPost(d.id, d.data({ serverTimestamps: "estimate" }))
+          ),
+        }),
+      (err) => setState({ id, posts: [], error: err.message })
+    )
+  }, [id])
+
+  return state?.id === id ? state : null
 }

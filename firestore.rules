@@ -640,6 +640,7 @@ service cloud.firestore {
       // invited people can open it to accept.
       allow read: if signedIn()
         && (me() in resource.data.members
+          || resource.data.owner == me()
           || resource.data.privacy == 'public'
           || me() in resource.data.get('invited', []));
       allow create: if signedIn()
@@ -650,6 +651,30 @@ service cloud.firestore {
         && validCollective(request.resource.data)
         && (ownerEdit() || joining() || inviting() || leaving());
       allow delete: if signedIn() && resource.data.owner == me();
+
+      // Feed: members post (signed with their uid); readable by members, or
+      // by anyone when the collective is public. The author or the owner
+      // deletes a post.
+      match /posts/{postId} {
+        function collective() {
+          return get(/databases/$(database)/documents/collectives/$(collectiveId)).data;
+        }
+        allow read: if signedIn()
+          && (request.auth.uid in collective().members
+            || collective().get('privacy', 'private') == 'public');
+        allow create: if signedIn()
+          && request.auth.uid in collective().members
+          && request.resource.data.keys().hasOnly(['from', 'fromName', 'text', 'createdAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.fromName is string
+          && request.resource.data.fromName.size() <= 50
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow delete: if signedIn()
+          && (resource.data.from == request.auth.uid
+            || collective().owner == request.auth.uid);
+      }
     }
 
     // Chat (lib/chat.ts): one conversation per pair of friends, id = the

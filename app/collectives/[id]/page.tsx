@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { UserGroup03Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
+import { CollectiveFeed } from "@/components/collective-feed"
 import { CollectiveForm } from "@/components/collective-form"
 import { CollectiveParty, JoinCollective } from "@/components/collective-party"
 import { Button } from "@/components/ui/button"
@@ -80,6 +81,8 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
         ) : null}
         {!isMember ? <JoinCollective me={me} collective={collective} /> : null}
       </section>
+
+      <CollectiveFeed me={me} collective={collective} />
 
       <CollectiveParty user={user} me={me} collective={collective} />
 
