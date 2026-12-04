@@ -27,7 +27,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 - **Fonts**: Geist (sans) + JetBrains Mono, loaded via `next/font/google` in `app/layout.tsx`.
 - **Theming**: `next-themes` via `components/theme-provider.tsx` (dark mode toggle already wired up — press `d` to toggle on the current placeholder page).
 - **Backend**: **Firebase**, wired up via the client SDK in `lib/firebase.ts`.
-  - **Server secrets**: `FIREBASE_SERVICE_ACCOUNT` (the service account JSON) in `.env.local` and Vercel env, for server routes using `firebase-admin` (`lib/server/firebase-admin.ts`). Never commit it.
+  - **Server secrets**: `FIREBASE_SERVICE_ACCOUNT` (the service account JSON) in `.env.local` and Vercel env, for server routes using `firebase-admin` (`lib/server/firebase-admin.ts`), and `CRON_SECRET` (Vercel env) for the daily cleanup cron. Never commit them.
   - **Rules gate:** `signedIn()` in `firestore.rules` requires a verified email AND a two-factor sign-in (dev test account exempt), so unfinished sign-ups can't save or read anything.
   - **Auth**: email/password plus **required two-factor authentication with an authenticator app** (with backup codes for a lost phone) (TOTP via Firebase Auth multi-factor; needs the Identity Platform upgrade; see `documentation/two-factor.md`). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
@@ -41,6 +41,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 
 ```
 app/                  Next.js App Router
+  api/cron/cleanup-unfinished/route.ts  Daily (vercel.json cron, CRON_SECRET): deletes unfinished sign-ins >2 days old made after the rules gate, with no profile (?dryRun=1 lists them)
   api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
   api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
   admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
