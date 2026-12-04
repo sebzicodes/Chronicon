@@ -30,7 +30,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
   - **Auth**: email/password only for now (Firebase Auth). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
   - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
-  - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`). Deploy rules with `npx firebase-tools deploy --only firestore:rules`; run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
+  - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`), plus `firestore.indexes.json` for composite indexes (deploy with `npx firebase-tools deploy --only firestore:indexes`). Deploy rules with `npx firebase-tools deploy --only firestore:rules` (rules take up to a minute to apply); run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
 - **Path alias**: `@/*` maps to the project root (see `tsconfig.json`), matching the shadcn aliases (`@/components`, `@/components/ui`, `@/lib`, `@/hooks`).
 - **Tooling**: ESLint (`eslint-config-next`, flat config in `eslint.config.mjs`), Prettier with `prettier-plugin-tailwindcss` for class sorting (no semicolons, double quotes, tab width 2, print width 80 — see `.prettierrc`).
   - Scripts: `npm run dev`, `build`, `start`, `lint`, `format`, `typecheck`.
@@ -69,7 +69,7 @@ app/                  Next.js App Router
   chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
-  players/[uid]/page.tsx  Someone else's profile: only their public info (directory listing); private profiles show just the name you know them by; Add friend, message if friends
+  players/[uid]/page.tsx  Someone else's profile: only their public info (directory listing); private profiles show just the name you know them by; their public collectives + mutual ones; Add friend, message if friends
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon lobby: accordion sections in labelled groups (DM: The world = Story, Lore, Items, Maps · Who lives here = NPCs, Backstories, Creatures · then the Lobby card at the bottom = who's joined + their characters, Copy invite link, Invite friends, Begin the Adventure; the DM has no "Your character" section; players: The story = Story so far, What you know, Maps · You = Your character, What you have; headers show counts, open state remembered per dungeon, Expand/Collapse all), ?created={section}/{id} opens that section and outlines what was just made
@@ -82,6 +82,7 @@ components/
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
   city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
@@ -169,6 +170,7 @@ hooks/
   use-highlight.ts     Outline + scroll to the entry named by ?created=
 public/               Static assets
 firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
+firestore.indexes.json Composite indexes (collectives: members + privacy, for profiles)
 firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
 ```
 
@@ -186,7 +188,7 @@ Real, working pieces so far:
 - **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc, then `/welcome` asks for username, D&D experience, city and profile privacy before the dashboard.
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
-- **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Built in steps (pages, privacy, party, feed, dungeons, profiles).
+- **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Each has privacy (Private: members/invited only; Public: listed under Discover, anyone can join), a Party (join, invite friends via inbox, leave, owner removes), a Feed, and Dungeons (DMs add theirs; shows each party). Profiles show someone's public collectives plus mutual ones.
 - **Chat**: real-time one-to-one chat between friends (`/chat`, chat bubble with unread count in the header, Chat on each friend). Unfriending stops new messages.
 - **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests, dungeon invites and collective invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
