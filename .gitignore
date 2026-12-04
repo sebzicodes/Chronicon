@@ -37,3 +37,7 @@ next-env.d.ts
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Firebase service account keys (secrets; FIREBASE_SERVICE_ACCOUNT env var only)
+*firebase-adminsdk*.json
+*service-account*.json

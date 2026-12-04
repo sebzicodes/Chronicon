@@ -27,7 +27,8 @@ The project is very early — most of the above is still unbuilt (see "Current s
 - **Fonts**: Geist (sans) + JetBrains Mono, loaded via `next/font/google` in `app/layout.tsx`.
 - **Theming**: `next-themes` via `components/theme-provider.tsx` (dark mode toggle already wired up — press `d` to toggle on the current placeholder page).
 - **Backend**: **Firebase**, wired up via the client SDK in `lib/firebase.ts`.
-  - **Auth**: email/password plus **required two-factor authentication with an authenticator app** (TOTP via Firebase Auth multi-factor; needs the Identity Platform upgrade; see `documentation/two-factor.md`). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
+  - **Server secrets**: `FIREBASE_SERVICE_ACCOUNT` (the service account JSON) in `.env.local` and Vercel env, for server routes using `firebase-admin` (`lib/server/firebase-admin.ts`). Never commit it.
+  - **Auth**: email/password plus **required two-factor authentication with an authenticator app** (with backup codes for a lost phone) (TOTP via Firebase Auth multi-factor; needs the Identity Platform upgrade; see `documentation/two-factor.md`). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
   - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
   - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`), plus `firestore.indexes.json` for composite indexes (deploy with `npx firebase-tools deploy --only firestore:indexes`). Deploy rules with `npx firebase-tools deploy --only firestore:rules` (rules take up to a minute to apply); run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
@@ -39,12 +40,13 @@ The project is very early — most of the above is still unbuilt (see "Current s
 
 ```
 app/                  Next.js App Router
+  api/recover/route.ts  Server route (firebase-admin): redeem a 2FA backup code (password + code), remove the lost authenticator
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
   manifest.ts, apple-icon.tsx  Web app manifest + Home Screen icon (installable; iPhones need it for notifications)
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
-  security/setup/page.tsx  Required 2FA setup: verify email, then scan a QR code into an authenticator app and confirm a code; signed-in pages send accounts without 2FA here
+  security/setup/page.tsx  Required 2FA setup: verify email, then scan a QR code into an authenticator app and confirm a code, then save 10 backup codes; signed-in pages send accounts without 2FA here
   welcome/page.tsx    After sign up and 2FA setup, before the dashboard (creates the profile): username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
   tutorial/page.tsx   Step-by-step walkthrough (WizardFrame): tabletop RPG basics (roles, dice, a scene, Strict vs Creative), then the app (dashboard, making a character, joining, running a game); linked from the dashboard
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
@@ -162,6 +164,9 @@ lib/
   links.ts            Profile links: normalize a pasted URL, recognise the site (icon id, label, account name), read older platform maps
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
+  backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
+  firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)
+  server/firebase-admin.ts  Server only: firebase-admin from the FIREBASE_SERVICE_ACCOUNT secret (null when unset)
   two-factor.ts        TOTP 2FA: enroll, remove, sign-in resolver, error messages, dev-account exemption (next dev only)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
 hooks/

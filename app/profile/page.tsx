@@ -10,10 +10,12 @@ import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
 import { LinksEditor, SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
+import { BackupCodesPanel } from "@/components/backup-codes-panel"
 import { ProfilePhotoPicker } from "@/components/profile-photo-picker"
 import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
+import { createBackupCodes, useBackupCodesLeft } from "@/lib/backup-codes"
 import { auth, db } from "@/lib/firebase"
 import {
   isTwoFactorExempt,
@@ -458,6 +460,7 @@ function TwoFactorCard({ user }: { user: User }) {
               : "Not set up yet."}
         </p>
       </div>
+      {factor ? <BackupCodesRow user={user} /> : null}
       {factor ? (
         <Button
           variant="outline"
@@ -488,5 +491,59 @@ function TwoFactorCard({ user }: { user: User }) {
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </section>
+  )
+}
+
+/** Backup codes left, and Make new codes (the old ones stop working). */
+function BackupCodesRow({ user }: { user: User }) {
+  const left = useBackupCodesLeft(user.uid)
+  const [codes, setCodes] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">Backup codes</p>
+          <p className="text-xs text-muted-foreground">
+            {left === null
+              ? "Loading…"
+              : left === 0
+                ? "None left. Make new ones so you can get in if you lose your phone."
+                : `${left} unused. Each lets you in once if you lose your phone.`}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant={left === 0 ? "default" : "outline"}
+          disabled={busy}
+          onClick={async () => {
+            if (
+              left &&
+              !window.confirm(
+                "Make new backup codes? Your current ones will stop working."
+              )
+            )
+              return
+            setBusy(true)
+            setError(null)
+            try {
+              setCodes(await createBackupCodes(user.uid))
+            } catch (err) {
+              setError(
+                err instanceof Error ? err.message : "Couldn't make codes."
+              )
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {busy ? "Making…" : "Make new codes"}
+        </Button>
+      </div>
+      {codes ? <BackupCodesPanel codes={codes} email={user.email} /> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    </div>
   )
 }
