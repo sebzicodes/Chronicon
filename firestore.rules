@@ -167,6 +167,14 @@ service cloud.firestore {
         && request.resource.data.players.toSet()
           == resource.data.get('players', []).toSet().union([request.auth.uid].toSet());
 
+      // Leaving (e.g. deleting your account): a player removes exactly
+      // themselves from `players`, and touches nothing else.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.get('players', [])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+        && request.resource.data.players.toSet()
+          == resource.data.get('players', []).toSet().difference([request.auth.uid].toSet());
+
       // Only the master can delete.
       allow delete: if signedIn()
         && request.auth.uid == resource.data.master;

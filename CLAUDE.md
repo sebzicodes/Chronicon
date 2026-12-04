@@ -95,6 +95,7 @@ components/
   message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
   notifications-toggle.tsx  Message notifications on/off for this device, with iPhone (Home Screen) / blocked explanations
   authenticator-help.tsx    Device-aware how-to for 2FA (set up / find your code), on sign up, setup and the sign-in code screen
+  delete-account.tsx        Profile → Delete account: first click opens "Are you sure?", then password + authenticator code, deletes everything and the sign-in
   person.tsx                PersonName / PersonAvatar: how anyone appears to others (@username, live), with the stored name as fallback
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
@@ -168,6 +169,7 @@ lib/
   links.ts            Profile links: normalize a pasted URL, recognise the site (icon id, label, account name), read older platform maps
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
+  delete-account.ts    Deletes everything a user has (profile, username, handle, library, dungeons they run, their party spots, chats, friendships, collectives), as that user; also used by the dev reset
   admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)
