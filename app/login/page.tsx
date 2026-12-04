@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
 import {
   signInWithEmailAndPassword,
   type MultiFactorResolver,
@@ -23,9 +23,19 @@ import {
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
+// useSearchParams needs a Suspense boundary.
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
+  )
+}
+
+function Login() {
   const router = useRouter()
-  const [email, setEmail] = useState("")
+  // "Sign in instead" from sign up passes the email along.
+  const [email, setEmail] = useState(useSearchParams().get("email") ?? "")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -53,7 +63,7 @@ export default function LoginPage() {
     setSubmitting(true)
 
     try {
-      await signInWithEmailAndPassword(auth, email, password)
+      await signInWithEmailAndPassword(auth, email.trim(), password)
       // No second factor yet: the app sends them to set one up.
       router.push("/dashboard")
     } catch (err) {
