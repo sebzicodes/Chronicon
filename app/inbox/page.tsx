@@ -110,7 +110,9 @@ function MessageCard({
       ? "Friend request"
       : message.type === "dungeon-invite"
         ? `Invite: ${message.dungeonName || "a dungeon"}`
-        : "Message"
+        : message.type === "collective-invite"
+          ? `Collective invite: ${message.collectiveName || "a collective"}`
+          : "Message"
   const when = message.createdAt?.toDate().toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -185,6 +187,14 @@ function MessageCard({
             <p className="text-sm text-muted-foreground">
               You&apos;re friends.
             </p>
+          ) : null}
+          {message.type === "collective-invite" && message.collectiveId ? (
+            <Link
+              href={`/collectives/${message.collectiveId}`}
+              className={buttonVariants({ size: "sm" })}
+            >
+              Open the collective
+            </Link>
           ) : null}
           {message.type === "dungeon-invite" && message.dungeonId ? (
             <Link

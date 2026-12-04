@@ -530,9 +530,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
           ['type', 'fromUid', 'fromName', 'text', 'dungeonId', 'dungeonName',
-            'read', 'createdAt'])
+            'collectiveId', 'collectiveName', 'read', 'createdAt'])
         && request.resource.data.fromUid == request.auth.uid
-        && request.resource.data.type in ['message', 'friend-request', 'dungeon-invite']
+        && request.resource.data.type in ['message', 'friend-request', 'dungeon-invite',
+          'collective-invite']
         && request.resource.data.fromName is string
         && request.resource.data.fromName.size() <= 50
         && request.resource.data.text is string
@@ -540,7 +541,11 @@ service cloud.firestore {
         && request.resource.data.read == false
         && (request.resource.data.type != 'dungeon-invite'
           || (request.resource.data.dungeonId is string
-            && isMasterOf(request.resource.data.dungeonId)));
+            && isMasterOf(request.resource.data.dungeonId)))
+        // A collective invite must come from one of its members.
+        && (request.resource.data.type != 'collective-invite'
+          || (request.resource.data.collectiveId is string
+            && request.auth.uid in get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data.members));
     }
 
     // Friendships (lib/friends.ts): one doc per pair, id = the two uids
@@ -574,8 +579,8 @@ service cloud.firestore {
     match /collectives/{collectiveId} {
       function validCollective(data) {
         return data.keys().hasOnly(
-            ['name', 'description', 'owner', 'members', 'memberNames', 'privacy',
-              'createdAt'])
+            ['name', 'description', 'owner', 'members', 'memberNames', 'invited',
+              'privacy', 'createdAt'])
           && (!('privacy' in data) || data.privacy in ['private', 'public'])
           && data.name is string
           && data.name.size() > 0
@@ -583,23 +588,68 @@ service cloud.firestore {
           && data.description is string
           && data.description.size() <= 1000
           && data.members is list
-          && data.memberNames is map;
+          && data.members.size() <= 200
+          && data.memberNames is map
+          && (!('invited' in data) || (data.invited is list && data.invited.size() <= 200));
       }
 
-      // Members see it; public ones anyone signed in can see and list.
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function before() { return resource.data; }
+      function after() { return request.resource.data; }
+      function me() { return request.auth.uid; }
+
+      // Owner: edit name/description/privacy, and remove members (never add,
+      // never remove themselves).
+      function ownerEdit() {
+        return before().owner == me()
+          && after().owner == before().owner
+          && before().members.hasAll(after().members)
+          && me() in after().members;
+      }
+      // Join: public, or invited. Adds exactly yourself, drops your invite.
+      function joining() {
+        return changed().hasOnly(['members', 'memberNames', 'invited'])
+          && !(me() in before().members)
+          && after().members.hasAll(before().members)
+          && after().members.size() == before().members.size() + 1
+          && me() in after().members
+          && (before().get('privacy', 'private') == 'public'
+            || me() in before().get('invited', []))
+          && !(me() in after().get('invited', []))
+          && before().get('invited', []).hasAll(after().get('invited', []));
+      }
+      // Invite: any member adds people to `invited`.
+      function inviting() {
+        return changed().hasOnly(['invited'])
+          && me() in before().members
+          && after().invited.hasAll(before().get('invited', []));
+      }
+      // Leave: remove exactly yourself (not the owner).
+      function leaving() {
+        return changed().hasOnly(['members', 'memberNames'])
+          && me() in before().members
+          && me() != before().owner
+          && !(me() in after().members)
+          && before().members.hasAll(after().members)
+          && after().members.size() == before().members.size() - 1;
+      }
+
+      // Members see it; public ones anyone signed in can see and list;
+      // invited people can open it to accept.
       allow read: if signedIn()
-        && (request.auth.uid in resource.data.members
-          || resource.data.privacy == 'public');
+        && (me() in resource.data.members
+          || resource.data.privacy == 'public'
+          || me() in resource.data.get('invited', []));
       allow create: if signedIn()
-        && request.resource.data.owner == request.auth.uid
-        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
         && validCollective(request.resource.data);
       allow update: if signedIn()
-        && resource.data.owner == request.auth.uid
-        && request.resource.data.owner == resource.data.owner
-        && request.resource.data.members == resource.data.members
-        && validCollective(request.resource.data);
-      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+        && validCollective(request.resource.data)
+        && (ownerEdit() || joining() || inviting() || leaving());
+      allow delete: if signedIn() && resource.data.owner == me();
     }
 
     // Chat (lib/chat.ts): one conversation per pair of friends, id = the
