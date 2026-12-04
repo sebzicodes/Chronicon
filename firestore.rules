@@ -567,6 +567,59 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid in resource.data.members;
     }
 
+    // Chat (lib/chat.ts): one conversation per pair of friends, id = the
+    // two uids sorted and joined with "_" (the friendship's id). Only its two
+    // members read it; only accepted friends write. Messages are signed with
+    // the sender's uid and can't be edited; members can delete the whole
+    // conversation.
+    match /chats/{chatId} {
+      function areFriends() {
+        return get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'accepted';
+      }
+      function validChat(data) {
+        return data.keys().hasOnly(
+            ['members', 'names', 'lastText', 'lastFrom', 'updatedAt', 'lastReadAt'])
+          && data.names is map
+          && data.lastText is string
+          && data.lastText.size() <= 200
+          && data.lastReadAt is map;
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      // Either member can delete the conversation (messages first).
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.lastFrom == request.auth.uid
+        && validChat(request.resource.data)
+        && areFriends();
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && validChat(request.resource.data)
+        && (request.resource.data.lastFrom == resource.data.lastFrom
+          || request.resource.data.lastFrom == request.auth.uid)
+        // Marking read is always allowed; anything else needs friendship.
+        && (areFriends()
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReadAt']));
+
+      match /messages/{messageId} {
+        allow read, delete: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+        allow create: if signedIn()
+          && request.auth.uid in getAfter(/databases/$(database)/documents/chats/$(chatId)).data.members
+          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'accepted';
+      }
+    }
+
     // Directory: the searchable copy of public profiles (lib/profile.ts,
     // syncDirectory). Anyone signed in can read and search it; each user
     // writes only their own listing.

@@ -54,6 +54,12 @@ Each account's inbox (`lib/inbox.ts`, `/inbox`, unread badge on the envelope in 
 
 One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and joined with `_`. Fields: `members` (the two uids, sorted), `names` (uid → display name at request time), `requester`, `status` (`pending` / `accepted`), `createdAt`. A request creates it pending and drops a `friend-request` in the other inbox; the other member accepts (status → accepted, the only update allowed) or declines (delete). Either member can delete (unfriend). Listed with `where("members", "array-contains", uid)`.
 
+## `chats`
+
+One conversation per pair of friends (`lib/chat.ts`), doc id = the two uids sorted and joined with `_` (same as the friendship). Fields: `members` (the two uids, sorted), `names` (uid → name), `lastText` (≤200, for the list), `lastFrom`, `updatedAt`, `lastReadAt` (uid → timestamp; unread = the other person wrote after it). Messages in `chats/{id}/messages`: `from`, `text` (1–2000), `createdAt`; sent in one batch with the chat doc update.
+
+**Access:** only the two members read. Writing needs an **accepted** friendship (`friendships/{same id}`); marking read (`lastReadAt` only) is always allowed. Messages are signed with the sender's uid and can't be edited. Either member can delete the conversation (messages first). Listed with `where("members", "array-contains", uid)`, sorted client-side.
+
 ## `directory`
 
 The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `links`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
