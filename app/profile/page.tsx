@@ -8,6 +8,7 @@ import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
+import { SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
 import { UserAvatar } from "@/components/user-avatar"
 import { CityInput } from "@/components/city-input"
@@ -16,7 +17,11 @@ import { useProfile } from "@/hooks/use-profile"
 import { auth, db } from "@/lib/firebase"
 import {
   BIO_MAX,
+  cleanLinks,
   CITY_MAX,
+  LINK_MAX,
+  SOCIAL_PLATFORMS,
+  type SocialLinks,
   EXPERIENCE_LEVELS,
   NAME_MAX,
   nameFor,
@@ -75,6 +80,7 @@ function ProfileDashboard({ user }: { user: User }) {
                   username: profile.username,
                   experience: profile.experience,
                   city: profile.city,
+                  links: {},
                   bio: "",
                   tags: [],
                 }}
@@ -135,6 +141,18 @@ function ProfileDashboard({ user }: { user: User }) {
               </p>
             )}
           </div>
+          <div>
+            <h2 className="text-sm font-semibold">Links</h2>
+            {Object.keys(profile?.links ?? {}).length ? (
+              <div className="mt-2">
+                <SocialLinksList links={profile!.links} />
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                No links yet. Add your Discord, socials or website.
+              </p>
+            )}
+          </div>
           <Button className="self-start" onClick={() => setEditing(true)}>
             Edit profile
           </Button>
@@ -174,6 +192,7 @@ function ProfileForm({
   const [city, setCity] = useState(profile?.city ?? "")
   const [bio, setBio] = useState(profile?.bio ?? "")
   const [tags, setTags] = useState((profile?.tags ?? []).join(", "))
+  const [links, setLinks] = useState<SocialLinks>(profile?.links ?? {})
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -187,6 +206,7 @@ function ProfileForm({
       visibility: profile?.visibility ?? ("private" as const),
       bio: bio.trim(),
       tags: parseTags(tags),
+      links: cleanLinks(links),
     }
     const problem = validateProfile(next) ?? validateUsername(next.username)
     if (problem) {
@@ -305,6 +325,41 @@ function ProfileForm({
         <p className="text-xs text-muted-foreground">Separate with commas.</p>
       </div>
 
+      <fieldset className="flex flex-col gap-3">
+        <legend className="text-sm font-medium">Links</legend>
+        <p className="-mt-1 text-xs text-muted-foreground">
+          Optional. Shown on your profile; public profiles show them to
+          everyone.
+        </p>
+        {SOCIAL_PLATFORMS.map((platform) => (
+          <div key={platform.id} className="flex items-center gap-3">
+            <label
+              htmlFor={`link-${platform.id}`}
+              className="w-20 shrink-0 text-sm"
+            >
+              {platform.label}
+            </label>
+            <input
+              id={`link-${platform.id}`}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode={platform.id === "website" ? "url" : "text"}
+              maxLength={LINK_MAX}
+              value={links[platform.id] ?? ""}
+              onChange={(event) =>
+                setLinks((prev) => ({
+                  ...prev,
+                  [platform.id]: event.target.value,
+                }))
+              }
+              placeholder={platform.placeholder}
+              className={`${inputClass} h-9`}
+            />
+          </div>
+        ))}
+      </fieldset>
+
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       <div className="flex gap-2">
@@ -355,6 +410,7 @@ function PrivacyCard({
       username: profile?.username ?? "",
       experience: profile?.experience ?? null,
       city: profile?.city ?? "",
+      links: profile?.links ?? {},
     }
     try {
       await setDoc(

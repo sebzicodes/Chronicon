@@ -450,7 +450,8 @@ service cloud.firestore {
       function validProfile() {
         let data = request.resource.data;
         return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
-            'username', 'experience', 'city'])
+            'username', 'experience', 'city', 'links'])
+          && (!('links' in data) || (data.links is map && data.links.size() <= 7))
           && (!('visibility' in data) || data.visibility in ['private', 'public'])
           // A username must be claimed by this user in usernames/ (written in
           // the same batch when it changes; see saveProfileDetails).
@@ -549,7 +550,10 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(
           ['displayName', 'nameLower', 'username', 'experience', 'city',
-            'bio', 'tags', 'updatedAt'])
+            'links', 'bio', 'tags', 'updatedAt'])
+        && (!('links' in request.resource.data)
+          || (request.resource.data.links is map
+            && request.resource.data.links.size() <= 7))
         && request.resource.data.get('username', '') is string
         && request.resource.data.get('username', '').size() <= 20
         && (request.resource.data.get('experience', null) == null
