@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { UserGroup03Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
+import { CollectiveDungeons } from "@/components/collective-dungeons"
 import { CollectiveFeed } from "@/components/collective-feed"
 import { CollectiveForm } from "@/components/collective-form"
 import { CollectiveParty, JoinCollective } from "@/components/collective-party"
@@ -85,6 +86,8 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
       <CollectiveFeed me={me} collective={collective} />
 
       <CollectiveParty user={user} me={me} collective={collective} />
+
+      <CollectiveDungeons user={user} me={me} collective={collective} />
 
       {editing ? (
         <section className="rounded-xl border border-border bg-card p-6">

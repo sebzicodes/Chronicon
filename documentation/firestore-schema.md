@@ -64,6 +64,12 @@ Groups with their own page (`lib/collectives.ts`, `/collectives`). Fields: `name
 
 A collective's feed (`components/collective-feed.tsx`): `from` (uid), `fromName` (≤50), `text` (1–2000), `createdAt`. Members post; members read, or anyone when the collective is public; the author or the owner deletes. Read newest first (`orderBy("createdAt", "desc")`, 50).
 
+## `collectives/{id}/dungeons`
+
+Dungeons a collective plays, doc id = the dungeon's id. A **summary** written by that dungeon's DM (`shareDungeonWithCollective`), since the dungeon and its party are private to its table: `name`, `world`, `system`, `master`, `masterName`, `party` (≤50 of `{uid, playerName, character}`, from the dungeon's `party` docs), `waiting` (players without a character yet), `updatedAt`. The DM's summaries refresh each time they open the collective page.
+
+**Access:** read like the feed (members, or anyone if public). Only the dungeon's master, while a member of the collective, creates/updates it; the DM or the collective's owner deletes it.
+
 ## `chats`
 
 One conversation per pair of friends (`lib/chat.ts`), doc id = the two uids sorted and joined with `_` (same as the friendship). Fields: `members` (the two uids, sorted), `names` (uid → name), `lastText` (≤200, for the list), `lastFrom`, `updatedAt`, `lastReadAt` (uid → timestamp; unread = the other person wrote after it). Messages in `chats/{id}/messages`: `from`, `text` (1–2000), `createdAt`; sent in one batch with the chat doc update.
