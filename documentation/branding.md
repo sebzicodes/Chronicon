@@ -118,3 +118,7 @@ FAQ was intentionally left out of v1 since there's no real Q&A content yet (see 
 - Pricing/monetization model, if any — not yet decided, don't imply anything about cost in copy until this is settled.
 - More features/marketing angles may be added later beyond what's currently drafted — nothing more to add as of this writing.
 - SEO/analytics/domain and other technical details for the page haven't been discussed yet — `layout.tsx` has a basic default title/description for now, nothing keyword-driven.
+
+## Link preview (shared links)
+
+When a Chronicon link is shared (iMessage, Discord, Slack, social), the card comes from `app/opengraph-image.tsx`: the landing page's hero image darkened, "Chronicon", **"Archive your campaign."** and a one-line pitch. The title/description it pairs with live in `generateMetadata` in `app/layout.tsx` (`og:*` and `twitter:*`, large-image card). Image URLs must be absolute, so the base URL is `NEXT_PUBLIC_SITE_URL` when set (set it for production), else the request's own host, so previews also work over a Cloudflare tunnel.
