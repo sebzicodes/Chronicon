@@ -65,7 +65,7 @@ app/                  Next.js App Router
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
-  collectives/[id]/page.tsx  A collective's page: name, description, Join (public or invited); Party (members, Invite friends, Leave, owner Remove); owner edits, sets privacy, deletes
+  collectives/[id]/page.tsx  A collective's page: name, description, Join (public or invited); Feed (members post, author/owner delete); Party (members, Invite friends, Leave, owner Remove); owner edits, sets privacy, deletes
   chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
@@ -86,6 +86,7 @@ components/
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
   city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
   player-directory.tsx      Players list: all public profiles, City + Experience filters (shown only when your own profile is public)
+  collective-feed.tsx       A collective's feed: post box for members, posts newest first
   collective-party.tsx      A collective's Party (members, Invite friends → inbox invite, Leave / Remove) + JoinCollective
   friends-list.tsx          Friends + pending requests, with Message/Remove or a custom per-friend action
   compose-message.tsx       Small "write a message" box that sends to someone's inbox

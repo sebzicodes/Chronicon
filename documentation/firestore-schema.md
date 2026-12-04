@@ -60,6 +60,10 @@ Groups with their own page (`lib/collectives.ts`, `/collectives`). Fields: `name
 
 **Access:** members read; public ones anyone signed in reads and lists (Discover queries `where("privacy", "==", "public")`); anyone creates one with themselves as owner and only member; the owner edits name/description/privacy, removes members and deletes. Party changes are each their own rule: **join** (add exactly yourself; public, or you're in `invited`, which drops you from it), **invite** (any member adds to `invited`), **leave** (remove exactly yourself; not the owner). A `collective-invite` inbox message (`collectiveId`, `collectiveName`) must come from a member. Listed with `where("members", "array-contains", uid)`.
 
+## `collectives/{id}/posts`
+
+A collective's feed (`components/collective-feed.tsx`): `from` (uid), `fromName` (≤50), `text` (1–2000), `createdAt`. Members post; members read, or anyone when the collective is public; the author or the owner deletes. Read newest first (`orderBy("createdAt", "desc")`, 50).
+
 ## `chats`
 
 One conversation per pair of friends (`lib/chat.ts`), doc id = the two uids sorted and joined with `_` (same as the friendship). Fields: `members` (the two uids, sorted), `names` (uid → name), `lastText` (≤200, for the list), `lastFrom`, `updatedAt`, `lastReadAt` (uid → timestamp; unread = the other person wrote after it). Messages in `chats/{id}/messages`: `from`, `text` (1–2000), `createdAt`; sent in one batch with the chat doc update.

@@ -67,6 +67,18 @@ async function deleteOwnedData(uid: string) {
   )
     .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
     .catch(() => {})
+  // Collectives the dev account owns (posts first).
+  await getDocs(query(collection(db, "collectives"), where("owner", "==", uid)))
+    .then((owned) =>
+      Promise.all(
+        owned.docs.map(async (c) => {
+          const posts = await getDocs(collection(c.ref, "posts"))
+          await Promise.all(posts.docs.map((p) => deleteDoc(p.ref)))
+          await deleteDoc(c.ref)
+        })
+      )
+    )
+    .catch(() => {})
   // Chats: messages first, then the conversation.
   await getDocs(
     query(collection(db, "chats"), where("members", "array-contains", uid))
