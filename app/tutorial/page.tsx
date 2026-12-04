@@ -315,6 +315,7 @@ export default function TutorialPage() {
       submittingLabel="Go to dashboard"
       cancelLabel="Skip"
       onCancel={() => nav.leave("/dashboard")}
+      onHome={() => nav.leave("/dashboard")}
       onBack={nav.back}
       onSubmit={onSubmit}
     >

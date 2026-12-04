@@ -132,14 +132,14 @@ function LibraryLoreForm({
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
-  function cancel() {
+  function cancel(to?: string) {
     if (
       !editId &&
       (draft!.title.trim() || draft!.body.trim()) &&
       !window.confirm(`Discard this ${info.singular}?`)
     )
       return
-    nav.leave(library.href)
+    nav.leave(to ?? library.href)
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -192,8 +192,9 @@ function LibraryLoreForm({
       submitting={submitting}
       submitLabel={editId ? "Save" : "Create"}
       submittingLabel={editId ? "Saving…" : "Creating…"}
-      onCancel={cancel}
-      onBack={cancel}
+      onCancel={() => cancel()}
+      onHome={() => cancel("/dashboard")}
+      onBack={() => cancel()}
       onSubmit={onSubmit}
     >
       <div className="flex flex-col gap-5">
