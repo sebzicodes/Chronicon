@@ -64,7 +64,10 @@ export default function SignUpPage() {
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="name" className="text-sm font-medium">
-              Name
+              Name{" "}
+              <span className="font-normal text-muted-foreground">
+                (private: others see your @username)
+              </span>
             </label>
             <input
               id="name"

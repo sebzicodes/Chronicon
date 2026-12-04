@@ -38,6 +38,12 @@ Sign up (`/start`) goes to `/welcome` before the dashboard, which asks for usern
 
 **Access:** owner only (read/create/update/delete); rules reject unknown keys.
 
+## `handles`
+
+Public lookup from uid to username (`handles/{uid}`: `username`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
+
+**Access:** anyone signed in reads; you write only your own, and only the username your `users` doc holds (`getAfter`).
+
 ## `usernames`
 
 One doc per claimed username, doc id = the username, field `uid` (the owner). Lets the app check availability and keeps usernames unique.
@@ -80,7 +86,7 @@ One conversation per pair of friends (`lib/chat.ts`), doc id = the two uids sort
 
 ## `directory`
 
-The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `links`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
+The searchable copy of **public** profiles, doc id = `uid`: `displayName` (the **@username**, not the real name, once they have one), `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `links`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
 
 **Access:** any signed-in user reads; each user writes/deletes only their own listing.
 

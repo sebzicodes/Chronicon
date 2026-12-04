@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import type { User } from "firebase/auth"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { ProfileLink } from "@/components/profile-link"
 import { Button } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
 import { useFriendships } from "@/hooks/use-friendships"
 import {
   inviteToCollective,
@@ -78,9 +78,9 @@ export function CollectiveParty({
           return (
             <li key={uid} className="flex items-center gap-3 py-3">
               <ProfileLink uid={uid} className="flex-1">
-                <UserAvatar name={name} />
+                <PersonAvatar uid={uid} fallback={name} />
                 <span className="truncate font-medium">
-                  {name}
+                  <PersonName uid={uid} fallback={name} />
                   {uid === user.uid ? " (you)" : ""}
                 </span>
               </ProfileLink>
@@ -197,8 +197,14 @@ function InviteFriends({
         const wasInvited = collective.invited.includes(f.uid)
         return (
           <li key={f.uid} className="flex items-center gap-3 py-2">
-            <UserAvatar name={f.name} className="size-8 text-xs" />
-            <span className="min-w-0 flex-1 truncate text-sm">{f.name}</span>
+            <PersonAvatar
+              uid={f.uid}
+              fallback={f.name}
+              className="size-8 text-xs"
+            />
+            <span className="min-w-0 flex-1 truncate text-sm">
+              <PersonName uid={f.uid} fallback={f.name} />
+            </span>
             {isIn ? (
               <span className="text-xs text-muted-foreground">Member</span>
             ) : state === "sent" || (wasInvited && !state) ? (

@@ -14,7 +14,7 @@ import { CollectiveParty, JoinCollective } from "@/components/collective-party"
 import { Button } from "@/components/ui/button"
 import { useCollective } from "@/hooks/use-collectives"
 import { useProfile } from "@/hooks/use-profile"
-import { nameFor } from "@/lib/profile"
+import { publicNameFor } from "@/lib/profile"
 import { OptionList } from "@/components/form-fields"
 import {
   COLLECTIVE_PRIVACY,
@@ -57,7 +57,7 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
   const isOwner = collective.owner === user.uid
   const isMember = collective.members.includes(user.uid)
   const { profile } = useProfile(user.uid)
-  const me = { uid: user.uid, name: nameFor(user, profile ?? undefined) }
+  const me = { uid: user.uid, name: publicNameFor(user, profile) }
 
   return (
     <>

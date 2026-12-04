@@ -3,8 +3,8 @@
 import Link from "next/link"
 import type { User } from "firebase/auth"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { AppPage, PageTitle } from "@/components/app-page"
-import { UserAvatar } from "@/components/user-avatar"
 import { useChats } from "@/hooks/use-chats"
 import { useFriendships } from "@/hooks/use-friendships"
 import { cn } from "@/lib/utils"
@@ -65,7 +65,7 @@ function Chats({ user }: { user: User }) {
                   href={`/chat/${chat.uid}`}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
                 >
-                  <UserAvatar name={chat.name} />
+                  <PersonAvatar uid={chat.uid} fallback={chat.name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <p
@@ -80,7 +80,7 @@ function Chats({ user }: { user: User }) {
                             className="mr-1.5 inline-block size-2 rounded-full bg-primary"
                           />
                         ) : null}
-                        {chat.name}
+                        <PersonName uid={chat.uid} fallback={chat.name} />
                       </p>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {when(chat.updatedAt?.toMillis())}
@@ -129,8 +129,12 @@ function Chats({ user }: { user: User }) {
                   href={`/chat/${f.uid}`}
                   className="flex items-center gap-2 rounded-full border border-border py-1 pr-3 pl-1 text-sm hover:bg-muted"
                 >
-                  <UserAvatar name={f.name} className="size-7 text-xs" />
-                  {f.name}
+                  <PersonAvatar
+                    uid={f.uid}
+                    fallback={f.name}
+                    className="size-7 text-xs"
+                  />
+                  <PersonName uid={f.uid} fallback={f.name} />
                 </Link>
               </li>
             ))}

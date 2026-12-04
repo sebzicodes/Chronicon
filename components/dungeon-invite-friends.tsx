@@ -8,7 +8,7 @@ import { FriendsList } from "@/components/friends-list"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
 import { sendToInbox } from "@/lib/inbox"
-import { nameFor } from "@/lib/profile"
+import { publicNameFor } from "@/lib/profile"
 
 /**
  * The lobby's "Invite friends" section (DM only, above Begin the
@@ -32,7 +32,7 @@ export function DungeonInviteFriends({
   bare?: boolean
 }) {
   const { profile } = useProfile(user.uid)
-  const name = nameFor(user, profile ?? undefined)
+  const name = publicNameFor(user, profile)
   // Per friend: sending, sent, or failed (this visit only).
   const [sent, setSent] = useState<
     Record<string, "sending" | "sent" | "failed">

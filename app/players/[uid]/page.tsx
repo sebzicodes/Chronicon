@@ -14,10 +14,15 @@ import { SocialLinksList } from "@/components/social-links"
 import { UserAvatar } from "@/components/user-avatar"
 import { ProfileMeta } from "@/components/user-search"
 import { useFriendships } from "@/hooks/use-friendships"
+import { usePublicName } from "@/hooks/use-handle"
 import { useProfile } from "@/hooks/use-profile"
 import { db } from "@/lib/firebase"
 import { requestFriend } from "@/lib/friends"
-import { nameFor, readDirectoryEntry, type DirectoryEntry } from "@/lib/profile"
+import {
+  publicNameFor,
+  readDirectoryEntry,
+  type DirectoryEntry,
+} from "@/lib/profile"
 
 /**
  * Someone else's profile. Only what they've made public shows: a public
@@ -41,6 +46,12 @@ function PlayerProfile({ user }: { user: User }) {
     uid: string
     entry: DirectoryEntry | null
   } | null>(null)
+
+  const knownName =
+    (listing?.uid === uid ? listing.entry?.displayName : undefined) ||
+    friendships?.friendships.find((f) => f.uid === uid)?.name ||
+    "Private profile"
+  const publicName = usePublicName(uid, knownName)
 
   useEffect(() => {
     return onSnapshot(
@@ -74,13 +85,16 @@ function PlayerProfile({ user }: { user: User }) {
 
   const friendship = friendships.friendships.find((f) => f.uid === uid)
   const entry = current.entry
-  const name = entry?.displayName || friendship?.name || "Private profile"
-  const me = { uid: user.uid, name: nameFor(user, myProfile ?? undefined) }
+  const name = publicName
+  const me = { uid: user.uid, name: publicNameFor(user, myProfile) }
 
   return (
     <>
       <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        <UserAvatar name={name} className="size-24 text-3xl" />
+        <UserAvatar
+          name={name.replace(/^@/, "")}
+          className="size-24 text-3xl"
+        />
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
             {name}

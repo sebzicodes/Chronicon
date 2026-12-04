@@ -83,6 +83,7 @@ components/
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
   profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
+  person.tsx                PersonName / PersonAvatar: how anyone appears to others (@username, live), with the stored name as fallback
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
   city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
@@ -156,6 +157,7 @@ lib/
 hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
   use-require-auth.ts  useAuth + redirect to /login when signed out
+  use-handle.ts        Someone's @username by uid (shared live cache of handles/{uid}); usePublicName
   use-profile.ts       Live users/{uid} profile
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
   use-library-items.ts Live Items library list
@@ -191,6 +193,7 @@ Real, working pieces so far:
 - **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Each has privacy (Private: members/invited only; Public: listed under Discover, anyone can join), a Party (join, invite friends via inbox, leave, owner removes), a Feed, and Dungeons (DMs add theirs; shows each party). Profiles show someone's public collectives plus mutual ones.
 - **Chat**: real-time one-to-one chat between friends (`/chat`, chat bubble with unread count in the header, Chat on each friend). Unfriending stops new messages.
 - **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests, dungeon invites and collective invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
+- **Usernames are the public identity**: everyone appears to others as **@username** everywhere (profiles, lists, search, friends, chat, inbox, collectives, parties). Real names are private (only you see yours). Use `PersonName`/`PersonAvatar` to show anyone but the user, and `publicNameFor()` for names written where others will read them; `nameFor()` is the user's own name, for their own view only.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
