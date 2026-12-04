@@ -290,12 +290,12 @@ export function CreateDungeonWizard({
       hint: "The story so far, from the players' side: where they are, how they got here, what's going on. Players see only this until you reveal more. Optional.",
     },
     items: {
-      title: "Items",
-      hint: "Notable items players might find. Add as many as you like, or skip this and add them later.",
+      title: "Items & gear",
+      hint: "Items, equipment, technology and artifacts players might find, each built the same way. Add as many as you like, or skip this and add them later.",
     },
     equipment: {
-      title: "Equipment",
-      hint: "Weapons, armor, and gear available in this world. Players see this. Optional.",
+      title: "Gear for sale",
+      hint: "What gear can be bought or found in this world, in a few lines (shops, prices, what's rare). Players see this. Optional.",
     },
     powerSystem: {
       title: powerLabel,

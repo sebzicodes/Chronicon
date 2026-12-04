@@ -46,11 +46,15 @@ service cloud.firestore {
       return !('visibility' in data) || data.visibility in ['private', 'link', 'public'];
     }
 
-    // Item category and rarity; mirror lib/items.ts and lib/rarity.ts.
-    // Both optional (older items have neither).
+    // Item kind, category and rarity; mirror lib/items.ts and lib/rarity.ts.
+    // All optional (older items have none; kind is then read from category).
     function validItemTags(data) {
-      return (!('category' in data)
-          || data.category in ['weapons', 'armor', 'consumables', 'tools', 'relics', 'other'])
+      return (!('kind' in data)
+          || data.kind in ['item', 'equipment', 'technology', 'artifact'])
+        && (!('category' in data)
+          || data.category in ['weapons', 'armor', 'clothing', 'accessories',
+            'devices', 'cybernetics', 'vehicles', 'relics', 'heirlooms',
+            'consumables', 'tools', 'materials', 'treasure', 'other'])
         && (!('rarity' in data)
           || data.rarity in ['broken', 'poor', 'standard', 'rare', 'legendary', 'mythical']);
     }
@@ -178,10 +182,13 @@ service cloud.firestore {
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'description', 'durability', 'strength', 'effects', 'lore',
-              'category', 'rarity', 'visibility', 'revealed', 'revealedAt',
-              'createdAt'])
+              'kind', 'category', 'rarity', 'visibility', 'revealed',
+              'revealedAt', 'createdAt'])
           && validVisibility(request.resource.data)
           && validReveal(request.resource.data)
+          // Technology is man-made tech: not in medieval worlds.
+          && (request.resource.data.get('kind', 'item') != 'technology'
+            || dungeon(dungeonId).get('type', '') != 'medieval')
           && validItemTags(request.resource.data)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
@@ -374,7 +381,7 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(
             ['owner', 'name', 'description', 'durability', 'strength', 'effects',
-              'lore', 'category', 'rarity', 'visibility', 'createdAt'])
+              'lore', 'kind', 'category', 'rarity', 'visibility', 'createdAt'])
           && data.owner == request.auth.uid
           && validVisibility(data)
           && validItemTags(data)

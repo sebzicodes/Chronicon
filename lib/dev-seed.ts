@@ -24,7 +24,7 @@ import { db } from "@/lib/firebase"
 import { catalogFor } from "@/lib/item-catalog"
 import { BASIC_MAPS } from "@/lib/map-catalog"
 import { mapCopyFields } from "@/lib/maps"
-import type { ItemCategoryId } from "@/lib/items"
+import type { ItemCategoryId, ItemKind } from "@/lib/items"
 import type { Rarity } from "@/lib/rarity"
 import type {
   CreativeCharacterSheet,
@@ -62,6 +62,7 @@ type SeedDungeon = {
     strength: number
     effects: string
     lore: string
+    kind: ItemKind
     category: ItemCategoryId
     rarity: Rarity
   }
@@ -245,6 +246,7 @@ const DUNGEONS: SeedDungeon[] = [
       strength: 5,
       effects: "Sheds light underwater; creatures in its light can't hide.",
       lore: "Carried by the keep's last watch captain the night it sank.",
+      kind: "item",
       category: "tools",
       rarity: "rare",
     },
@@ -267,7 +269,8 @@ const DUNGEONS: SeedDungeon[] = [
       strength: 0,
       effects: "Cleans a day's water for a whole camp.",
       lore: "Everyone in Rustwater would kill for one.",
-      category: "relics",
+      kind: "technology",
+      category: "devices",
       rarity: "legendary",
     },
   },
@@ -316,6 +319,7 @@ export async function seedDevContent(uid: string) {
       strength: entry.strength,
       effects: entry.effects,
       lore: entry.lore,
+      kind: entry.kind,
       category: entry.category,
       rarity: entry.rarity,
       visibility: "private",

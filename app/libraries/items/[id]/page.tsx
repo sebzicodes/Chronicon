@@ -23,6 +23,8 @@ import { useDungeonRefs } from "@/hooks/use-library"
 import { db } from "@/lib/firebase"
 import {
   itemCategoryLabel,
+  itemFieldLabels,
+  itemKindInfo,
   pickItemFields,
   toLibraryItem,
   type LibraryItem,
@@ -87,6 +89,8 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
   // Shared by link or public: someone else's, so view only.
   const isOwner = item.owner === user.uid
 
+  const labels = itemFieldLabels(item.kind, item.category)
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <article
@@ -100,6 +104,7 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
             <h1 className="font-heading text-2xl font-semibold">{item.name}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <RarityTag value={item.rarity} />
+              <Tag>{itemKindInfo(item.kind).label}</Tag>
               {item.category !== "other" ? (
                 <Tag>{itemCategoryLabel(item.category)}</Tag>
               ) : null}
@@ -123,13 +128,15 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
 
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border border-border p-3">
-            <dt className="text-xs text-muted-foreground">Durability</dt>
+            <dt className="text-xs text-muted-foreground">
+              {labels.durability}
+            </dt>
             <dd className="font-heading text-xl font-semibold">
               {item.durability}
             </dd>
           </div>
           <div className="rounded-lg border border-border p-3">
-            <dt className="text-xs text-muted-foreground">Strength</dt>
+            <dt className="text-xs text-muted-foreground">{labels.strength}</dt>
             <dd className="font-heading text-xl font-semibold">
               {item.strength}
             </dd>
@@ -145,7 +152,7 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
         ) : null}
         {item.lore ? (
           <div>
-            <h2 className="text-sm font-medium">Lore</h2>
+            <h2 className="text-sm font-medium">{labels.lore}</h2>
             <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground italic">
               {item.lore}
             </p>

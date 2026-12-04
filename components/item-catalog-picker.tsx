@@ -5,13 +5,15 @@ import { useState } from "react"
 import { selectClass } from "@/components/form-fields"
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Button } from "@/components/ui/button"
+import { catalogFor, type CatalogItem } from "@/lib/item-catalog"
 import {
-  CATALOG_CATEGORIES,
-  catalogFor,
-  type CatalogCategory,
-  type CatalogItem,
-} from "@/lib/item-catalog"
-import { itemCategoryLabel, type ItemFields } from "@/lib/items"
+  itemCategoryLabel,
+  itemKindInfo,
+  kindsForWorld,
+  type ItemCategoryId,
+  type ItemFields,
+  type ItemKind,
+} from "@/lib/items"
 import { RARITIES, type Rarity } from "@/lib/rarity"
 import { cn } from "@/lib/utils"
 import { WORLDS, worldLabel, type WorldId } from "@/lib/worlds"
@@ -24,6 +26,7 @@ export function catalogItemFields({
   strength,
   effects,
   lore,
+  kind,
   category,
   rarity,
 }: CatalogItem): ItemFields {
@@ -34,6 +37,7 @@ export function catalogItemFields({
     strength,
     effects,
     lore,
+    kind,
     category,
     rarity,
     visibility: "private",
@@ -75,20 +79,35 @@ export function ItemCatalogPicker({
   world: fixedWorld,
   onAdd,
   addLabel = "Add",
+  initialKind = "equipment",
 }: {
   world?: WorldId
   onAdd: (item: ItemFields) => Promise<void> | void
   addLabel?: string
+  /** Kind tab to open on (e.g. the editor's current tab). */
+  initialKind?: ItemKind
 }) {
   const [chosenWorld, setChosenWorld] = useState<WorldId>("medieval")
   const world = fixedWorld ?? chosenWorld
-  const [category, setCategory] = useState<CatalogCategory>("weapons")
+  const kinds = kindsForWorld(world)
+  const [pickedKind, setKind] = useState<ItemKind>(initialKind)
+  // Technology isn't offered in medieval worlds.
+  const kind = kinds.includes(pickedKind) ? pickedKind : "equipment"
+  const kindItems = catalogFor(world).filter((item) => item.kind === kind)
+  const categories = itemKindInfo(kind).categories.filter((c) =>
+    kindItems.some((item) => item.category === c)
+  )
+  const [pickedCategory, setCategory] = useState<ItemCategoryId | null>(null)
+  const category =
+    pickedCategory && categories.includes(pickedCategory)
+      ? pickedCategory
+      : categories[0]
   const [rarity, setRarity] = useState<Rarity | "all">("all")
   const [added, setAdded] = useState<string[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const items = catalogFor(world).filter(
+  const items = kindItems.filter(
     (item) =>
       item.category === category && (rarity === "all" || item.rarity === rarity)
   )
@@ -133,12 +152,19 @@ export function ItemCatalogPicker({
         </div>
       )}
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Kind">
+        {kinds.map((id) => (
+          <Chip key={id} pressed={kind === id} onClick={() => setKind(id)}>
+            {itemKindInfo(id).plural}
+          </Chip>
+        ))}
+      </div>
       <div
         className="flex flex-wrap gap-2"
         role="group"
         aria-label="Item category"
       >
-        {CATALOG_CATEGORIES.map((id) => (
+        {categories.map((id) => (
           <Chip
             key={id}
             pressed={category === id}

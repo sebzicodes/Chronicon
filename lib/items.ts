@@ -8,16 +8,85 @@ import type { Timestamp } from "firebase/firestore"
 import { readRarity, type Rarity } from "@/lib/rarity"
 import { readVisibility, type Visibility } from "@/lib/visibility"
 
-/** Item categories. Ids are stored; mirrored in firestore.rules. */
+/**
+ * What kind of thing it is. All four are built the same way (same fields,
+ * catalog, rarity); the kind decides the categories and a few labels.
+ * - equipment: anything you equip (weapons, armor, clothing, accessories)
+ * - technology: man-made tech; not in medieval worlds
+ * - artifact: relics and rare things that matter to the story (lore required)
+ * - item: everything else (consumables, tools, materials, treasure)
+ * Ids are stored; mirrored in firestore.rules.
+ */
+export type ItemKind = "item" | "equipment" | "technology" | "artifact"
+
+/** Item categories, each belonging to one kind. Mirrored in firestore.rules. */
 export type ItemCategoryId =
-  "weapons" | "armor" | "consumables" | "tools" | "relics" | "other"
+  | "weapons"
+  | "armor"
+  | "clothing"
+  | "accessories"
+  | "devices"
+  | "cybernetics"
+  | "vehicles"
+  | "relics"
+  | "heirlooms"
+  | "consumables"
+  | "tools"
+  | "materials"
+  | "treasure"
+  | "other"
+
+export const ITEM_KINDS: {
+  id: ItemKind
+  label: string
+  plural: string
+  description: string
+  categories: ItemCategoryId[]
+}[] = [
+  {
+    id: "item",
+    label: "Item",
+    plural: "Items",
+    description: "Everything else: consumables, tools, materials, treasure.",
+    categories: ["consumables", "tools", "materials", "treasure", "other"],
+  },
+  {
+    id: "equipment",
+    label: "Equipment",
+    plural: "Equipment",
+    description: "Anything a character equips: weapons, armor, clothing.",
+    categories: ["weapons", "armor", "clothing", "accessories"],
+  },
+  {
+    id: "technology",
+    label: "Technology",
+    plural: "Technology",
+    description: "Man-made tech: devices, cybernetics, vehicles.",
+    categories: ["devices", "cybernetics", "vehicles"],
+  },
+  {
+    id: "artifact",
+    label: "Artifact",
+    plural: "Artifacts",
+    description: "Relics and rare things that matter to the story.",
+    categories: ["relics", "heirlooms"],
+  },
+]
 
 export const ITEM_CATEGORIES: { id: ItemCategoryId; label: string }[] = [
   { id: "weapons", label: "Weapons" },
   { id: "armor", label: "Armor" },
+  { id: "clothing", label: "Clothing" },
+  { id: "accessories", label: "Accessories" },
+  { id: "devices", label: "Devices" },
+  { id: "cybernetics", label: "Cybernetics" },
+  { id: "vehicles", label: "Vehicles" },
+  { id: "relics", label: "Relics" },
+  { id: "heirlooms", label: "Heirlooms" },
   { id: "consumables", label: "Consumables" },
   { id: "tools", label: "Tools & gear" },
-  { id: "relics", label: "Relics" },
+  { id: "materials", label: "Materials" },
+  { id: "treasure", label: "Treasure" },
   { id: "other", label: "Other" },
 ]
 
@@ -34,6 +103,52 @@ export function itemCategoryLabel(value: unknown) {
   return ITEM_CATEGORIES.find((c) => c.id === readItemCategory(value))!.label
 }
 
+export function isItemKind(value: unknown): value is ItemKind {
+  return ITEM_KINDS.some((k) => k.id === value)
+}
+
+/** The kind a category belongs to. */
+export function kindOfCategory(category: ItemCategoryId): ItemKind {
+  return ITEM_KINDS.find((k) => k.categories.includes(category))!.id
+}
+
+/**
+ * Reads a stored kind. Items saved before kinds existed get one from their
+ * category (weapons/armor → equipment, relics → artifact, else item).
+ */
+export function readItemKind(value: unknown, category: ItemCategoryId) {
+  return isItemKind(value) ? value : kindOfCategory(category)
+}
+
+export function itemKindInfo(kind: ItemKind) {
+  return ITEM_KINDS.find((k) => k.id === kind)!
+}
+
+/** Technology is man-made tech: not in medieval worlds. */
+export function kindsForWorld(world: string | undefined): ItemKind[] {
+  return ITEM_KINDS.map((k) => k.id).filter(
+    (k) => k !== "technology" || world !== "medieval"
+  )
+}
+
+/** Per-kind wording for the shared fields. */
+export function itemFieldLabels(kind: ItemKind, category: ItemCategoryId) {
+  return {
+    durability: category === "consumables" ? "Uses" : "Durability",
+    strength:
+      kind === "equipment"
+        ? "Strength (damage or protection)"
+        : kind === "technology"
+          ? "Power"
+          : "Strength",
+    lore: kind === "artifact" ? "Story significance" : "Lore",
+    lorePlaceholder:
+      kind === "artifact"
+        ? "Why it matters: who made it, what it's tied to, what happens if it's found…"
+        : "Where it came from, who carried it…",
+  }
+}
+
 export type ItemFields = {
   name: string
   description: string
@@ -45,6 +160,7 @@ export type ItemFields = {
   effects: string
   /** Optional — "" when unset. */
   lore: string
+  kind: ItemKind
   category: ItemCategoryId
   /** lib/rarity.ts; missing on older items = standard. */
   rarity: Rarity
@@ -62,6 +178,7 @@ export type ItemFormValues = {
   strength: string
   effects: string
   lore: string
+  kind: ItemKind
   category: ItemCategoryId
   rarity: Rarity
   visibility: Visibility
@@ -74,6 +191,7 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
   strength: "",
   effects: "",
   lore: "",
+  kind: "item",
   category: "other",
   rarity: "standard",
   visibility: "private",
@@ -89,6 +207,7 @@ export function itemToForm(item: ItemFields): ItemFormValues {
     strength: String(item.strength),
     effects: item.effects,
     lore: item.lore,
+    kind: item.kind,
     category: item.category,
     rarity: item.rarity,
     visibility: item.visibility,
@@ -137,6 +256,13 @@ export function parseItemForm(
       ok: false,
       error: `Strength must be a whole number from 0 to ${ITEM_STAT_MAX}.`,
     }
+  if (form.kind === "artifact" && !form.lore.trim())
+    return {
+      ok: false,
+      error: "Say why this artifact matters to the story.",
+    }
+  if (!itemKindInfo(form.kind).categories.includes(form.category))
+    return { ok: false, error: "Pick a category for this kind." }
 
   return {
     ok: true,
@@ -147,6 +273,7 @@ export function parseItemForm(
       strength,
       effects: form.effects.trim(),
       lore: form.lore.trim(),
+      kind: form.kind,
       category: form.category,
       rarity: form.rarity,
       visibility: form.visibility,
@@ -156,12 +283,14 @@ export function parseItemForm(
 
 /** Just the stored fields — drops ids, timestamps, or anything else extra. */
 export function pickItemFields(
-  item: Omit<ItemFields, "visibility" | "category" | "rarity"> & {
+  item: Omit<ItemFields, "visibility" | "kind" | "category" | "rarity"> & {
     visibility?: unknown
+    kind?: unknown
     category?: unknown
     rarity?: unknown
   }
 ): ItemFields {
+  const category = readItemCategory(item.category)
   return {
     name: item.name,
     description: item.description,
@@ -171,7 +300,8 @@ export function pickItemFields(
     lore: item.lore,
     // Items made before categories and rarity existed are "other" and
     // standard.
-    category: readItemCategory(item.category),
+    category,
+    kind: readItemKind(item.kind, category),
     rarity: readRarity(item.rarity),
     // Items made before the setting existed are private.
     visibility: readVisibility(item.visibility),
@@ -199,6 +329,7 @@ export function toLibraryItem(
       strength: Number(data.strength ?? 0),
       effects: String(data.effects ?? ""),
       lore: String(data.lore ?? ""),
+      kind: data.kind,
       category: data.category,
       rarity: data.rarity,
       visibility: data.visibility,
