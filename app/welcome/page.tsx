@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import type { User } from "firebase/auth"
 
 import { Field, inputClass, OptionList } from "@/components/form-fields"
+import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
 import { useRequireAuth } from "@/hooks/use-require-auth"
@@ -147,14 +148,12 @@ function WelcomeForm({
             htmlFor="city"
             hint="Optional. Helps players near you find a table."
           >
-            <input
+            <CityInput
               id="city"
-              autoComplete="address-level2"
               maxLength={CITY_MAX}
               value={city}
-              onChange={(event) => setCity(event.target.value)}
-              placeholder="Austin, TX"
-              className={inputClass}
+              onChange={setCity}
+              placeholder="Start typing your city…"
             />
           </Field>
 

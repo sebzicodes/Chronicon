@@ -10,6 +10,7 @@ import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
 import { ProfileMeta } from "@/components/user-search"
 import { UserAvatar } from "@/components/user-avatar"
+import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
 import { auth, db } from "@/lib/firebase"
@@ -263,14 +264,12 @@ function ProfileForm({
       </div>
 
       <Field label="City" htmlFor="city" hint="Optional.">
-        <input
+        <CityInput
           id="city"
-          autoComplete="address-level2"
           maxLength={CITY_MAX}
           value={city}
-          onChange={(event) => setCity(event.target.value)}
-          placeholder="Austin, TX"
-          className={`${inputClass} h-9`}
+          onChange={setCity}
+          placeholder="Start typing your city…"
         />
       </Field>
 
