@@ -141,7 +141,7 @@ export function DevSignInButton() {
         displayName: DEV_NAME,
         experience: "experienced" as const,
         city: "Austin, TX",
-        visibility: "public" as const,
+        visibility: "private" as const,
       }
       await saveProfileDetails(user.uid, null, {
         ...details,
