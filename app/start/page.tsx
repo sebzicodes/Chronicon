@@ -4,11 +4,10 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
-import { doc, serverTimestamp, setDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
-import { auth, db } from "@/lib/firebase"
+import { auth } from "@/lib/firebase"
 import { NAME_MAX } from "@/lib/profile"
 
 const inputClass =
@@ -33,18 +32,11 @@ export default function SignUpPage() {
         email,
         password
       )
-      const displayName = name.trim()
-      // The name feeds the avatar initials. Save it to Auth and start the
-      // users/{uid} profile; a failed profile write shouldn't block sign up,
-      // since the profile page can create it later.
-      await updateProfile(user, { displayName })
-      await setDoc(doc(db, "users", user.uid), {
-        displayName,
-        bio: "",
-        tags: [],
-        createdAt: serverTimestamp(),
-      }).catch(() => {})
-      router.push("/welcome")
+      // Only the sign-in itself exists so far. The Chronicon account (the
+      // users/{uid} profile, everything else) is made on /welcome, after the
+      // email is verified and the authenticator app is set up.
+      await updateProfile(user, { displayName: name.trim() })
+      router.push("/security/setup?next=/welcome")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
       setSubmitting(false)

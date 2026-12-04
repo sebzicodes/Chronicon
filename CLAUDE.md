@@ -27,7 +27,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 - **Fonts**: Geist (sans) + JetBrains Mono, loaded via `next/font/google` in `app/layout.tsx`.
 - **Theming**: `next-themes` via `components/theme-provider.tsx` (dark mode toggle already wired up — press `d` to toggle on the current placeholder page).
 - **Backend**: **Firebase**, wired up via the client SDK in `lib/firebase.ts`.
-  - **Auth**: email/password only for now (Firebase Auth). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
+  - **Auth**: email/password plus **required two-factor authentication with an authenticator app** (TOTP via Firebase Auth multi-factor; needs the Identity Platform upgrade; see `documentation/two-factor.md`). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
   - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
   - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`), plus `firestore.indexes.json` for composite indexes (deploy with `npx firebase-tools deploy --only firestore:indexes`). Deploy rules with `npx firebase-tools deploy --only firestore:rules` (rules take up to a minute to apply); run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
@@ -44,7 +44,8 @@ app/                  Next.js App Router
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
-  welcome/page.tsx    After sign up, before the dashboard: username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
+  security/setup/page.tsx  Required 2FA setup: verify email, then scan a QR code into an authenticator app and confirm a code; signed-in pages send accounts without 2FA here
+  welcome/page.tsx    After sign up and 2FA setup, before the dashboard (creates the profile): username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
   tutorial/page.tsx   Step-by-step walkthrough (WizardFrame): tabletop RPG basics (roles, dice, a scene, Strict vs Creative), then the app (dashboard, making a character, joining, running a game); linked from the dashboard
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
   dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (Strict / Creative buttons open a list of that system's template for every world type; tapping one creates the whole dungeon and opens its lobby; ?templates=strict|creative), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
@@ -161,10 +162,11 @@ lib/
   links.ts            Profile links: normalize a pasted URL, recognise the site (icon id, label, account name), read older platform maps
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
+  two-factor.ts        TOTP 2FA: enroll, remove, sign-in resolver, error messages, dev-account exemption (next dev only)
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
 hooks/
   use-auth.ts          Client hook wrapping Firebase's onAuthStateChanged
-  use-require-auth.ts  useAuth + redirect to /login when signed out
+  use-require-auth.ts  useAuth + redirect to /login when signed out, and to /security/setup when the account has no 2FA (allowWithoutTwoFactor only for setup itself)
   use-handle.ts        Someone's @username by uid (shared live cache of handles/{uid}); usePublicName
   use-profile.ts       Live users/{uid} profile
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
@@ -195,7 +197,7 @@ If a new file is added to `documentation/`, add a matching entry to `appendix.md
 Real, working pieces so far:
 
 - **Landing page** at `app/page.tsx` (see `documentation/branding.md` for the copy/content decisions) — marketing/informational, CTA now actually wired up (see below).
-- **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc, then `/welcome` asks for username, D&D experience, city and profile privacy before the dashboard.
+- **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile only (the `users/{uid}` profile doc is created on `/welcome`, after 2FA), then `/security/setup` (verify email + authenticator app, before the account is made), then `/welcome` asks for username, D&D experience, city and profile privacy and creates the profile, before the dashboard. Sign in asks for the authenticator code.
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
 - **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Each has privacy (Private: members/invited only; Public: listed under Discover, anyone can join), a Party (join, invite friends via inbox, leave, owner removes), a Feed, and Dungeons (DMs add theirs; shows each party). Profiles show someone's public collectives plus mutual ones.

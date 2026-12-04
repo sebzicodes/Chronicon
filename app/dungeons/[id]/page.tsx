@@ -42,7 +42,7 @@ import {
 import { readVisibility } from "@/lib/visibility"
 import { notesRef, writeNotes, type DungeonNotes } from "@/lib/dungeon-notes"
 import { OptionList } from "@/components/form-fields"
-import { useAuth } from "@/hooks/use-auth"
+import { useRequireAuth } from "@/hooks/use-require-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
 import { useOpenSections } from "@/hooks/use-open-sections"
 import { db } from "@/lib/firebase"
@@ -110,7 +110,7 @@ function DungeonLobby() {
   const [createdSection, createdId] = (
     useSearchParams().get("created") ?? ""
   ).split("/")
-  const { user, loading } = useAuth()
+  const { user, loading } = useRequireAuth()
   const router = useRouter()
 
   const [dungeon, setDungeon] = useState<DungeonDoc | null>(null)
