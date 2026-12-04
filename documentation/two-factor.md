@@ -10,7 +10,18 @@ Every account must use two-factor authentication (2FA) with an **authenticator a
 - **Sign in:** `/login` → password → Firebase throws `auth/multi-factor-auth-required` → the page asks for the code (`resolveTotpSignIn`).
 - **Gate:** `useRequireAuth()` (used by `AppPage` and every full-screen page) sends signed-in accounts without an enrolled authenticator to `/security/setup?next=…`. Only `/security/setup` opts out (`allowWithoutTwoFactor`). Existing accounts are sent to setup on their next visit.
 - **New phone:** Profile → Two-factor authentication → "Set up a new authenticator" removes the old one and goes straight to setup (Firebase may ask for a recent sign in).
-- **Lost phone:** no self-service recovery yet. An admin removes the factor in the Firebase console (Authentication → user → Multi-factor), then the user sets up again on next sign in.
+- **Backup codes (lost phone):** setup ends with step 3, ten one-time codes (`ABCDE-FGHJK`, about 50 bits each, from an alphabet without 0/O/1/I/L) shown once with Copy / Download (`components/backup-codes-panel.tsx`). Only salted SHA-256 hashes are stored, at `recovery/{uid}` (`lib/backup-codes.ts`; owner reads to count, and replaces the whole set). Profile → Two-factor shows how many are left and **Make new codes** (old ones stop working).
+- **Using one:** at sign in, the code screen has "Lost your phone? Use a backup code". The browser posts email + password + code to `app/api/recover` (server, `firebase-admin`): it checks the password with Firebase (a right password with 2FA on comes back as `mfaPendingCredential`), uses up the code in a transaction (5 wrong codes lock recovery for 15 minutes), and removes the account's second factor. The browser then signs in with the password and goes to setup for the new phone (and new codes).
+- **No codes left / no key:** an admin removes the factor in the Firebase console (Authentication → user → Multi-factor), then the user sets up again on next sign in.
+
+### The server key (one time)
+
+`app/api/recover` signs in to Firebase as the project's **service account**, a secret key:
+
+1. Firebase console → ⚙️ Project settings → **Service accounts** → **Generate new private key** (downloads a JSON file). Keep it secret; never commit it (`.gitignore` blocks the usual file names).
+2. Put the whole JSON, on one line, in the `FIREBASE_SERVICE_ACCOUNT` environment variable: in `.env.local` for `next dev`, and in Vercel → Project → Settings → Environment Variables for the live site (then redeploy).
+
+Without it the route answers "Backup codes aren't switched on yet" (codes can still be made; they work once the key is set). `lib/server/firebase-admin.ts` reads it.
 
 Helpers live in `lib/two-factor.ts`.
 

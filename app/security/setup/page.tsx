@@ -10,9 +10,11 @@ import {
 } from "firebase/auth"
 import QRCode from "qrcode"
 
+import { BackupCodesPanel } from "@/components/backup-codes-panel"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { Button } from "@/components/ui/button"
 import { useRequireAuth } from "@/hooks/use-require-auth"
+import { createBackupCodes } from "@/lib/backup-codes"
 import { auth } from "@/lib/firebase"
 import {
   finishTotpEnrollment,
@@ -61,22 +63,75 @@ function Setup() {
   const [, setVersion] = useState(0)
   const refresh = () => setVersion((v) => v + 1)
 
+  // After the authenticator: step 3, the backup codes, shown once.
+  const [stage, setStage] = useState<"setup" | "codes">("setup")
+  const [codes, setCodes] = useState<string[] | null>(null)
+  const [codesError, setCodesError] = useState<string | null>(null)
+
   const done = Boolean(user && hasTwoFactor(user))
   useEffect(() => {
-    if (done) router.replace(next)
-  }, [done, next, router])
+    if (done && stage === "setup") router.replace(next)
+  }, [done, stage, next, router])
 
-  if (loading || !user || done)
+  function makeCodes(u: User) {
+    setStage("codes")
+    setCodesError(null)
+    createBackupCodes(u.uid)
+      .then(setCodes)
+      .catch((err) =>
+        setCodesError(
+          err instanceof Error ? err.message : "Couldn't make backup codes."
+        )
+      )
+  }
+
+  if (loading || !user || (done && stage === "setup"))
     return (
       <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
         Loading…
       </div>
     )
 
+  if (stage === "codes")
+    return (
+      <Shell>
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Step 3 of 3
+        </p>
+        <h1 className="mt-1 font-heading text-xl font-semibold">
+          Save your backup codes
+        </h1>
+        <div className="mt-4 flex flex-col gap-4">
+          {codes ? (
+            <BackupCodesPanel codes={codes} email={user.email} />
+          ) : codesError ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-destructive">{codesError}</p>
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={() => makeCodes(user)}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Making your codes…</p>
+          )}
+          <Button
+            disabled={!codes && !codesError}
+            onClick={() => router.replace(next)}
+          >
+            {codes ? "I've saved them, continue" : "Skip for now"}
+          </Button>
+        </div>
+      </Shell>
+    )
+
   return (
     <Shell>
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Step {user.emailVerified ? 2 : 1} of 2
+        Step {user.emailVerified ? 2 : 1} of 3
       </p>
       <h1 className="mt-1 font-heading text-xl font-semibold">
         Secure your account
@@ -88,7 +143,7 @@ function Setup() {
       </p>
       <div className="mt-6">
         {user.emailVerified ? (
-          <EnrollAuthenticator user={user} onDone={refresh} />
+          <EnrollAuthenticator user={user} onDone={() => makeCodes(user)} />
         ) : (
           <VerifyEmail user={user} onVerified={refresh} />
         )}

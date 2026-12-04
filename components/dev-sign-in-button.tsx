@@ -56,6 +56,7 @@ async function deleteOwnedData(uid: string) {
   await deleteDoc(doc(db, "users", uid)).catch(() => {})
   await deleteDoc(doc(db, "directory", uid)).catch(() => {})
   await deleteDoc(doc(db, "handles", uid)).catch(() => {})
+  await deleteDoc(doc(db, "recovery", uid)).catch(() => {})
   // Inbox and friendships (tolerate failure before their rules are deployed).
   await getDocs(collection(db, "users", uid, "inbox"))
     .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))

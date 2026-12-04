@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { auth } from "@/lib/firebase"
+import { redeemBackupCode } from "@/lib/backup-codes"
 import {
   resolveTotpSignIn,
   twoFactorErrorMessage,
@@ -30,6 +31,9 @@ export default function LoginPage() {
   // Set once the password is right and the account needs its 2FA code.
   const [resolver, setResolver] = useState<MultiFactorResolver | null>(null)
   const [code, setCode] = useState("")
+  // Lost phone: sign in with a backup code instead.
+  const [usingBackup, setUsingBackup] = useState(false)
+  const [backupCode, setBackupCode] = useState("")
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -65,6 +69,75 @@ export default function LoginPage() {
     }
   }
 
+  async function onBackupCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      // The server checks the password and code, then removes the lost
+      // authenticator; this sign in then goes through without a code and
+      // the app sends them to set up their new phone.
+      await redeemBackupCode(email, password, backupCode)
+      await signInWithEmailAndPassword(auth, email, password)
+      router.push("/security/setup?next=/dashboard")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't use that code.")
+      setSubmitting(false)
+    }
+  }
+
+  if (resolver && usingBackup) {
+    return (
+      <div className="flex min-h-svh items-center justify-center px-6">
+        <div className="w-full max-w-sm rounded-xl border border-border bg-card p-8 text-card-foreground">
+          <h1 className="font-heading text-xl font-semibold">
+            Use a backup code
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Enter one of the backup codes you saved when you set up two-factor
+            (like ABCDE-FGHJK). It removes your old authenticator so you can set
+            up your new phone right after.
+          </p>
+          <form onSubmit={onBackupCode} className="mt-6 flex flex-col gap-4">
+            <input
+              aria-label="Backup code"
+              autoFocus
+              autoCapitalize="characters"
+              autoCorrect="off"
+              autoComplete="one-time-code"
+              spellCheck={false}
+              maxLength={20}
+              value={backupCode}
+              onChange={(event) => setBackupCode(event.target.value)}
+              placeholder="ABCDE-FGHJK"
+              className={`${inputClass} text-center font-mono tracking-widest uppercase`}
+            />
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            <Button
+              type="submit"
+              disabled={
+                submitting ||
+                backupCode.replace(/[^a-z0-9]/gi, "").length !== 10
+              }
+            >
+              {submitting ? "Checking…" : "Use backup code"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setUsingBackup(false)
+                setError(null)
+              }}
+            >
+              Use my authenticator app instead
+            </Button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
   if (resolver) {
     return (
       <div className="flex min-h-svh items-center justify-center px-6">
@@ -98,10 +171,16 @@ export default function LoginPage() {
               Back
             </Button>
           </form>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Lost access to your authenticator app? Contact support to reset
-            two-factor authentication on your account.
-          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setUsingBackup(true)
+              setError(null)
+            }}
+            className="mt-6 text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Lost your phone? Use a backup code
+          </button>
         </div>
       </div>
     )

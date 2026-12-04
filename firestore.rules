@@ -522,6 +522,22 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
+    // Two-factor backup codes (lib/backup-codes.ts): salted SHA-256 hashes
+    // only, never the codes. The owner reads (to count them) and replaces the
+    // whole set. Redeeming happens on the server (app/api/recover, Admin SDK,
+    // which bypasses these rules and also keeps the attempt counter).
+    match /recovery/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['salt', 'hashes', 'createdAt'])
+        && request.resource.data.salt is string
+        && request.resource.data.salt.size() == 32
+        && request.resource.data.hashes is list
+        && request.resource.data.hashes.size() <= 10;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     // Handles (lib/profile.ts): public uid → username (+ profile picture), so the app shows
     // everyone by @username (real names stay private). Anyone signed in reads;
     // you write only your own, and only the username your profile holds.
