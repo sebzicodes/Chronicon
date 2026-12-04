@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils"
 /** One conversation with a friend: messages live, composer at the bottom. */
 export default function ChatThreadPage() {
   return (
-    <AppPage back={{ href: "/chat", label: "Chat" }}>
+    <AppPage back={{ href: "/chat", label: "Messaging Lounge" }}>
       {(user) => <Thread user={user} />}
     </AppPage>
   )
