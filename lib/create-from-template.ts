@@ -1,5 +1,5 @@
 // Creates a complete dungeon from a template (lib/dungeon-templates) in one
-// go: the dungeon doc, then its items, NPCs, creatures, lore and
+// go: the dungeon doc, then its items, maps, NPCs, creatures, lore and
 // backstories. Everything starts private; the DM shares what they want from
 // the lobby.
 
@@ -15,6 +15,7 @@ import {
 import { catalogItemFields } from "@/components/item-catalog-picker"
 import {
   templateItems,
+  templateMaps,
   type DungeonTemplate,
   type TemplateEntity,
 } from "@/lib/dungeon-templates"
@@ -22,6 +23,7 @@ import type { OwnedEntity } from "@/hooks/use-library"
 import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
 import { writeNotes } from "@/lib/dungeon-notes"
 import { db } from "@/lib/firebase"
+import { mapCopyFields } from "@/lib/maps"
 import { withTimeout } from "@/lib/save"
 
 /** Stored as `sourceId` on NPC/creature copies that came from a template. */
@@ -74,6 +76,16 @@ export async function createDungeonFromTemplate(
   templateItems(template).forEach((item, i) =>
     batch.set(sub("items", `template-${i}`), {
       ...catalogItemFields(item),
+      createdAt: serverTimestamp(),
+    })
+  )
+
+  // World map, regions, then every town and place to explore.
+  templateMaps(template).forEach((map, i) =>
+    batch.set(sub("maps", `template-${i}`), {
+      ...mapCopyFields(map),
+      visibility: "private",
+      sourceId: TEMPLATE_SOURCE_ID,
       createdAt: serverTimestamp(),
     })
   )
