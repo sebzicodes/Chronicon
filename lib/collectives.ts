@@ -14,6 +14,27 @@ import {
 
 import { db } from "@/lib/firebase"
 
+/** Private: members only. Public: anyone signed in can see and find it. */
+export type CollectivePrivacy = "private" | "public"
+
+export const COLLECTIVE_PRIVACY: {
+  id: CollectivePrivacy
+  label: string
+  description: string
+}[] = [
+  {
+    id: "private",
+    label: "Private",
+    description: "Only members can see the page. People join by invite.",
+  },
+  {
+    id: "public",
+    label: "Public",
+    description:
+      "Anyone can find it under Discover and see the page, and anyone can join.",
+  },
+]
+
 export const COLLECTIVE_NAME_MAX = 60
 export const COLLECTIVE_DESCRIPTION_MAX = 1000
 
@@ -26,6 +47,7 @@ export type Collective = {
   members: string[]
   /** uid → display name, for listing members without reading profiles. */
   memberNames: Record<string, string>
+  privacy: CollectivePrivacy
   createdAt: Timestamp | null
 }
 
@@ -40,6 +62,7 @@ export function readCollective(
     owner: String(data.owner ?? ""),
     members: Array.isArray(data.members) ? (data.members as string[]) : [],
     memberNames: (data.memberNames ?? {}) as Record<string, string>,
+    privacy: data.privacy === "public" ? "public" : "private",
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
 }
@@ -60,7 +83,7 @@ export function validateCollective(fields: {
 /** Creates a collective with the user as owner and only member. */
 export async function createCollective(
   me: { uid: string; name: string },
-  fields: { name: string; description: string }
+  fields: { name: string; description: string; privacy: CollectivePrivacy }
 ) {
   const ref = doc(collection(db, "collectives"))
   await setDoc(ref, {
@@ -69,6 +92,7 @@ export async function createCollective(
     owner: me.uid,
     members: [me.uid],
     memberNames: { [me.uid]: me.name },
+    privacy: fields.privacy,
     createdAt: serverTimestamp(),
   })
   return ref.id
@@ -82,6 +106,10 @@ export function updateCollective(
     name: fields.name.trim(),
     description: fields.description.trim(),
   })
+}
+
+export function setCollectivePrivacy(id: string, privacy: CollectivePrivacy) {
+  return updateDoc(doc(db, "collectives", id), { privacy })
 }
 
 export function deleteCollective(id: string) {

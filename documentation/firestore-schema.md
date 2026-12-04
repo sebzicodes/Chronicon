@@ -56,9 +56,9 @@ One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and jo
 
 ## `collectives`
 
-Groups with their own page (`lib/collectives.ts`, `/collectives`). Fields: `name` (1–60), `description` (≤1000), `owner` (uid), `members` (uids; the Party, owner included), `memberNames` (uid → name), `createdAt`.
+Groups with their own page (`lib/collectives.ts`, `/collectives`). Fields: `name` (1–60), `description` (≤1000), `owner` (uid), `members` (uids; the Party, owner included), `memberNames` (uid → name), `privacy` (`private` default: members only, join by invite; `public`: anyone signed in can see it and find it under Discover), `createdAt`.
 
-**Access:** members read; anyone creates one with themselves as owner and only member; the owner edits name/description and deletes. Listed with `where("members", "array-contains", uid)`.
+**Access:** members read; public ones anyone signed in reads and lists (Discover queries `where("privacy", "==", "public")`); anyone creates one with themselves as owner and only member; the owner edits name/description/privacy and deletes. Listed with `where("members", "array-contains", uid)`.
 
 ## `chats`
 

@@ -10,9 +10,9 @@ import { UserGroup03Icon } from "@hugeicons/core-free-icons"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { CollectiveForm } from "@/components/collective-form"
 import { Button } from "@/components/ui/button"
-import { useMyCollectives } from "@/hooks/use-collectives"
+import { useMyCollectives, usePublicCollectives } from "@/hooks/use-collectives"
 import { useProfile } from "@/hooks/use-profile"
-import { createCollective } from "@/lib/collectives"
+import { createCollective, type Collective } from "@/lib/collectives"
 import { nameFor } from "@/lib/profile"
 
 /** Collectives dashboard: the ones you're in, and Create a collective. */
@@ -28,6 +28,7 @@ function Collectives({ user }: { user: User }) {
   const router = useRouter()
   const { profile } = useProfile(user.uid)
   const mine = useMyCollectives(user.uid)
+  const discover = usePublicCollectives(user.uid)
   const [creating, setCreating] = useState(false)
 
   return (
@@ -48,6 +49,7 @@ function Collectives({ user }: { user: User }) {
             New collective
           </h2>
           <CollectiveForm
+            withPrivacy
             submitLabel="Create"
             onCancel={() => setCreating(false)}
             onSubmit={async (fields) => {
@@ -73,33 +75,67 @@ function Collectives({ user }: { user: User }) {
             You&apos;re not in a collective yet. Create one for your group.
           </p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {mine.collectives.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/collectives/${c.id}`}
-                  className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:bg-muted"
-                >
-                  <div className="flex items-center gap-2">
-                    <HugeiconsIcon icon={UserGroup03Icon} className="size-5" />
-                    <p className="font-heading font-semibold">{c.name}</p>
-                  </div>
-                  {c.description ? (
-                    <p className="line-clamp-2 text-sm text-muted-foreground">
-                      {c.description}
-                    </p>
-                  ) : null}
-                  <p className="text-xs text-muted-foreground">
-                    {c.members.length}{" "}
-                    {c.members.length === 1 ? "member" : "members"}
-                    {c.owner === user.uid ? " · You own it" : ""}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <CollectiveGrid collectives={mine.collectives} uid={user.uid} />
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-sm font-semibold">Discover</h2>
+          <p className="text-sm text-muted-foreground">
+            Public collectives you can look at and join.
+          </p>
+        </div>
+        {discover?.error ? (
+          <p className="text-sm text-destructive">{discover.error}</p>
+        ) : null}
+        {!discover ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : discover.collectives.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No other public collectives yet.
+          </p>
+        ) : (
+          <CollectiveGrid collectives={discover.collectives} uid={user.uid} />
         )}
       </section>
     </>
+  )
+}
+
+function CollectiveGrid({
+  collectives,
+  uid,
+}: {
+  collectives: Collective[]
+  uid: string
+}) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {collectives.map((c) => (
+        <li key={c.id}>
+          <Link
+            href={`/collectives/${c.id}`}
+            className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:bg-muted"
+          >
+            <div className="flex items-center gap-2">
+              <HugeiconsIcon icon={UserGroup03Icon} className="size-5" />
+              <p className="font-heading font-semibold">{c.name}</p>
+            </div>
+            {c.description ? (
+              <p className="line-clamp-2 text-sm text-muted-foreground">
+                {c.description}
+              </p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {c.members.length} {c.members.length === 1 ? "member" : "members"}
+              {" · "}
+              {c.privacy === "public" ? "Public" : "Private"}
+              {c.owner === uid ? " · You own it" : ""}
+            </p>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

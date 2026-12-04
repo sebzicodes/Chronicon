@@ -64,8 +64,8 @@ app/                  Next.js App Router
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
-  collectives/page.tsx       Collectives dashboard: yours + Create a collective
-  collectives/[id]/page.tsx  A collective's page: name, description, owner can edit/delete
+  collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
+  collectives/[id]/page.tsx  A collective's page: name, description; owner edits, sets privacy (private/public), deletes
   chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header

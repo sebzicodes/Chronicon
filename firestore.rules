@@ -568,12 +568,15 @@ service cloud.firestore {
     }
 
     // Collectives (lib/collectives.ts): groups with their own page. The
-    // creator is the owner and first member; only members can see it. The
-    // owner edits and deletes it.
+    // creator is the owner and first member. Private ones only members see;
+    // public ones anyone signed in can see and find. The owner edits
+    // (including privacy) and deletes it.
     match /collectives/{collectiveId} {
       function validCollective(data) {
         return data.keys().hasOnly(
-            ['name', 'description', 'owner', 'members', 'memberNames', 'createdAt'])
+            ['name', 'description', 'owner', 'members', 'memberNames', 'privacy',
+              'createdAt'])
+          && (!('privacy' in data) || data.privacy in ['private', 'public'])
           && data.name is string
           && data.name.size() > 0
           && data.name.size() <= 60
@@ -583,7 +586,10 @@ service cloud.firestore {
           && data.memberNames is map;
       }
 
-      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      // Members see it; public ones anyone signed in can see and list.
+      allow read: if signedIn()
+        && (request.auth.uid in resource.data.members
+          || resource.data.privacy == 'public');
       allow create: if signedIn()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members == [request.auth.uid]
