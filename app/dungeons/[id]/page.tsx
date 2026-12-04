@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useState, type FormEvent } from "react"
 import {
+  ArrowDown01Icon,
   BookOpen01Icon,
   Mail01Icon,
   MaskTheaterIcon,
@@ -15,6 +16,7 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import type { User } from "firebase/auth"
 import { deleteField, doc, onSnapshot, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
@@ -39,6 +41,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
 import { useOpenSections } from "@/hooks/use-open-sections"
 import { db } from "@/lib/firebase"
+import { cn } from "@/lib/utils"
 import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
 import { isWorldId } from "@/lib/worlds"
 import {
@@ -224,7 +227,6 @@ function DungeonLobby() {
     ? dungeon.system
     : undefined
   const powerLabel = powerSystemLabel(dungeon?.type)
-  const playerCount = dungeon?.players?.length ?? 0
   const highlight = (section: string) =>
     createdSection === section ? createdId : undefined
 
@@ -296,7 +298,6 @@ function DungeonLobby() {
 
   const allSections = [
     "story",
-    "players",
     "your-character",
     "lore",
     "backstory",
@@ -584,67 +585,6 @@ function DungeonLobby() {
                   />
                 </AccordionSection>
               </SectionGroup>
-
-              <SectionGroup
-                title="Your table"
-                note="Who's playing, and getting them in before you begin"
-              >
-                <AccordionSection
-                  {...section("players")}
-                  icon={UserGroupIcon}
-                  title="Players"
-                  summary={
-                    playerCount === 0
-                      ? "No one has joined yet · Invite your party"
-                      : "Who's joined, their characters, and invites"
-                  }
-                  count={playerCount}
-                >
-                  <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-muted-foreground">
-                          {playerCount === 0
-                            ? "Share the invite link with your party, or invite friends below."
-                            : `${playerCount} player${playerCount === 1 ? "" : "s"} joined.`}
-                        </p>
-                        <Button size="sm" onClick={copyInviteLink}>
-                          {copied ? "Link copied!" : "Copy invite link"}
-                        </Button>
-                      </div>
-                      <PartyList dungeonId={id} />
-                    </div>
-                    <div className="flex flex-col gap-2 border-t border-border pt-4">
-                      <h3 className="flex items-center gap-2 text-sm font-semibold">
-                        <HugeiconsIcon icon={Mail01Icon} className="size-4" />
-                        Invite friends
-                      </h3>
-                      <DungeonInviteFriends
-                        user={user}
-                        dungeonId={id}
-                        dungeonName={dungeon.name}
-                        players={dungeon.players ?? []}
-                        bare
-                      />
-                    </div>
-                  </div>
-                </AccordionSection>
-                <AccordionSection
-                  {...section("your-character")}
-                  icon={Sword01Icon}
-                  title="Your character"
-                  summary="Play a character of your own here (optional)"
-                  count={null}
-                >
-                  <YourCharacter
-                    user={user}
-                    dungeonId={id}
-                    system={system}
-                    world={world}
-                    bare
-                  />
-                </AccordionSection>
-              </SectionGroup>
             </div>
           ) : (
             <div className="flex flex-col gap-8">
@@ -728,7 +668,16 @@ function DungeonLobby() {
             </section>
           ) : null}
 
-          {isMaster ? <StartGame players={playerCount} /> : null}
+          {isMaster ? (
+            <Lobby
+              user={user}
+              dungeonId={id}
+              dungeonName={dungeon.name}
+              players={dungeon.players ?? []}
+              copied={copied}
+              onCopyLink={copyInviteLink}
+            />
+          ) : null}
         </>
       )}
     </div>
@@ -773,41 +722,108 @@ function DraftBanner() {
 }
 
 /**
- * The lobby's last step. Live play (map, session log, dice) isn't built
- * yet, so for now this only says so.
+ * The DM's lobby, at the bottom of the page: who's joined (and their
+ * characters), the invite link, inviting friends, and Begin the Adventure.
+ * Live play (map, session log, dice) isn't built yet, so beginning only
+ * says so for now.
  */
-function StartGame({ players }: { players: number }) {
+function Lobby({
+  user,
+  dungeonId,
+  dungeonName,
+  players,
+  copied,
+  onCopyLink,
+}: {
+  user: User
+  dungeonId: string
+  dungeonName: string
+  players: string[]
+  copied: boolean
+  onCopyLink: () => void
+}) {
   const [pressed, setPressed] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  const count = players.length
+
   return (
-    <section className="flex flex-col items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-6 text-center">
-      <h2 className="font-heading text-lg font-semibold">
-        Ready when your party is
-      </h2>
-      <p className="max-w-md text-sm text-muted-foreground">
-        {players === 0
-          ? "Everything's in place. Invite your friends or share the invite link so your players can join."
-          : `${players} player${players === 1 ? " is" : "s are"} in. Begin when everyone's at the table.`}
-      </p>
-      <Button
-        size="lg"
-        className="px-6"
-        disabled={players === 0}
-        onClick={() => setPressed(true)}
-      >
-        Begin the Adventure
-      </Button>
-      {players === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          At least one player needs to join before you can begin.
-        </p>
-      ) : null}
-      {pressed && players > 0 ? (
-        <p className="max-w-md text-xs text-muted-foreground">
-          Live sessions (the map with fog of war, the voice session log and the
-          dice roller) are on their way. Until then, run the game with
-          everything on this page.
-        </p>
-      ) : null}
+    <section
+      id="lobby"
+      className="flex scroll-mt-6 flex-col gap-5 rounded-xl border border-primary/40 bg-primary/5 p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+            <HugeiconsIcon icon={UserGroupIcon} className="size-5" />
+          </div>
+          <div>
+            <h2 className="font-heading text-lg font-semibold">Lobby</h2>
+            <p className="text-sm text-muted-foreground">
+              {count === 0
+                ? "No one has joined yet. Share the invite link or invite friends."
+                : `${count} player${count === 1 ? " is" : "s are"} in.`}
+            </p>
+          </div>
+        </div>
+        <Button size="sm" onClick={onCopyLink}>
+          {copied ? "Link copied!" : "Copy invite link"}
+        </Button>
+      </div>
+
+      <PartyList dungeonId={dungeonId} />
+
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <button
+          type="button"
+          aria-expanded={inviting}
+          onClick={() => setInviting((open) => !open)}
+          className="flex items-center justify-between gap-2 text-left text-sm font-semibold"
+        >
+          <span className="flex items-center gap-2">
+            <HugeiconsIcon icon={Mail01Icon} className="size-4" />
+            Invite friends
+          </span>
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            className={cn(
+              "size-4 text-muted-foreground transition-transform",
+              inviting && "rotate-180"
+            )}
+          />
+        </button>
+        {inviting ? (
+          <DungeonInviteFriends
+            user={user}
+            dungeonId={dungeonId}
+            dungeonName={dungeonName}
+            players={players}
+            bare
+          />
+        ) : null}
+      </div>
+
+      <div className="flex flex-col items-center gap-3 border-t border-border pt-5 text-center">
+        <Button
+          size="lg"
+          className="px-6"
+          disabled={count === 0}
+          onClick={() => setPressed(true)}
+        >
+          Begin the Adventure
+        </Button>
+        {count === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            At least one player needs to join before you can begin.
+          </p>
+        ) : null}
+        {pressed && count > 0 ? (
+          <p className="max-w-md text-xs text-muted-foreground">
+            Live sessions (the map with fog of war, the voice session log and
+            the dice roller) are on their way. Until then, run the game with
+            everything on this page.
+          </p>
+        ) : null}
+      </div>
     </section>
   )
 }
