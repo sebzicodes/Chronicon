@@ -83,7 +83,8 @@ components/
   theme-provider.tsx        next-themes wrapper
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, Messaging Lounge + inbox icons, avatar → /profile (a gear → /settings while on your own profile or Settings)
-  user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  user-avatar.tsx           Avatar: profile picture (src) or initials in a circle
+  profile-photo-picker.tsx  Your profile's big avatar with Add / Change / Remove photo
   profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
   message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
   notifications-toggle.tsx  Message notifications on/off for this device, with iPhone (Home Screen) / blocked explanations
@@ -156,6 +157,7 @@ lib/
   chat.ts             Chat between friends (chats/{pairId} + messages): send, mark read, unread
   inbox.ts            Inbox messages (users/{uid}/inbox): send, mark read, delete
   friends.ts          Friendships (friendships/{a_b}): request, accept, remove
+  profile-photo.ts    Profile pictures: square-crop + shrink to a 256px JPEG data URL in the browser, saved on handles/{uid}
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   firebase.ts          Firebase app/auth/Firestore init (config hardcoded, see Tech stack)
@@ -200,7 +202,7 @@ Real, working pieces so far:
 - **Messaging Lounge** (chat): real-time one-to-one messages between friends (`/chat`, chat bubble with unread count in the header, Message on each friend). Unfriending stops new messages.
 - **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests, dungeon invites and collective invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Usernames are the public identity**: everyone appears to others as **@username** everywhere (profiles, lists, search, friends, chat, inbox, collectives, parties). Real names are private (only you see yours). Use `PersonName`/`PersonAvatar` to show anyone but the user, and `publicNameFor()` for names written where others will read them; `nameFor()` is the user's own name, for their own view only.
-- **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
+- **Profile** (`/profile`): profile picture (tap the avatar: add/change/remove; shown everywhere you appear, initials otherwise), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Items & gear**: every item has a **kind** (Item, Equipment, Technology, Artifact; Technology not in medieval worlds), all built the same way, plus a category from that kind and a rarity (Broken, Poor, Standard, Rare, Legendary, Mythical: grey → red → green → orange → purple → white), shown as a colored label and a glow on its card. A built-in catalog has items per world type × category, fewer at each rarity (6/5/4/3/2/1). Items live in dungeons (wizard + dashboard) and in the Items library (Libraries → Items). See `documentation/items.md`.
@@ -215,7 +217,7 @@ Real, working pieces so far:
 
 - **Maps** (see `documentation/maps.md`): maps are data drawn as SVG (no uploads) at five scales: city (small), region (medium), world (large), solar system (extra large), galaxy (max); each world type only gets the scales that fit it (no solar systems in medieval). Built-in basic maps per world × scale, a Maps library (Libraries → Maps), and a Maps section in the lobby: Import from library (your maps + templates), Import from public, Delete, and reveal to players with Link/Public.
 
-Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
+Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, templated NPCs/creatures, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
 
 ## Local preview after every change
 

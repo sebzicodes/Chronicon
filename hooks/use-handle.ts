@@ -10,6 +10,7 @@ import { db } from "@/lib/firebase"
 // for as long as anything on the page shows that person.
 type Entry = {
   username: string | null | undefined
+  photo: string | null
   listeners: Set<() => void>
   unsubscribe: (() => void) | null
 }
@@ -18,7 +19,12 @@ const cache = new Map<string, Entry>()
 function subscribe(uid: string, onChange: () => void) {
   let entry = cache.get(uid)
   if (!entry) {
-    entry = { username: undefined, listeners: new Set(), unsubscribe: null }
+    entry = {
+      username: undefined,
+      photo: null,
+      listeners: new Set(),
+      unsubscribe: null,
+    }
     cache.set(uid, entry)
   }
   entry.listeners.add(onChange)
@@ -27,8 +33,13 @@ function subscribe(uid: string, onChange: () => void) {
     e.unsubscribe = onSnapshot(
       doc(db, "handles", uid),
       (snapshot) => {
-        const value = snapshot.data()?.username
-        e.username = typeof value === "string" && value ? value : null
+        const data = snapshot.data()
+        e.username =
+          typeof data?.username === "string" && data.username
+            ? data.username
+            : null
+        e.photo =
+          typeof data?.photo === "string" && data.photo ? data.photo : null
         e.listeners.forEach((l) => l())
       },
       () => {
@@ -46,17 +57,27 @@ function subscribe(uid: string, onChange: () => void) {
   }
 }
 
-/**
- * Someone's username, live: a string, null when they haven't picked one,
- * undefined while loading.
- */
-export function useHandle(uid: string | undefined) {
+function useEntry(uid: string | undefined) {
   const [, setTick] = useState(0)
   useEffect(() => {
     if (!uid) return
     return subscribe(uid, () => setTick((t) => t + 1))
   }, [uid])
-  return uid ? cache.get(uid)?.username : null
+  return uid ? cache.get(uid) : undefined
+}
+
+/**
+ * Someone's username, live: a string, null when they haven't picked one,
+ * undefined while loading.
+ */
+export function useHandle(uid: string | undefined) {
+  const entry = useEntry(uid)
+  return uid ? entry?.username : null
+}
+
+/** Someone's profile picture (a small JPEG data URL), or null. */
+export function usePhoto(uid: string | undefined) {
+  return useEntry(uid)?.photo ?? null
 }
 
 /**

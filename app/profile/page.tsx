@@ -10,7 +10,7 @@ import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
 import { PLATFORM_ICONS, SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
-import { UserAvatar } from "@/components/user-avatar"
+import { ProfilePhotoPicker } from "@/components/profile-photo-picker"
 import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
@@ -65,10 +65,10 @@ function ProfileDashboard({ user }: { user: User }) {
   return (
     <>
       <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        {/* Profile picture: initials until photo uploads exist. */}
-        <UserAvatar
+        <ProfilePhotoPicker
+          user={user}
           name={profile?.username || name}
-          className="size-24 text-3xl"
+          hasUsername={Boolean(profile?.username)}
         />
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
