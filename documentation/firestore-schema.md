@@ -57,6 +57,16 @@ The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `name
 
 **Access:** any signed-in user reads; each user writes/deletes only their own listing.
 
+## `maps`
+
+The Maps library (`lib/maps.ts`, `lib/map-actions.ts`, `/libraries/maps`). Fields: `owner`, `name` (1–100), `world` (a world type), `scale` (`city` / `region` / `world` / `system` / `galaxy`, and only the ones the world allows: `scaleFitsWorld` in rules), `description` (≤2000), `seed` (number; the picture is drawn from it), `markers` (≤40 of `{name, x, y, kind, note?}`, x/y 0–100), `visibility`, `sourceId` (where it was copied from), `createdAt`. See `documentation/maps.md`.
+
+**Access:** like the Items library: owner reads/writes; link/public readable by anyone signed in; only public ones listable (Import from public queries `visibility == "public"` and `world`).
+
+## `dungeons/{id}/maps`
+
+A dungeon's maps: the same fields minus `owner`. The world must equal the dungeon's `type`. Master reads/writes all; anyone who can see the dungeon reads link/public ones (players' Maps section). Deleted with the dungeon (`DUNGEON_SUBCOLLECTIONS`).
+
 ## `dungeons`
 
 Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → rule system → world story → items → equipment → technology/magic → sharing. Option ids/labels live in `lib/dungeon-options.ts` and `lib/systems.ts`.

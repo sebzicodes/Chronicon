@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase"
 
 export type DungeonCounts = {
   items: number
+  maps: number
   npcs: number
   creatures: number
   lore: number
@@ -28,7 +29,7 @@ export function useDungeonCounts(dungeonId: string, enabled: boolean) {
       setCounts((prev) => ({ ...prev, ...patch }))
     const sub = (name: string) => collection(db, "dungeons", dungeonId, name)
     const unsubscribers = [
-      ...(["items", "npcs", "creatures", "party"] as const).map((name) =>
+      ...(["items", "maps", "npcs", "creatures", "party"] as const).map((name) =>
         onSnapshot(
           sub(name),
           (snapshot) => set({ [name]: snapshot.size }),

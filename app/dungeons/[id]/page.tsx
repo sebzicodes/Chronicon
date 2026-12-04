@@ -7,6 +7,7 @@ import {
   ArrowDown01Icon,
   BookOpen01Icon,
   Mail01Icon,
+  MapsIcon,
   MaskTheaterIcon,
   MonsterIcon,
   Package01Icon,
@@ -25,6 +26,10 @@ import { DungeonEntityList } from "@/components/dungeon-entity-list"
 import { DungeonItemsPanel } from "@/components/dungeon-items-panel"
 import { DungeonInviteFriends } from "@/components/dungeon-invite-friends"
 import { DungeonLorePanel } from "@/components/dungeon-lore-panel"
+import {
+  DungeonMapsPanel,
+  DungeonSharedMaps,
+} from "@/components/dungeon-maps-panel"
 import { PartyList, YourCharacter } from "@/components/dungeon-party-panel"
 import {
   SharedItems,
@@ -302,6 +307,7 @@ function DungeonLobby() {
     "lore",
     "backstory",
     "items",
+    "maps",
     "npcs",
     "creatures",
     "have",
@@ -528,6 +534,26 @@ function DungeonLobby() {
                 >
                   <DungeonItemsPanel dungeonId={id} world={world} bare />
                 </AccordionSection>
+                <AccordionSection
+                  {...section("maps")}
+                  icon={MapsIcon}
+                  title="Maps"
+                  summary="The world, its regions and every place to explore"
+                  count={counts.maps}
+                >
+                  {world ? (
+                    <DungeonMapsPanel
+                      user={user}
+                      dungeonId={id}
+                      world={world}
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      This dungeon has no world type, so maps can&apos;t be
+                      matched to it.
+                    </p>
+                  )}
+                </AccordionSection>
               </SectionGroup>
 
               <SectionGroup
@@ -615,6 +641,15 @@ function DungeonLobby() {
                   count={null}
                 >
                   <SharedKnowledge dungeonId={id} />
+                </AccordionSection>
+                <AccordionSection
+                  {...section("maps")}
+                  icon={MapsIcon}
+                  title="Maps"
+                  summary="The maps your DM has shared"
+                  count={null}
+                >
+                  <DungeonSharedMaps dungeonId={id} />
                 </AccordionSection>
               </SectionGroup>
 
