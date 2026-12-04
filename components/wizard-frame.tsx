@@ -106,6 +106,7 @@ export function WizardFrame({
   submittingLabel,
   cancelLabel = "Cancel",
   onCancel,
+  onHome,
   onBack,
   onSubmit,
   children,
@@ -122,11 +123,17 @@ export function WizardFrame({
   submittingLabel: string
   cancelLabel?: string
   onCancel: () => void
+  /**
+   * Leaves for the main dashboard (the Chronicon wordmark). Defaults to
+   * asking before throwing away a half-finished wizard, then going there.
+   */
+  onHome?: () => void
   onBack: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   children: React.ReactNode
 }) {
   const isLastStep = stepIndex === stepTitles.length - 1
+  const router = useRouter()
 
   // Start each step at the top of the page.
   useEffect(() => {
@@ -138,7 +145,32 @@ export function WizardFrame({
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-6 py-4">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-sm font-medium">{heading}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={
+                  onHome ??
+                  (() => {
+                    if (
+                      stepIndex > 0 &&
+                      !window.confirm(
+                        "Leave for the dashboard? This won't be saved."
+                      )
+                    )
+                      return
+                    router.push("/dashboard")
+                  })
+                }
+                className="font-heading text-sm font-semibold tracking-tight hover:underline"
+                aria-label="Chronicon: go to the dashboard"
+              >
+                Chronicon
+              </button>
+              <span className="text-muted-foreground" aria-hidden="true">
+                /
+              </span>
+              <p className="truncate text-sm font-medium">{heading}</p>
+            </div>
             <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
               {cancelLabel}
             </Button>

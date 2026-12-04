@@ -91,7 +91,7 @@ components/
   new-entity-page.tsx       Auth gate + query-param presets for the creation routes
   entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)
   sheet-view.tsx            Read-only sheet for any kind × system
-  wizard-frame.tsx          Full-screen step layout (progress, Back/Next) shared by all creation wizards; useWizardHistory makes browser/phone back go back a step (leave via nav.leave(), not router.push)
+  wizard-frame.tsx          Full-screen step layout (progress, Back/Next, "Chronicon" wordmark → dashboard via onHome) shared by all creation wizards; useWizardHistory makes browser/phone back go back a step (leave via nav.leave(), not router.push)
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
   form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
@@ -200,6 +200,10 @@ The user previews changes on their phone over local Wi-Fi. After **every** chang
    - Off the home Wi-Fi (preferred, private): Tailscale on both the Mac and the phone, same account. Phone URL: `http://<Mac's Tailscale IP>:3000/<path>`; get the IP with `/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4`. `allowedDevOrigins` already covers `100.*.*.*` and `*.ts.net`.
    - Off the home Wi-Fi (public link): run `cloudflared tunnel --url http://localhost:3000` (installed via Homebrew) and send the random `https://*.trycloudflare.com` URL it prints. It changes every time the tunnel restarts. If the tunnel is already running in its own terminal, get its URL with `curl -s http://127.0.0.1:$(lsof -a -p $(pgrep cloudflared) -iTCP -sTCP:LISTEN -Fn | sed -n "s/^n.*://p")/quicktunnel`. The URL is public, and anyone who opens it can use the Dev sign in button.
 3. To get in quickly, use the **Dev sign in** button on `/login` or `/start`. It's dev-only, and its credentials are in the gitignored `.env.local`. Every press resets the account to brand new: it deletes the dev user's profile, library (characters/NPCs/creatures) and dungeons (and their items/NPCs/creatures/party), deletes the Firebase user, and recreates it (as "Dev Adventurer", `@dev_adventurer`, Experienced, Austin TX, **private** profile, so it stays out of the Players list) with a fresh uid, then seeds sample content from `lib/dev-seed.ts`: per rule system, one dungeon (with an item and the matching NPC/creature added), plus one character, NPC and creature in the library (Strict = medieval, Creative = post-apocalyptic), six catalog items in the Items library, one per rarity, a lore entry and a backstory in their libraries, region + world maps in the Maps library, and the world's basic city map in each dungeon. Add to that file when new content types land.
+
+## Navigation convention
+
+Every signed-in screen must have a way back to the main dashboard: `AppPage`/`AppHeader` (wordmark → `/dashboard`) for normal pages, the wordmark in `WizardFrame` for full-screen wizards (pass `onHome` that asks before discarding and leaves via `nav.leave("/dashboard")`). Only `/welcome` has none, on purpose: the dashboard sends you back until it's filled in.
 
 ## Mobile conventions
 

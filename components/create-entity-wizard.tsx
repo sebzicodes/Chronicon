@@ -185,7 +185,7 @@ export function CreateEntityWizard({
   const isLastStep = stepIndex >= steps.length - 1
   const builderStep = builderSteps.find((s) => s.id === step.id)
 
-  function cancel() {
+  function cancel(to?: string) {
     const started =
       name.trim() ||
       (system && system !== presetSystem) ||
@@ -195,11 +195,12 @@ export function CreateEntityWizard({
       : `Discard this ${singular}?`
     if ((editing || started) && !window.confirm(prompt)) return
     nav.leave(
-      dungeonId
-        ? `/dungeons/${dungeonId}`
-        : info
-          ? `/libraries/${info.collection}`
-          : "/libraries"
+      to ??
+        (dungeonId
+          ? `/dungeons/${dungeonId}`
+          : info
+            ? `/libraries/${info.collection}`
+            : "/libraries")
     )
   }
 
@@ -354,7 +355,8 @@ export function CreateEntityWizard({
       submitting={submitting}
       submitLabel={editing ? "Save changes" : `Create ${singular}`}
       submittingLabel={editing ? "Saving…" : "Creating…"}
-      onCancel={cancel}
+      onCancel={() => cancel()}
+      onHome={() => cancel("/dashboard")}
       onBack={nav.back}
       onSubmit={onSubmit}
     >

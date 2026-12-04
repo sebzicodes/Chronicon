@@ -130,7 +130,7 @@ export function CreateDungeonWizard({
     setDraft((prev) => ({ ...prev, [key]: value }))
   }
 
-  function cancel() {
+  function cancel(to?: string) {
     const hasWork =
       draft.items.length > 0 ||
       itemUnsaved ||
@@ -139,9 +139,10 @@ export function CreateDungeonWizard({
       )
     if (hasWork && !window.confirm("Discard this dungeon?")) return
     nav.leave(
-      forEntity
-        ? `/dungeons?use=${forEntity.info.collection}/${forEntity.entity.id}`
-        : "/dungeons"
+      to ??
+        (forEntity
+          ? `/dungeons?use=${forEntity.info.collection}/${forEntity.entity.id}`
+          : "/dungeons")
     )
   }
 
@@ -322,7 +323,8 @@ export function CreateDungeonWizard({
       submitting={submitting}
       submitLabel="Create dungeon"
       submittingLabel="Creating…"
-      onCancel={cancel}
+      onCancel={() => cancel()}
+      onHome={() => cancel("/dashboard")}
       onBack={nav.back}
       onSubmit={onSubmit}
     >

@@ -128,14 +128,14 @@ function LoreForm() {
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
-  function cancel() {
+  function cancel(to?: string) {
     if (
       !editId &&
       (draft!.title.trim() || draft!.body.trim()) &&
       !window.confirm(`Discard this ${info.singular}?`)
     )
       return
-    nav.leave(`/dungeons/${dungeonId}#${draft!.kind}`)
+    nav.leave(to ?? `/dungeons/${dungeonId}#${draft!.kind}`)
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -196,8 +196,9 @@ function LoreForm() {
       submitting={submitting}
       submitLabel={editId ? "Save" : "Create"}
       submittingLabel={editId ? "Saving…" : "Creating…"}
-      onCancel={cancel}
-      onBack={cancel}
+      onCancel={() => cancel()}
+      onHome={() => cancel("/dashboard")}
+      onBack={() => cancel()}
       onSubmit={onSubmit}
     >
       <div className="flex flex-col gap-5">

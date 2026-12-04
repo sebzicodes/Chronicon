@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { arrayUnion, doc, getDoc, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
+import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/hooks/use-auth"
 import { db } from "@/lib/firebase"
 
@@ -71,26 +72,29 @@ export default function JoinDungeonPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 px-6">
-      <h1 className="font-heading text-2xl font-semibold">
-        You&apos;ve been invited to a dungeon
-      </h1>
-      <p className="text-sm text-muted-foreground">
-        Join to see the world your DM has built. Choosing a character to bring
-        along is coming soon.
-      </p>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex gap-2">
-        <Button onClick={join} disabled={joining}>
-          {joining ? "Joining…" : "Join dungeon"}
-        </Button>
-        <Link
-          href="/dungeons"
-          className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-        >
-          Not now
-        </Link>
-      </div>
+    <div className="flex min-h-svh flex-col">
+      <AppHeader user={user} />
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 px-6 py-8">
+        <h1 className="font-heading text-2xl font-semibold">
+          You&apos;ve been invited to a dungeon
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Join to see the world your DM has built. Choosing a character to bring
+          along is coming soon.
+        </p>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        <div className="flex gap-2">
+          <Button onClick={join} disabled={joining}>
+            {joining ? "Joining…" : "Join dungeon"}
+          </Button>
+          <Link
+            href="/dungeons"
+            className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
+          >
+            Not now
+          </Link>
+        </div>
+      </main>
     </div>
   )
 }
