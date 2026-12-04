@@ -35,6 +35,7 @@ const LIBRARY_COLLECTIONS = [
   "creatures",
   "items",
   "lore",
+  "maps",
 ] as const
 
 /**

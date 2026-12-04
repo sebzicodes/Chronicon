@@ -25,6 +25,7 @@ export const DRAFT_LIFETIME_MS = 24 * 60 * 60 * 1000
 // the parent is gone).
 export const DUNGEON_SUBCOLLECTIONS = [
   "items",
+  "maps",
   "npcs",
   "creatures",
   "lore",

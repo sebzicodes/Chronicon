@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  MapsIcon,
   MaskTheaterIcon,
   MonsterIcon,
   Package01Icon,
@@ -58,6 +59,12 @@ const libraries: Library[] = [
     body: "Weapons, relics and loot with their stats, rarity and lore.",
     icon: Package01Icon,
     href: "/libraries/items",
+  },
+  {
+    title: "Maps",
+    body: "Cities, regions, worlds and star systems, ready to drop into a dungeon.",
+    icon: MapsIcon,
+    href: "/libraries/maps",
   },
 ]
 

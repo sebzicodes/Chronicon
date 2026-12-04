@@ -55,6 +55,29 @@ service cloud.firestore {
           || data.rarity in ['broken', 'poor', 'standard', 'rare', 'legendary', 'mythical']);
     }
 
+    // Maps (lib/maps.ts): a scale the world type allows (SCALES_BY_WORLD)
+    // and the shared fields of a library or dungeon map.
+    function scaleFitsWorld(world, scale) {
+      return scale in ['city', 'region', 'world']
+        || (scale == 'system' && world in ['future-civ', 'type-2-civ'])
+        || (scale == 'galaxy' && world == 'type-2-civ');
+    }
+
+    function validMapFields(data) {
+      return validVisibility(data)
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 100
+        && data.world in worlds()
+        && scaleFitsWorld(data.world, data.scale)
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.seed is number
+        && data.markers is list
+        && data.markers.size() <= 40
+        && (!('sourceId' in data) || data.sourceId is string);
+    }
+
     function isShared(data) {
       return data.get('visibility', 'private') in ['link', 'public'];
     }
@@ -162,6 +185,23 @@ service cloud.firestore {
           && request.resource.data.strength <= 9999
           && request.resource.data.effects is string
           && request.resource.data.lore is string;
+      }
+
+      // Maps (lib/map-actions.ts): copies from the library, the built-in
+      // templates or public maps. The master sees and edits all; anyone who
+      // can see the dungeon sees revealed (link/public) ones. A map's world
+      // must be the dungeon's.
+      match /maps/{mapId} {
+        allow read: if isMasterOf(dungeonId)
+          || (resource.data.visibility in ['link', 'public']
+            && canSeeDungeon(dungeonId));
+        allow delete: if isMasterOf(dungeonId);
+        allow create, update: if isMasterOf(dungeonId)
+          && request.resource.data.keys().hasOnly(
+            ['name', 'world', 'scale', 'description', 'seed', 'markers',
+              'visibility', 'sourceId', 'createdAt'])
+          && validMapFields(request.resource.data)
+          && request.resource.data.world == dungeon(dungeonId).get('type', '');
       }
 
       // The DM's private notes (lib/dungeon-notes.ts): world story and
@@ -344,6 +384,31 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
         && validLibraryItem();
+    }
+
+    // Maps library (lib/map-actions.ts): maps the user owns. Owner-only
+    // unless shared: link/public ones can be opened by anyone signed in,
+    // and only public ones appear in queries (Import from public).
+    match /maps/{mapId} {
+      function validLibraryMap() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(
+            ['owner', 'name', 'world', 'scale', 'description', 'seed', 'markers',
+              'visibility', 'sourceId', 'createdAt'])
+          && data.owner == request.auth.uid
+          && validMapFields(data);
+      }
+
+      allow get: if signedIn()
+        && (resource.data.owner == request.auth.uid || isShared(resource.data));
+      allow list: if signedIn()
+        && (resource.data.owner == request.auth.uid
+          || resource.data.visibility == 'public');
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && validLibraryMap();
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && validLibraryMap();
     }
 
     // Lore and Backstories libraries (lib/library-lore.ts): the same fields as a dungeon's

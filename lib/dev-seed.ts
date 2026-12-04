@@ -5,6 +5,8 @@
 //   - a character, an NPC and a creature in the library
 //   - six items in the Items library, one per rarity
 //   - a lore entry and a backstory in the Lore / Backstories libraries
+//   - region + world maps in the Maps library, and the world's city map in
+//     each dungeon
 // Everything is written as the signed-in dev user, so firestore.rules apply
 // exactly as they would for content made through the wizards.
 
@@ -20,6 +22,8 @@ import type { EntityCollection } from "@/lib/entities"
 import { writeNotes } from "@/lib/dungeon-notes"
 import { db } from "@/lib/firebase"
 import { catalogFor } from "@/lib/item-catalog"
+import { BASIC_MAPS } from "@/lib/map-catalog"
+import { mapCopyFields } from "@/lib/maps"
 import type { ItemCategoryId } from "@/lib/items"
 import type { Rarity } from "@/lib/rarity"
 import type {
@@ -62,6 +66,14 @@ type SeedDungeon = {
     rarity: Rarity
   }
 }
+
+// Maps library seed (lib/map-catalog.ts ids).
+const DEV_MAPS = [
+  "basic.medieval.region",
+  "basic.medieval.world",
+  "basic.post-apocalyptic.region",
+  "basic.post-apocalyptic.world",
+]
 
 // ---- Strict (5E SRD 5.2), medieval ---------------------------------------
 
@@ -326,6 +338,18 @@ export async function seedDevContent(uid: string) {
     visibility: "private",
     createdAt: serverTimestamp(),
   })
+  // Maps library: the basic region and world maps for each seeded world.
+  for (const id of DEV_MAPS) {
+    const map = BASIC_MAPS.find((m) => m.id === id)
+    if (!map) continue
+    library.set(doc(collection(db, "maps")), {
+      ...mapCopyFields(map),
+      owner: uid,
+      visibility: "private",
+      sourceId: `catalog:${map.id}`,
+      createdAt: serverTimestamp(),
+    })
+  }
   await library.commit()
 
   // Dungeon docs must exist before their subcollections: those rules read
@@ -360,6 +384,18 @@ export async function seedDevContent(uid: string) {
           sheet: entity.sheet,
           visibility: "private",
           sourceId: entity.ref.id,
+          createdAt: serverTimestamp(),
+        })
+      }
+      // The world's basic city map, as Import from library would add it.
+      const cityMap = BASIC_MAPS.find(
+        (m) => m.id === `basic.${dungeon.type}.city`
+      )
+      if (cityMap) {
+        contents.set(doc(collection(ref, "maps")), {
+          ...mapCopyFields(cityMap),
+          visibility: "private",
+          sourceId: `catalog:${cityMap.id}`,
           createdAt: serverTimestamp(),
         })
       }

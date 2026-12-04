@@ -16,6 +16,7 @@ This is the index for everything in `documentation/`. Check here first before se
 - [Mission — For Dungeon Masters](./mission-dm.md) — What Chronicon specifically hopes to achieve for DMs. Read this when working on DM-facing features (dungeon/campaign building, session continuity, prep tools).
 - [Game Systems](./game-systems.md) — The two rule systems (Strict = 5E SRD, Creative = original 2d6 moves), how world types rename options and add details on top, what each wizard step builds, how compatibility with dungeons works, and the legal basis (CC BY attribution, what content may and may not be added). Read before adding or changing any rules content.
 - [Items](./items.md) — Item rarity levels (Broken → Mythical), categories, and the built-in item catalog per world type (how it's structured, how counts are enforced, how stats are derived). Read before adding catalog items or changing rarity.
+- [Maps](./maps.md) — How maps work: data + seed drawn as SVG (no uploads), the five scales and which world types get which, marker kinds, the built-in and template maps, and where maps live (Maps library, dungeon lobby). Read before touching maps or the future fog-of-war map.
 - [Firestore Schema](./firestore-schema.md) — The actual Firestore data model: collections, fields, and the access rules in `firestore.rules`. Read this before adding or changing anything that reads/writes Firestore.
 
 <!--
