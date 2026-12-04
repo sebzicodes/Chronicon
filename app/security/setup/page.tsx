@@ -10,6 +10,7 @@ import {
 } from "firebase/auth"
 import QRCode from "qrcode"
 
+import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { BackupCodesPanel } from "@/components/backup-codes-panel"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { Button } from "@/components/ui/button"
@@ -281,15 +282,12 @@ function EnrollAuthenticator({
   return (
     <form onSubmit={confirm} className="flex flex-col gap-4">
       <h2 className="font-semibold">Set up your authenticator app</h2>
-      <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
-        <li>
-          On iPhone, Apple Passwords can hold the code: scan the QR code with
-          the Camera or tap the link below. Or use any authenticator app (Google
-          Authenticator, Microsoft Authenticator, 1Password, Authy…).
-        </li>
-        <li>Scan this QR code with it, or enter the key by hand.</li>
-        <li>Type the 6-digit code it shows.</li>
-      </ol>
+      <p className="text-sm text-muted-foreground">
+        You&apos;ll scan the QR code below with an authenticator: your
+        phone&apos;s built-in Passwords app on iPhone, or a free app like Google
+        Authenticator. Then type the 6-digit code it shows.
+      </p>
+      <AuthenticatorHelp mode="setup" />
 
       {!secret && !error ? (
         <p className="text-sm text-muted-foreground">Preparing…</p>

@@ -91,6 +91,7 @@ components/
   profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
   message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
   notifications-toggle.tsx  Message notifications on/off for this device, with iPhone (Home Screen) / blocked explanations
+  authenticator-help.tsx    Device-aware how-to for 2FA (set up / find your code), on sign up, setup and the sign-in code screen
   person.tsx                PersonName / PersonAvatar: how anyone appears to others (@username, live), with the stored name as fallback
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)

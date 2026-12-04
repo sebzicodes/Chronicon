@@ -9,6 +9,7 @@ import {
 } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
+import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { auth } from "@/lib/firebase"
@@ -151,6 +152,7 @@ export default function LoginPage() {
           </p>
           <form onSubmit={onCode} className="mt-6 flex flex-col gap-4">
             <TotpCodeInput value={code} onChange={setCode} />
+            <AuthenticatorHelp mode="signin" collapsed />
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button
               type="submit"
