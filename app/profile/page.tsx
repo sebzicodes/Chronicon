@@ -8,7 +8,7 @@ import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
-import { SocialLinksList } from "@/components/social-links"
+import { PLATFORM_ICONS, SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
 import { UserAvatar } from "@/components/user-avatar"
 import { CityInput } from "@/components/city-input"
@@ -336,8 +336,13 @@ function ProfileForm({
           <div key={platform.id} className="flex items-center gap-3">
             <label
               htmlFor={`link-${platform.id}`}
-              className="w-20 shrink-0 text-sm"
+              className="flex w-24 shrink-0 items-center gap-1.5 text-sm"
             >
+              <HugeiconsIcon
+                icon={PLATFORM_ICONS[platform.id]}
+                className="size-4"
+                aria-hidden="true"
+              />
               {platform.label}
             </label>
             <input
