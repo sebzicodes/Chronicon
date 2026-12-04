@@ -16,7 +16,7 @@ import {
 } from "firebase/firestore"
 
 import { Field, inputClass, textareaClass } from "@/components/form-fields"
-import { VisibilityPicker } from "@/components/visibility"
+import { PublicWordsWarning, VisibilityPicker } from "@/components/visibility"
 import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
 import { useRequireAuth } from "@/hooks/use-require-auth"
 import {
@@ -32,6 +32,7 @@ import {
   type LibraryLoreKind,
 } from "@/lib/library-lore"
 import { withTimeout } from "@/lib/save"
+import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
 
 function Loading() {
@@ -65,7 +66,12 @@ export function LibraryLoreFormPage({ kind }: { kind: LibraryLoreKind }) {
   )
 }
 
-type Draft = { title: string; body: string; visibility: Visibility }
+type Draft = {
+  title: string
+  body: string
+  visibility: Visibility
+  rating: Rating
+}
 
 function LibraryLoreForm({
   user,
@@ -79,7 +85,9 @@ function LibraryLoreForm({
   const editId = useSearchParams().get("edit")
 
   const [draft, setDraft] = useState<Draft | null>(
-    editId ? null : { title: "", body: "", visibility: "private" }
+    editId
+      ? null
+      : { title: "", body: "", visibility: "private", rating: "general" }
   )
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -120,6 +128,7 @@ function LibraryLoreForm({
           title: entry.title,
           body: entry.body,
           visibility: entry.visibility,
+          rating: entry.rating,
         })
       })
       .catch(() => setLoadError("That entry doesn't exist, or it isn't yours."))
@@ -156,10 +165,14 @@ function LibraryLoreForm({
       title: draft.title.trim(),
       body: draft.body.trim(),
       visibility: draft.visibility,
+      rating: draft.rating,
     }
     try {
       if (editId) {
-        await withTimeout(updateDoc(doc(db, "lore", editId), fields))
+        // Unlisted until it's checked again (lib/moderation).
+        await withTimeout(
+          updateDoc(doc(db, "lore", editId), { ...fields, listed: false })
+        )
         nav.leave(`${library.href}?updated=${editId}`)
       } else {
         newId.current ??= doc(collection(db, "lore")).id
@@ -231,6 +244,12 @@ function LibraryLoreForm({
           <VisibilityPicker
             value={draft.visibility}
             onChange={(visibility) => update("visibility", visibility)}
+            rating={draft.rating}
+            onRatingChange={(rating) => update("rating", rating)}
+          />
+          <PublicWordsWarning
+            visibility={draft.visibility}
+            text={`${draft.title}\n${draft.body}`}
           />
         </Field>
       </div>

@@ -51,10 +51,13 @@ export async function setDungeonMapVisibility(
 export async function addMapToLibrary(
   uid: string,
   map: MapFields,
-  sourceId: string
+  sourceId: string,
+  /** A copy keeps the original's rating (lib/moderation). */
+  rating: "general" | "mature" = "general"
 ) {
   const ref = await addDoc(collection(db, "maps"), {
     ...mapCopyFields(map),
+    rating,
     owner: uid,
     visibility: "private",
     sourceId,

@@ -99,8 +99,54 @@ service cloud.firestore {
         && (!('revealedAt' in data) || data.revealedAt is timestamp);
     }
 
+    // The "listed" gate (lib/moderation/publishing.ts,
+    // documentation/moderation.md): Public alone isn't enough to be seen
+    // publicly; the server also has to have checked and `listed` it. Only
+    // the server (firebase-admin, which bypasses these rules) sets listed to
+    // true or writes `moderation`; clients only ever write listed == false.
+    function isPublicListed(data) {
+      return data.get('visibility', 'private') == 'public'
+        && data.get('listed', false) == true;
+    }
+
+    // Link: anyone with the link. Public: only once it's listed.
     function isShared(data) {
-      return data.get('visibility', 'private') in ['link', 'public'];
+      return data.get('visibility', 'private') == 'link' || isPublicListed(data);
+    }
+
+    // General / Mature (optional, general when missing). Mature content can't
+    // be Public until adult verification exists.
+    function validRating(data) {
+      return (!('rating' in data) || data.rating in ['general', 'mature'])
+        && !(data.get('rating', 'general') == 'mature'
+          && data.get('visibility', 'private') == 'public');
+    }
+
+    // New docs start unlisted, with no moderation result.
+    function moderationCreate(data) {
+      return data.get('listed', false) == false
+        && !('moderation' in data)
+        && validRating(data);
+    }
+
+    // Updates: `moderation` untouched, and `listed` either false or left as
+    // it was with only non-content fields changed. So any edit to the text
+    // (or rating) of listed content unlists it until it's checked again.
+    function moderationUpdate(nonContent) {
+      let after = request.resource.data;
+      let before = resource.data;
+      return after.get('moderation', null) == before.get('moderation', null)
+        && validRating(after)
+        && (after.get('listed', false) == false
+          || (before.get('listed', false) == true
+            && after.diff(before).affectedKeys().hasOnly(nonContent)));
+    }
+
+    // A dungeon's own entries (items, maps, lore, NPCs, creatures).
+    function entryModeration() {
+      return request.method == 'create'
+        ? moderationCreate(request.resource.data)
+        : moderationUpdate(['visibility', 'revealed', 'revealedAt']);
     }
 
     // Whoever can see a dungeon: master, players, or anyone if it's shared.
@@ -137,7 +183,7 @@ service cloud.firestore {
       allow list: if signedIn()
         && (request.auth.uid == resource.data.master
           || request.auth.uid in resource.data.get('players', [])
-          || resource.data.visibility == 'public');
+          || isPublicListed(resource.data));
 
       // Anyone signed in can create a dungeon, but only with themselves as
       // master, an empty player list, and a known type and rule system.
@@ -150,6 +196,7 @@ service cloud.firestore {
           ['medieval', 'post-apocalyptic', 'modern-day', 'future-civ', 'type-2-civ']
         && request.resource.data.system in systems()
         && validVisibility(request.resource.data)
+        && moderationCreate(request.resource.data)
         && request.resource.data.players == [];
 
       // The master can update anything except who the master is. The rule
@@ -163,7 +210,8 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100
-        && validVisibility(request.resource.data);
+        && validVisibility(request.resource.data)
+        && moderationUpdate(['visibility', 'players', 'draft']);
 
       // Joining: any other signed-in user (who has the invite link, i.e. the
       // dungeon id) may add exactly themselves to `players`, and touch nothing
@@ -193,16 +241,16 @@ service cloud.firestore {
       match /items/{itemId} {
         allow read: if isMasterOf(dungeonId)
           || (resource.data.revealed == true && isPlayerOf(dungeonId))
-          || (resource.data.visibility in ['link', 'public']
-            && canSeeDungeon(dungeonId));
+          || (isShared(resource.data) && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'description', 'durability', 'strength', 'effects', 'lore',
               'kind', 'category', 'rarity', 'visibility', 'revealed',
-              'revealedAt', 'createdAt'])
+              'revealedAt', 'listed', 'moderation', 'createdAt'])
           && validVisibility(request.resource.data)
           && validReveal(request.resource.data)
+          && entryModeration()
           // Technology is man-made tech: not in medieval worlds.
           && (request.resource.data.get('kind', 'item') != 'technology'
             || dungeon(dungeonId).get('type', '') != 'medieval')
@@ -229,15 +277,16 @@ service cloud.firestore {
       match /maps/{mapId} {
         allow read: if isMasterOf(dungeonId)
           || (resource.data.revealed == true && isPlayerOf(dungeonId))
-          || (resource.data.visibility in ['link', 'public']
-            && canSeeDungeon(dungeonId));
+          || (isShared(resource.data) && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'world', 'scale', 'description', 'seed', 'markers',
-              'visibility', 'revealed', 'revealedAt', 'sourceId', 'createdAt'])
+              'visibility', 'revealed', 'revealedAt', 'sourceId', 'listed',
+              'moderation', 'createdAt'])
           && validMapFields(request.resource.data)
           && validReveal(request.resource.data)
+          && entryModeration()
           && request.resource.data.world == dungeon(dungeonId).get('type', '');
       }
 
@@ -256,16 +305,16 @@ service cloud.firestore {
       match /lore/{loreId} {
         allow read: if isMasterOf(dungeonId)
           || (resource.data.revealed == true && isPlayerOf(dungeonId))
-          || (resource.data.visibility in ['link', 'public']
-            && canSeeDungeon(dungeonId));
+          || (isShared(resource.data) && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['kind', 'title', 'body', 'visibility', 'revealed', 'revealedAt',
-              'createdAt'])
+              'listed', 'moderation', 'createdAt'])
           && request.resource.data.kind in ['lore', 'backstory']
           && validVisibility(request.resource.data)
           && validReveal(request.resource.data)
+          && entryModeration()
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
           && request.resource.data.title.size() <= 100
@@ -284,8 +333,7 @@ service cloud.firestore {
         allow read: if (sub == 'npcs' || sub == 'creatures')
           && (isMasterOf(dungeonId)
             || (resource.data.revealed == true && isPlayerOf(dungeonId))
-            || (resource.data.visibility in ['link', 'public']
-              && canSeeDungeon(dungeonId)));
+            || (isShared(resource.data) && canSeeDungeon(dungeonId)));
         allow delete: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId);
         allow update: if (sub == 'npcs' || sub == 'creatures')
@@ -294,7 +342,9 @@ service cloud.firestore {
           && validReveal(request.resource.data)
           && request.resource.data.keys().hasOnly(
             ['name', 'system', 'world', 'sheet', 'details', 'visibility',
-              'revealed', 'revealedAt', 'sourceId', 'createdAt'])
+              'revealed', 'revealedAt', 'sourceId', 'listed', 'moderation',
+              'createdAt'])
+          && entryModeration()
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100
@@ -308,7 +358,9 @@ service cloud.firestore {
           && validReveal(request.resource.data)
           && request.resource.data.keys().hasOnly(
             ['name', 'system', 'world', 'sheet', 'details', 'visibility',
-              'revealed', 'revealedAt', 'sourceId', 'createdAt'])
+              'revealed', 'revealedAt', 'sourceId', 'listed', 'moderation',
+              'createdAt'])
+          && entryModeration()
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100
@@ -355,7 +407,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasOnly(
           ['owner', 'system', 'world', 'name', 'sheet', 'details', 'visibility',
-            'createdAt'])
+            'rating', 'listed', 'moderation', 'createdAt'])
         && data.owner == request.auth.uid
         && data.system in systems()
         && data.name is string
@@ -375,18 +427,20 @@ service cloud.firestore {
       allow list: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && (resource.data.owner == request.auth.uid
-          || resource.data.visibility == 'public');
+          || isPublicListed(resource.data));
       allow delete: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && resource.data.owner == request.auth.uid;
       allow create: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
-        && validLibraryEntity();
+        && validLibraryEntity()
+        && moderationCreate(request.resource.data);
       allow update: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && resource.data.owner == request.auth.uid
         && request.resource.data.system == resource.data.system
-        && validLibraryEntity();
+        && validLibraryEntity()
+        && moderationUpdate(['visibility']);
     }
 
     // Items library: items the user owns (lib/items.ts). Same validation as
@@ -398,7 +452,8 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(
             ['owner', 'name', 'description', 'durability', 'strength', 'effects',
-              'lore', 'kind', 'category', 'rarity', 'visibility', 'createdAt'])
+              'lore', 'kind', 'category', 'rarity', 'visibility', 'rating',
+              'listed', 'moderation', 'createdAt'])
           && data.owner == request.auth.uid
           && validVisibility(data)
           && validItemTags(data)
@@ -421,12 +476,14 @@ service cloud.firestore {
         && (resource.data.owner == request.auth.uid || isShared(resource.data));
       allow list: if signedIn()
         && (resource.data.owner == request.auth.uid
-          || resource.data.visibility == 'public');
+          || isPublicListed(resource.data));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
-      allow create: if signedIn() && validLibraryItem();
+      allow create: if signedIn() && validLibraryItem()
+        && moderationCreate(request.resource.data);
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
-        && validLibraryItem();
+        && validLibraryItem()
+        && moderationUpdate(['visibility']);
     }
 
     // Maps library (lib/map-actions.ts): maps the user owns. Owner-only
@@ -437,7 +494,8 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(
             ['owner', 'name', 'world', 'scale', 'description', 'seed', 'markers',
-              'visibility', 'sourceId', 'createdAt'])
+              'visibility', 'sourceId', 'rating', 'listed', 'moderation',
+              'createdAt'])
           && data.owner == request.auth.uid
           && validMapFields(data);
       }
@@ -446,12 +504,14 @@ service cloud.firestore {
         && (resource.data.owner == request.auth.uid || isShared(resource.data));
       allow list: if signedIn()
         && (resource.data.owner == request.auth.uid
-          || resource.data.visibility == 'public');
+          || isPublicListed(resource.data));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
-      allow create: if signedIn() && validLibraryMap();
+      allow create: if signedIn() && validLibraryMap()
+        && moderationCreate(request.resource.data);
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
-        && validLibraryMap();
+        && validLibraryMap()
+        && moderationUpdate(['visibility']);
     }
 
     // Lore and Backstories libraries (lib/library-lore.ts): the same fields as a dungeon's
@@ -462,7 +522,8 @@ service cloud.firestore {
       function validLibraryLore() {
         let data = request.resource.data;
         return data.keys().hasOnly(
-            ['owner', 'kind', 'title', 'body', 'visibility', 'createdAt'])
+            ['owner', 'kind', 'title', 'body', 'visibility', 'rating', 'listed',
+              'moderation', 'createdAt'])
           && data.owner == request.auth.uid
           && data.kind in ['lore', 'backstory']
           && validVisibility(data)
@@ -478,13 +539,15 @@ service cloud.firestore {
         && (resource.data.owner == request.auth.uid || isShared(resource.data));
       allow list: if signedIn()
         && (resource.data.owner == request.auth.uid
-          || resource.data.visibility == 'public');
+          || isPublicListed(resource.data));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
-      allow create: if signedIn() && validLibraryLore();
+      allow create: if signedIn() && validLibraryLore()
+        && moderationCreate(request.resource.data);
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
         && request.resource.data.kind == resource.data.kind
-        && validLibraryLore();
+        && validLibraryLore()
+        && moderationUpdate(['visibility']);
     }
 
     // Profiles: owner-only for now (friends will need read access later).
@@ -634,7 +697,7 @@ service cloud.firestore {
       function validCollective(data) {
         return data.keys().hasOnly(
             ['name', 'description', 'owner', 'members', 'memberNames', 'invited',
-              'privacy', 'createdAt'])
+              'privacy', 'listed', 'moderation', 'createdAt'])
           && (!('privacy' in data) || data.privacy in ['private', 'public'])
           && data.name is string
           && data.name.size() > 0
@@ -692,17 +755,36 @@ service cloud.firestore {
 
       // Members see it; public ones anyone signed in can see and list;
       // invited people can open it to accept.
+      // Public ones only once they're checked and listed (like everything
+      // public; the server lists them).
+      function publicListed(data) {
+        return data.get('privacy', 'private') == 'public'
+          && data.get('listed', false) == true;
+      }
+      // Moderation fields, as moderationUpdate() but for `privacy`: joining,
+      // inviting and leaving keep it listed; editing the name or
+      // description unlists it until it's checked again.
+      function collectiveModeration() {
+        return after().get('moderation', null) == before().get('moderation', null)
+          && (after().get('listed', false) == false
+            || (before().get('listed', false) == true
+              && changed().hasOnly(['privacy', 'members', 'memberNames', 'invited'])));
+      }
+
       allow read: if signedIn()
         && (me() in resource.data.members
           || resource.data.owner == me()
-          || resource.data.privacy == 'public'
+          || publicListed(resource.data)
           || me() in resource.data.get('invited', []));
       allow create: if signedIn()
         && request.resource.data.owner == me()
         && request.resource.data.members == [me()]
-        && validCollective(request.resource.data);
+        && validCollective(request.resource.data)
+        && request.resource.data.get('listed', false) == false
+        && !('moderation' in request.resource.data);
       allow update: if signedIn()
         && validCollective(request.resource.data)
+        && collectiveModeration()
         && (ownerEdit() || joining() || inviting() || leaving());
       allow delete: if signedIn() && resource.data.owner == me();
 
@@ -715,7 +797,8 @@ service cloud.firestore {
         }
         allow read: if signedIn()
           && (request.auth.uid in collective().members
-            || collective().get('privacy', 'private') == 'public');
+            || (collective().get('privacy', 'private') == 'public'
+              && collective().get('listed', false) == true));
         allow create: if signedIn()
           && request.auth.uid in collective().members
           && request.resource.data.keys().hasOnly(['from', 'fromName', 'text', 'createdAt'])
@@ -739,7 +822,8 @@ service cloud.firestore {
         }
         allow read: if signedIn()
           && (request.auth.uid in collective().members
-            || collective().get('privacy', 'private') == 'public');
+            || (collective().get('privacy', 'private') == 'public'
+              && collective().get('listed', false) == true));
         allow create, update: if signedIn()
           && request.auth.uid in collective().members
           && isMasterOf(dungeonId)

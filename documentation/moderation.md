@@ -33,3 +33,86 @@ can reveal them.
 `alwaysCleanError(text)` is for fields seen publicly whatever the privacy
 setting (usernames, names, bios, collective names): explicit words and slurs
 are refused outright.
+
+## The "listed" gate
+
+Setting something to Public isn't enough to show it publicly: it also has to
+pass the checks, and only the server can mark it as passed.
+
+**Fields** on every shareable doc (dungeons, characters, NPCs, creatures,
+items, maps, lore/backstories, collectives; a dungeon's own items, maps,
+lore, NPCs and creatures get `listed` + `moderation` only):
+
+- `rating`: `"general"` (default when missing) or `"mature"`.
+- `listed`: only the server sets it to `true`.
+- `moderation`: `{ status, reasons, watch, contentHash, hold, checkedAt }`,
+  server-only. Status: `unchecked | approved | restricted | flagged |
+  removed`. `hold: true` (reports, admin) keeps it unlisted until an admin
+  approves, even after edits.
+
+**Rules** (`firestore.rules`: `isPublicListed`, `isShared`, `validRating`,
+`moderationCreate`, `moderationUpdate`, `entryModeration`, and the
+collectives' `collectiveModeration`):
+
+- Clients can never write `listed: true` or change `moderation`.
+- An update that changes any content field must set `listed: false`, so an
+  edit can't slip new text into approved public content. Non-content
+  fields (visibility/privacy, joining, inviting, reveals, drafts) keep it
+  listed.
+- Others can read Link docs as before; Public docs only when
+  `visibility == "public" && listed == true`. Queries must say so too
+  (`where("listed", "==", true)`; "Link or listed Public" uses `or()`).
+- Mature + Public is refused outright.
+
+**Writes**: every content edit of a shareable doc sends `listed: false`
+(search for it when adding a new edit path).
+
+**Publish route**: `POST /api/moderation/publish { kind, id, makePublic? }`
+(`app/api/moderation/publish/route.ts` → `lib/server/publish.ts`). Verifies
+the ID token and ownership, loads the doc with firebase-admin (never trusts
+text from the browser), checks the account isn't suspended or blocked from
+publishing (`accountStatus/{uid}`), rate-limits to 30 an hour per user
+(`rateLimits/{uid}_publish`), then `decide()` (`lib/moderation/publishing.ts`):
+
+| Finding | Result |
+| --- | --- |
+| Slur / hate word | `flagged`, unlisted; the owner sees the word |
+| Explicit word | `restricted`: can't be Public, can be Private or Link |
+| Mature rating | `restricted` (`reasons: ["mature"]`) |
+| On hold / removed | stays unlisted |
+| Watch words only | `approved`, listed, `watch` words recorded |
+| Clean | `approved`, listed when Public |
+
+It stores `contentHash` (SHA-256 of `fingerprintText()`: the extracted text
+plus the rating). Publishing a dungeon also checks its Public entries. DM
+notes aren't part of the check: they're master-only and dungeons can't be
+copied.
+
+**Who calls it**: `components/publish-watcher.tsx`. `PublishWatcher`
+(mounted in the signed-in header) watches the user's own Public docs, and
+`useDungeonEntryPublisher` (dungeon lobby, DM only) a dungeon's Public
+entries. Any that aren't listed and whose fingerprint differs from the last
+check get sent to the route. So picking Public or saving an edit anywhere
+gets checked without each form calling the route. Owners see the result
+under the privacy control (`PublishStatus` / `ListedStatus` in
+`components/visibility.tsx`: "Checking…", "Checked and listed", or why not),
+and `PublicWordsWarning` warns in the forms before saving.
+
+**Ratings**: the General / Mature choice sits under the privacy choice
+(creation forms and each item's page). Mature content can't be Public until
+adult ID verification exists. "Save to my library" copies keep the rating,
+always start Private, and go through the check again.
+
+**Backfill**: `node --env-file=.env.local scripts/backfill-moderation.ts
+--dry-run` (then without `--dry-run`) runs every existing Public doc through
+the same logic. Run it right after deploying the rules, before the new code
+goes live.
+
+**Server key**: the routes and scripts use the service account in
+`FIREBASE_SERVICE_ACCOUNT`. It needs the **Cloud Datastore User** role
+(added 2026-12-04) as well as Firebase Authentication Admin.
+
+**Tests**: `npm test` (decisions, filter) and `npm run test:rules` (rules,
+on the emulator with a throwaway `demo-chronicon` project). If an emulator
+is already running on port 8080:
+`FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node --test tests/rules/*.test.ts`.

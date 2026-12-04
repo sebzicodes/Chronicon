@@ -29,7 +29,11 @@ export function usePublicListing(category: PublicCategory) {
 
   useEffect(() => {
     // The `visibility` filter is what lets firestore.rules allow the query.
-    const constraints: QueryConstraint[] = [where("visibility", "==", "public")]
+    const constraints: QueryConstraint[] = [
+      where("visibility", "==", "public"),
+      // Only what the server checked and listed (lib/moderation).
+      where("listed", "==", true),
+    ]
     if (category.where) {
       const [field, value] = category.where
       constraints.push(where(field, "==", value))

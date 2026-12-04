@@ -115,6 +115,8 @@ export function updateCollective(
   return updateDoc(doc(db, "collectives", id), {
     name: fields.name.trim(),
     description: fields.description.trim(),
+    // Unlisted until it's checked again (lib/moderation).
+    listed: false,
   })
 }
 

@@ -104,6 +104,7 @@ function entityCategory(
         world: e.world,
         system: e.system,
         copy: {
+          rating: e.rating,
           system: e.system,
           name: e.name,
           sheet: e.sheet,
@@ -143,7 +144,12 @@ function loreCategory(
             ? `${entry.body.slice(0, 140).trimEnd()}…`
             : entry.body,
         text: entry.body,
-        copy: { kind, title: entry.title, body: entry.body },
+        copy: {
+          kind,
+          title: entry.title,
+          body: entry.body,
+          rating: entry.rating,
+        },
         createdAt: entry.createdAt ?? null,
       }
     },
@@ -212,7 +218,7 @@ export const PUBLIC_CATEGORIES: PublicCategory[] = [
         summary: `${itemKindInfo(item.kind).label} · ${itemCategoryLabel(item.category)}`,
         itemKind: item.kind,
         rarity: item.rarity,
-        copy: pickItemFields(item),
+        copy: { ...pickItemFields(item), rating: item.rating },
         createdAt: item.createdAt,
       }
     },
@@ -235,7 +241,11 @@ export const PUBLIC_CATEGORIES: PublicCategory[] = [
         summary: map.description,
         world: map.world,
         map,
-        copy: { ...mapCopyFields(map), sourceId: `public-${id}` },
+        copy: {
+          ...mapCopyFields(map),
+          sourceId: `public-${id}`,
+          rating: data.rating === "mature" ? "mature" : "general",
+        },
         createdAt: map.createdAt,
       }
     },

@@ -13,6 +13,7 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { MessageNotifier } from "@/components/message-notifier"
+import { PublishWatcher } from "@/components/publish-watcher"
 import { UserAvatar } from "@/components/user-avatar"
 import { useChats } from "@/hooks/use-chats"
 import { useInbox } from "@/hooks/use-inbox"
@@ -54,6 +55,7 @@ export function AppHeader({
   return (
     <header className="border-b border-border">
       <MessageNotifier uid={user.uid} chats={chats} />
+      <PublishWatcher uid={user.uid} />
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link

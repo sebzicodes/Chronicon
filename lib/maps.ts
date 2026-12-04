@@ -125,7 +125,11 @@ export type GameMap = MapFields & {
   createdAt: Timestamp | null
 }
 
-export type LibraryMap = GameMap & { owner: string }
+export type LibraryMap = GameMap & {
+  owner: string
+  /** General / Mature (library maps; lib/moderation/publishing.ts). */
+  rating: "general" | "mature"
+}
 
 export const MAP_NAME_MAX = 100
 export const MAP_DESCRIPTION_MAX = 2000
@@ -168,6 +172,7 @@ export function toGameMap(
   return {
     id,
     owner: typeof data.owner === "string" ? data.owner : "",
+    rating: data.rating === "mature" ? "mature" : "general",
     name: data.name,
     world,
     scale: data.scale,

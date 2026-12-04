@@ -128,6 +128,8 @@ export function LibraryLoreDetail({
             <VisibilityControl
               value={entry.visibility}
               shareUrl={`${href}/${id}`}
+              docPath={`lore/${id}`}
+              withRating
               onChange={(visibility) =>
                 updateDoc(doc(db, "lore", id), { visibility })
               }
@@ -144,7 +146,12 @@ export function LibraryLoreDetail({
           uid={user.uid}
           owner={entry.owner}
           collectionName="lore"
-          fields={{ kind: entry.kind, title: entry.title, body: entry.body }}
+          fields={{
+            kind: entry.kind,
+            title: entry.title,
+            body: entry.body,
+            rating: entry.rating,
+          }}
           hrefBase={href}
         />
       )}

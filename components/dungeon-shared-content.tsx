@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import {
+  and,
   collection,
+  or,
   onSnapshot,
   query,
   where,
@@ -65,12 +67,22 @@ function useShared<T>(
     // The `where` is what firestore.rules check: players may query revealed
     // entries; other viewers only shared ones.
     return onSnapshot(
-      query(
-        collection(db, "dungeons", dungeonId, sub),
-        mode === "revealed"
-          ? where("revealed", "==", true)
-          : where("visibility", "in", ["link", "public"])
-      ),
+      mode === "revealed"
+        ? query(
+            collection(db, "dungeons", dungeonId, sub),
+            where("revealed", "==", true)
+          )
+        : // Link ones, or Public ones once listed (firestore.rules).
+          query(
+            collection(db, "dungeons", dungeonId, sub),
+            or(
+              where("visibility", "==", "link"),
+              and(
+                where("visibility", "==", "public"),
+                where("listed", "==", true)
+              )
+            )
+          ),
       (snapshot) => {
         const docs = snapshot.docs
           .map((d) => {

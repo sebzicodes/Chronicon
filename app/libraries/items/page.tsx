@@ -51,7 +51,11 @@ function ItemsLibrary({ user }: { user: User }) {
 
   async function onSave(item: ItemFields, id: string | undefined) {
     if (id) {
-      await withTimeout(updateDoc(doc(db, "items", id), item))
+      // An edit unlists public content until it's checked again
+      // (firestore.rules; components/publish-watcher.tsx re-checks it).
+      await withTimeout(
+        updateDoc(doc(db, "items", id), { ...item, listed: false })
+      )
     } else {
       // Id reserved up front, so a retry after a timeout overwrites rather
       // than duplicates (lib/save.ts).

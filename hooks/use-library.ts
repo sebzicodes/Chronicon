@@ -119,6 +119,7 @@ export function useDungeonRefs(
             query(
               collection(db, "dungeons"),
               where("visibility", "==", "public"),
+              where("listed", "==", true),
               limit(50)
             )
     return onSnapshot(

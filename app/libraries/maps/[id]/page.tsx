@@ -104,6 +104,8 @@ function MapPage({ user }: { user: User }) {
               value={map.visibility}
               onChange={(next) => setLibraryMapVisibility(map.id, next)}
               shareUrl={`/libraries/maps/${map.id}`}
+              docPath={`maps/${map.id}`}
+              withRating
               extraNote="Public maps can be imported into anyone's dungeon of the same world type."
             />
           </section>
@@ -188,7 +190,12 @@ function SaveCopy({ user, map }: { user: User; map: LibraryMap }) {
       disabled={saving}
       onClick={async () => {
         setSaving(true)
-        const newId = await addMapToLibrary(user.uid, map, `public-${map.id}`)
+        const newId = await addMapToLibrary(
+          user.uid,
+          map,
+          `public-${map.id}`,
+          map.rating
+        )
         router.push(`/libraries/maps/${newId}`)
       }}
     >
