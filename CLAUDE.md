@@ -35,7 +35,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
   - Firebase CLI config: `firebase.json` + `.firebaserc` (project `chronicon-1cccd`), plus `firestore.indexes.json` for composite indexes (deploy with `npx firebase-tools deploy --only firestore:indexes`). Deploy rules with `npx firebase-tools deploy --only firestore:rules` (rules take up to a minute to apply); run `npx firebase-tools login` once first. Pasting into the console's Rules tab still works too.
 - **Path alias**: `@/*` maps to the project root (see `tsconfig.json`), matching the shadcn aliases (`@/components`, `@/components/ui`, `@/lib`, `@/hooks`).
 - **Tooling**: ESLint (`eslint-config-next`, flat config in `eslint.config.mjs`), Prettier with `prettier-plugin-tailwindcss` for class sorting (no semicolons, double quotes, tab width 2, print width 80 — see `.prettierrc`).
-  - Scripts: `npm run dev`, `build`, `start`, `lint`, `format`, `typecheck`.
+  - Scripts: `npm run dev`, `build`, `start`, `lint`, `format`, `typecheck`, `test` (Node's built-in runner over `lib/**/*.test.ts`; Node 24 runs TypeScript directly, so files the tests import use relative imports with `.ts` extensions, allowed by `allowImportingTsExtensions`).
 
 ## Project structure
 
@@ -146,6 +146,7 @@ components/
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
+  moderation/         Content safeguards (documentation/moderation.md): words.ts (every word list), filter.ts (checkText → flagged/restricted/watch/clean, alwaysCleanError), extract.ts (every user-facing string in a doc); tests in filter.test.ts (npm test)
   dungeon-options.ts  Dungeon type option list for the wizard
   dungeon-templates/  Ready-made dungeons, one per world type × rule system (strict.ts, creative.ts): story, equipment, magic/tech, catalog items, NPCs, creatures, lore, backstories; maps.ts = each template's story maps (world, regions, every town/area; system/galaxy for sci-fi)
   create-from-template.ts  Writes a whole template dungeon (doc + items/npcs/creatures/lore) in one go
