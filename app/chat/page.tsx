@@ -5,6 +5,7 @@ import type { User } from "firebase/auth"
 
 import { PersonAvatar, PersonName } from "@/components/person"
 import { AppPage, PageTitle } from "@/components/app-page"
+import { NotificationsToggle } from "@/components/notifications-toggle"
 import { useChats } from "@/hooks/use-chats"
 import { useFriendships } from "@/hooks/use-friendships"
 import { cn } from "@/lib/utils"
@@ -63,6 +64,9 @@ function Chats({ user }: { user: User }) {
         title="Messaging Lounge"
         description="Talk with your party between sessions."
       />
+      <section className="rounded-xl border border-border bg-card p-4">
+        <NotificationsToggle uid={user.uid} />
+      </section>
       {chats?.error ? (
         <p className="text-sm text-destructive">{chats.error}</p>
       ) : null}
