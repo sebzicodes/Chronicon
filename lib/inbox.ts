@@ -16,7 +16,8 @@ import {
 
 import { db } from "@/lib/firebase"
 
-export type InboxType = "message" | "friend-request" | "dungeon-invite"
+export type InboxType =
+  "message" | "friend-request" | "dungeon-invite" | "collective-invite"
 
 export const MESSAGE_MAX = 1000
 
@@ -29,6 +30,9 @@ export type InboxMessage = {
   /** Dungeon invites: which dungeon. */
   dungeonId?: string
   dungeonName?: string
+  /** Collective invites: which collective. */
+  collectiveId?: string
+  collectiveName?: string
   read: boolean
   createdAt: Timestamp | null
 }
@@ -41,13 +45,21 @@ export function readInboxMessage(
   return {
     id,
     type:
-      type === "friend-request" || type === "dungeon-invite" ? type : "message",
+      type === "friend-request" ||
+      type === "dungeon-invite" ||
+      type === "collective-invite"
+        ? type
+        : "message",
     fromUid: String(data.fromUid ?? ""),
     fromName: String(data.fromName ?? "Someone"),
     text: String(data.text ?? ""),
     dungeonId: typeof data.dungeonId === "string" ? data.dungeonId : undefined,
     dungeonName:
       typeof data.dungeonName === "string" ? data.dungeonName : undefined,
+    collectiveId:
+      typeof data.collectiveId === "string" ? data.collectiveId : undefined,
+    collectiveName:
+      typeof data.collectiveName === "string" ? data.collectiveName : undefined,
     read: data.read === true,
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
@@ -62,6 +74,8 @@ export function sendToInbox(
     text: string
     dungeonId?: string
     dungeonName?: string
+    collectiveId?: string
+    collectiveName?: string
   }
 ) {
   return addDoc(collection(db, "users", toUid, "inbox"), {
@@ -73,6 +87,12 @@ export function sendToInbox(
       ? {
           dungeonId: message.dungeonId,
           dungeonName: (message.dungeonName ?? "").slice(0, 100),
+        }
+      : {}),
+    ...(message.collectiveId
+      ? {
+          collectiveId: message.collectiveId,
+          collectiveName: (message.collectiveName ?? "").slice(0, 60),
         }
       : {}),
     read: false,

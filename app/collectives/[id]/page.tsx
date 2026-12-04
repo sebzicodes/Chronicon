@@ -8,8 +8,11 @@ import { UserGroup03Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
 import { CollectiveForm } from "@/components/collective-form"
+import { CollectiveParty, JoinCollective } from "@/components/collective-party"
 import { Button } from "@/components/ui/button"
 import { useCollective } from "@/hooks/use-collectives"
+import { useProfile } from "@/hooks/use-profile"
+import { nameFor } from "@/lib/profile"
 import { OptionList } from "@/components/form-fields"
 import {
   COLLECTIVE_PRIVACY,
@@ -50,6 +53,9 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const isOwner = collective.owner === user.uid
+  const isMember = collective.members.includes(user.uid)
+  const { profile } = useProfile(user.uid)
+  const me = { uid: user.uid, name: nameFor(user, profile ?? undefined) }
 
   return (
     <>
@@ -72,7 +78,10 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
         {!editing && collective.description ? (
           <p className="whitespace-pre-wrap">{collective.description}</p>
         ) : null}
+        {!isMember ? <JoinCollective me={me} collective={collective} /> : null}
       </section>
+
+      <CollectiveParty user={user} me={me} collective={collective} />
 
       {editing ? (
         <section className="rounded-xl border border-border bg-card p-6">

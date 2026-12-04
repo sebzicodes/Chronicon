@@ -3,8 +3,11 @@
 // documentation/firestore-schema.md; validation mirrored in firestore.rules.
 
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   serverTimestamp,
   setDoc,
@@ -13,6 +16,7 @@ import {
 } from "firebase/firestore"
 
 import { db } from "@/lib/firebase"
+import { sendToInbox } from "@/lib/inbox"
 
 /** Private: members only. Public: anyone signed in can see and find it. */
 export type CollectivePrivacy = "private" | "public"
@@ -47,6 +51,8 @@ export type Collective = {
   members: string[]
   /** uid → display name, for listing members without reading profiles. */
   memberNames: Record<string, string>
+  /** Invited uids (may join even when private), until they join. */
+  invited: string[]
   privacy: CollectivePrivacy
   createdAt: Timestamp | null
 }
@@ -62,6 +68,7 @@ export function readCollective(
     owner: String(data.owner ?? ""),
     members: Array.isArray(data.members) ? (data.members as string[]) : [],
     memberNames: (data.memberNames ?? {}) as Record<string, string>,
+    invited: Array.isArray(data.invited) ? (data.invited as string[]) : [],
     privacy: data.privacy === "public" ? "public" : "private",
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
@@ -114,4 +121,48 @@ export function setCollectivePrivacy(id: string, privacy: CollectivePrivacy) {
 
 export function deleteCollective(id: string) {
   return deleteDoc(doc(db, "collectives", id))
+}
+
+// ---- Party (members) ------------------------------------------------------
+
+/** Joins: public collectives, or private ones you've been invited to. */
+export function joinCollective(id: string, me: { uid: string; name: string }) {
+  return updateDoc(doc(db, "collectives", id), {
+    members: arrayUnion(me.uid),
+    [`memberNames.${me.uid}`]: me.name,
+    invited: arrayRemove(me.uid),
+  })
+}
+
+/** Leaves (the owner can't: they delete the collective instead). */
+export function leaveCollective(id: string, uid: string) {
+  return updateDoc(doc(db, "collectives", id), {
+    members: arrayRemove(uid),
+    [`memberNames.${uid}`]: deleteField(),
+  })
+}
+
+/** Owner only: removes a member. */
+export function removeMember(id: string, uid: string) {
+  return leaveCollective(id, uid)
+}
+
+/**
+ * Invites a friend: lets them join even if it's private, and drops an
+ * invite in their inbox.
+ */
+export async function inviteToCollective(
+  collective: Pick<Collective, "id" | "name">,
+  me: { uid: string; name: string },
+  friend: { uid: string; name: string }
+) {
+  await updateDoc(doc(db, "collectives", collective.id), {
+    invited: arrayUnion(friend.uid),
+  })
+  await sendToInbox(me, friend.uid, {
+    type: "collective-invite",
+    text: `${me.name} invited you to join ${collective.name}.`,
+    collectiveId: collective.id,
+    collectiveName: collective.name,
+  })
 }

@@ -65,7 +65,7 @@ app/                  Next.js App Router
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
-  collectives/[id]/page.tsx  A collective's page: name, description; owner edits, sets privacy (private/public), deletes
+  collectives/[id]/page.tsx  A collective's page: name, description, Join (public or invited); Party (members, Invite friends, Leave, owner Remove); owner edits, sets privacy, deletes
   chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
@@ -86,6 +86,7 @@ components/
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
   city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
   player-directory.tsx      Players list: all public profiles, City + Experience filters (shown only when your own profile is public)
+  collective-party.tsx      A collective's Party (members, Invite friends → inbox invite, Leave / Remove) + JoinCollective
   friends-list.tsx          Friends + pending requests, with Message/Remove or a custom per-friend action
   compose-message.tsx       Small "write a message" box that sends to someone's inbox
   section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
@@ -185,7 +186,7 @@ Real, working pieces so far:
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
 - **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Built in steps (pages, privacy, party, feed, dungeons, profiles).
 - **Chat**: real-time one-to-one chat between friends (`/chat`, chat bubble with unread count in the header, Chat on each friend). Unfriending stops new messages.
-- **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests and dungeon invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
+- **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests, dungeon invites and collective invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
