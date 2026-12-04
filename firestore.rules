@@ -7,8 +7,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Every rule's "signed in" means a finished account: email verified AND
+    // the sign-in passed two-factor (lib/two-factor.ts). Until both are
+    // done, an account can't read or write anything here, so nothing is
+    // saved for it (sign up writes the profile only after both).
+    // Exception: the dev-only test account (Dev sign in, `next dev` only),
+    // whose password exists only in a developer's .env.local.
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && ((request.auth.token.email_verified == true
+            && request.auth.token.firebase.get('sign_in_second_factor', null) != null)
+          || request.auth.token.email == 'dev@chronicon.test');
     }
 
     function dungeon(dungeonId) {

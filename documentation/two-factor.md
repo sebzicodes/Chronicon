@@ -46,6 +46,12 @@ The project is on Identity Platform and TOTP is enabled (`mfa.state: ENABLED`, `
 
 Until both are done, setup fails with "Two-factor sign in isn't switched on", so **don't ship the gate before enabling TOTP**.
 
-## Not enforced in Firestore rules (yet)
+## Enforced in Firestore rules
 
-The requirement is enforced in the app, not in `firestore.rules`. Rules could require `request.auth.token.firebase.sign_in_second_factor` once every account has enrolled, but sign up writes the profile before 2FA setup, so that needs care.
+`signedIn()` in `firestore.rules` (used by every rule) requires `email_verified == true` **and** a two-factor sign-in (`request.auth.token.firebase.sign_in_second_factor`). Firebase adds that claim to the token right after enrollment (tested), so the user can save their profile on `/welcome` straight after setup. Until both steps are done an account can't read or write anything, so **nothing is saved for an unfinished sign up**: only the bare Firebase sign-in exists (needed to send the verification email and attach the authenticator). Members from before 2FA keep their data but can't reach it until they finish setup (the app sends them there).
+
+Exception: the dev test account (`dev@chronicon.test`, Dev sign in under `next dev` only; its password is only in `.env.local`).
+
+Tests that use throwaway accounts must now verify the email and enroll an authenticator before touching Firestore.
+
+Unfinished sign-ins (no data) stay in Firebase Authentication until removed by hand (or a scheduled cleanup, not built).
