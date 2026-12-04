@@ -17,7 +17,7 @@ import { UserAvatar } from "@/components/user-avatar"
 import { useChats } from "@/hooks/use-chats"
 import { useInbox } from "@/hooks/use-inbox"
 import { useProfile } from "@/hooks/use-profile"
-import { useHandle } from "@/hooks/use-handle"
+import { useHandle, usePhoto } from "@/hooks/use-handle"
 import { backfillHandle, nameFor } from "@/lib/profile"
 
 /**
@@ -40,6 +40,7 @@ export function AppHeader({
   const onOwnProfile = pathname === "/profile" || pathname === "/settings"
   // Accounts from before handles existed get theirs written once.
   const handle = useHandle(user.uid)
+  const myPhoto = usePhoto(user.uid)
   const backfilled = useRef(false)
   useEffect(() => {
     if (handle !== null || !profile?.username || backfilled.current) return
@@ -105,7 +106,7 @@ export function AppHeader({
               aria-label={`Your profile (${name})`}
               className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <UserAvatar name={profile?.username || name} />
+              <UserAvatar name={profile?.username || name} src={myPhoto} />
             </Link>
           )}
         </div>

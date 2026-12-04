@@ -40,9 +40,11 @@ Sign up (`/start`) goes to `/welcome` before the dashboard, which asks for usern
 
 ## `handles`
 
-Public lookup from uid to username (`handles/{uid}`: `username`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
+Public lookup from uid to username and profile picture (`handles/{uid}`: `username`, optional `photo`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
 
-**Access:** anyone signed in reads; you write only your own, and only the username your `users` doc holds (`getAfter`).
+`photo` is the profile picture: cropped to a square and shrunk to a 256×256 JPEG in the browser (`lib/profile-photo.ts`), stored as a data URL (≤150,000 characters, `data:image/jpeg;base64,…` only). Kept here, not in Firebase Storage (which needs the paid Blaze plan), so it loads with the @username wherever someone appears (`PersonAvatar`, `usePhoto`).
+
+**Access:** anyone signed in reads; you write only your own, and only the username your `users` doc holds (`getAfter`) and a valid photo.
 
 ## `usernames`
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { UserAvatar } from "@/components/user-avatar"
-import { usePublicName } from "@/hooks/use-handle"
+import { usePhoto, usePublicName } from "@/hooks/use-handle"
 
 /**
  * How people appear to others across the app: their @username (real names
@@ -20,7 +20,7 @@ export function PersonName({
   return <span className={className}>{usePublicName(uid, fallback)}</span>
 }
 
-/** Initials avatar from the person's @username. */
+/** The person's profile picture, else initials from their @username. */
 export function PersonAvatar({
   uid,
   fallback,
@@ -31,5 +31,12 @@ export function PersonAvatar({
   className?: string
 }) {
   const name = usePublicName(uid, fallback)
-  return <UserAvatar name={name.replace(/^@/, "")} className={className} />
+  const photo = usePhoto(uid)
+  return (
+    <UserAvatar
+      name={name.replace(/^@/, "")}
+      src={photo}
+      className={className}
+    />
+  )
 }

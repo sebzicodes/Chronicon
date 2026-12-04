@@ -519,16 +519,21 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Handles (lib/profile.ts): public uid → username, so the app shows
+    // Handles (lib/profile.ts): public uid → username (+ profile picture), so the app shows
     // everyone by @username (real names stay private). Anyone signed in reads;
     // you write only your own, and only the username your profile holds.
     match /handles/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username'])
+        && request.resource.data.keys().hasOnly(['username', 'photo'])
         && request.resource.data.username
-          == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '');
+          == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '')
+        // Profile picture (lib/profile-photo.ts): a small JPEG data URL.
+        && (!('photo' in request.resource.data)
+          || (request.resource.data.photo is string
+            && request.resource.data.photo.size() <= 150000
+            && request.resource.data.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 

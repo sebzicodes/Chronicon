@@ -9,7 +9,7 @@ import { AppPage } from "@/components/app-page"
 import { textareaClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
 import { Button } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
+import { PersonAvatar } from "@/components/person"
 import { useChatMessages, useChats } from "@/hooks/use-chats"
 import { usePublicName } from "@/hooks/use-handle"
 import { useFriendships } from "@/hooks/use-friendships"
@@ -81,7 +81,7 @@ function Thread({ user }: { user: User }) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ProfileLink uid={uid} className="self-start">
-        <UserAvatar name={name.replace(/^@/, "")} />
+        <PersonAvatar uid={uid} fallback={name} />
         <span className="font-heading text-xl font-semibold">{name}</span>
       </ProfileLink>
 
