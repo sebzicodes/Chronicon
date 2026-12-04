@@ -26,6 +26,7 @@ One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.
 | `username` | `string` | Unique handle, lowercase `[a-z0-9_]`, 3–20 chars. Must be claimed by this user in `usernames/{username}` (rules check it with `getAfter`), so it's written in one batch with the claim by `saveProfileDetails()` in `lib/profile.ts`. Missing/empty = not chosen yet: the dashboard sends the user to `/welcome`. |
 | `experience` | `string \| null` | D&D experience: `new`, `beginner`, `experienced`, `veteran` (`EXPERIENCE_LEVELS`). |
 | `city` | `string` | Free text, 0–60 chars. Optional. |
+| `links` | `map` | Social links, platform → handle or URL (`discord`, `instagram`, `x`, `twitch`, `youtube`, `tiktok`, `website`; ≤7 keys, each ≤100 chars client-side). Saved with an update (not a merge) so removed links go away. Copied to `directory`. |
 | `bio` | `string` | 0–500 chars. |
 | `tags` | `string[]` | Up to 10, each ≤30 chars (per-tag length checked client-side only). Entered comma-separated, de-duplicated case-insensitively. |
 | `visibility` | `string` | Profile privacy: `private` (default, also when missing) or `public`. Set on `/profile` (Profile privacy card). Public = searchable, via `directory` below. |
@@ -53,7 +54,7 @@ One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and jo
 
 ## `directory`
 
-The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
+The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `links`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only). The Players list (`components/player-directory.tsx`) reads the first 200 listings ordered by `nameLower` and filters by city (case-insensitive) and experience client-side; the page only shows it to users whose own profile is public (a UI rule, not enforced in `firestore.rules`, since listings are readable by anyone signed in anyway).
 
 **Access:** any signed-in user reads; each user writes/deletes only their own listing.
 

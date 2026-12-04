@@ -6,6 +6,7 @@ import { doc, onSnapshot, type Timestamp } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import {
   readExperience,
+  readLinks,
   readProfileVisibility,
   type Profile,
 } from "@/lib/profile"
@@ -39,6 +40,7 @@ export function useProfile(uid: string) {
                 username: (data.username as string) ?? "",
                 experience: readExperience(data.experience),
                 city: (data.city as string) ?? "",
+                links: readLinks(data.links),
                 bio: (data.bio as string) ?? "",
                 tags: (data.tags as string[]) ?? [],
                 visibility: readProfileVisibility(data.visibility),

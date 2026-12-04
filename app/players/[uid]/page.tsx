@@ -9,6 +9,7 @@ import { doc, onSnapshot } from "firebase/firestore"
 import { AppPage } from "@/components/app-page"
 import { ComposeMessage } from "@/components/compose-message"
 import { Button } from "@/components/ui/button"
+import { SocialLinksList } from "@/components/social-links"
 import { UserAvatar } from "@/components/user-avatar"
 import { ProfileMeta } from "@/components/user-search"
 import { useFriendships } from "@/hooks/use-friendships"
@@ -109,6 +110,14 @@ function PlayerProfile({ user }: { user: User }) {
               )}
             </p>
           </div>
+          {Object.keys(entry.links).length ? (
+            <div>
+              <h2 className="text-sm font-semibold">Links</h2>
+              <div className="mt-2">
+                <SocialLinksList links={entry.links} />
+              </div>
+            </div>
+          ) : null}
           {entry.tags.length ? (
             <div>
               <h2 className="text-sm font-semibold">Tags</h2>

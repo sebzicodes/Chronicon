@@ -82,6 +82,91 @@ export function experienceLabel(value: Experience | null) {
   return EXPERIENCE_LEVELS.find((level) => level.id === value)?.label ?? null
 }
 
+/** Social platforms a profile can link to. */
+export type SocialPlatform =
+  "discord" | "instagram" | "x" | "twitch" | "youtube" | "tiktok" | "website"
+
+export const SOCIAL_PLATFORMS: {
+  id: SocialPlatform
+  label: string
+  placeholder: string
+  /** Builds a profile URL from a handle; null = not linkable (Discord). */
+  url: ((handle: string) => string) | null
+}[] = [
+  { id: "discord", label: "Discord", placeholder: "username", url: null },
+  {
+    id: "instagram",
+    label: "Instagram",
+    placeholder: "@handle",
+    url: (h) => `https://instagram.com/${h}`,
+  },
+  {
+    id: "x",
+    label: "X",
+    placeholder: "@handle",
+    url: (h) => `https://x.com/${h}`,
+  },
+  {
+    id: "twitch",
+    label: "Twitch",
+    placeholder: "channel",
+    url: (h) => `https://twitch.tv/${h}`,
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    placeholder: "@channel",
+    url: (h) => `https://youtube.com/@${h}`,
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    placeholder: "@handle",
+    url: (h) => `https://tiktok.com/@${h}`,
+  },
+  {
+    id: "website",
+    label: "Website",
+    placeholder: "https://…",
+    url: (h) => (/^https?:\/\//i.test(h) ? h : `https://${h}`),
+  },
+]
+
+export const LINK_MAX = 100
+
+export type SocialLinks = Partial<Record<SocialPlatform, string>>
+
+/** Trimmed, "@" dropped (except websites), empty ones left out. */
+export function cleanLinks(links: SocialLinks): SocialLinks {
+  const clean: SocialLinks = {}
+  for (const { id } of SOCIAL_PLATFORMS) {
+    const raw = links[id]?.trim()
+    if (!raw) continue
+    clean[id] = (id === "website" ? raw : raw.replace(/^@/, "")).slice(
+      0,
+      LINK_MAX
+    )
+  }
+  return clean
+}
+
+export function readLinks(value: unknown): SocialLinks {
+  if (!value || typeof value !== "object") return {}
+  const links: SocialLinks = {}
+  for (const { id } of SOCIAL_PLATFORMS) {
+    const v = (value as Record<string, unknown>)[id]
+    if (typeof v === "string" && v) links[id] = v
+  }
+  return links
+}
+
+/** Where a link goes: a URL for linkable platforms, else null. */
+export function linkHref(platform: SocialPlatform, handle: string) {
+  if (platform !== "website" && /^https?:\/\//i.test(handle)) return handle
+  const info = SOCIAL_PLATFORMS.find((p) => p.id === platform)!
+  return info.url ? info.url(handle) : null
+}
+
 /**
  * A user's profile, stored at `users/{uid}`. Limits are mirrored in
  * firestore.rules; see documentation/firestore-schema.md.
@@ -92,6 +177,8 @@ export type Profile = {
   username: string
   experience: Experience | null
   city: string
+  /** Social handles/URLs, shown on the profile (and publicly if public). */
+  links: SocialLinks
   bio: string
   tags: string[]
   visibility: ProfileVisibility
@@ -191,6 +278,7 @@ export type DirectoryEntry = {
   username: string
   experience: Experience | null
   city: string
+  links: SocialLinks
   bio: string
   tags: string[]
 }
@@ -205,6 +293,7 @@ export function readDirectoryEntry(
     username: String(data.username ?? ""),
     experience: readExperience(data.experience),
     city: String(data.city ?? ""),
+    links: readLinks(data.links),
     bio: String(data.bio ?? ""),
     tags: (data.tags as string[] | undefined) ?? [],
   }
@@ -222,7 +311,7 @@ export function searchKey(name: string) {
 export async function syncDirectory(
   uid: string,
   profile: Pick<Profile, "displayName" | "bio" | "tags" | "visibility"> &
-    Partial<Pick<Profile, "username" | "experience" | "city">>
+    Partial<Pick<Profile, "username" | "experience" | "city" | "links">>
 ) {
   const ref = doc(db, "directory", uid)
   if (profile.visibility !== "public") {
@@ -235,6 +324,7 @@ export async function syncDirectory(
     username: profile.username ?? "",
     experience: profile.experience ?? null,
     city: profile.city ?? "",
+    links: profile.links ?? {},
     bio: profile.bio,
     tags: profile.tags,
     updatedAt: serverTimestamp(),
@@ -255,7 +345,7 @@ export async function saveProfileDetails(
     Profile,
     "displayName" | "username" | "experience" | "city" | "visibility"
   > &
-    Partial<Pick<Profile, "bio" | "tags">>
+    Partial<Pick<Profile, "bio" | "tags" | "links">>
 ) {
   const oldUsername = previous?.username ?? ""
   if (
@@ -278,12 +368,16 @@ export async function saveProfileDetails(
     visibility: next.visibility,
     bio: next.bio ?? previous?.bio ?? "",
     tags: next.tags ?? previous?.tags ?? [],
+    links: next.links ?? previous?.links ?? {},
   }
-  batch.set(
-    doc(db, "users", uid),
-    previous ? fields : { ...fields, createdAt: serverTimestamp() },
-    { merge: true }
-  )
+  // update, not a merging set: a merge would keep links that were removed
+  // (nested maps merge key by key).
+  if (previous) batch.update(doc(db, "users", uid), fields)
+  else
+    batch.set(doc(db, "users", uid), {
+      ...fields,
+      createdAt: serverTimestamp(),
+    })
   try {
     await batch.commit()
   } catch (err) {
