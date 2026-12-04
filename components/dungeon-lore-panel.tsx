@@ -12,6 +12,7 @@ import {
   where,
 } from "firebase/firestore"
 
+import { RevealButton, RevealTag } from "@/components/reveal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import { useHighlight } from "@/hooks/use-highlight"
@@ -141,10 +142,19 @@ export function DungeonLorePanel({
                   >
                     {entry.body}
                   </p>
-                  <div className="mt-1.5">
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <RevealTag revealed={entry.revealed} />
                     <VisibilityTag value={entry.visibility} />
                   </div>
                 </button>
+                <div className="flex gap-2">
+                  <RevealButton
+                    dungeonId={dungeonId}
+                    sub="lore"
+                    id={entry.id}
+                    revealed={entry.revealed}
+                  />
+                </div>
                 {isOpen ? (
                   <div className="flex flex-col gap-4 rounded-lg border border-border p-4">
                     <div className="flex flex-col gap-1.5">
@@ -153,7 +163,7 @@ export function DungeonLorePanel({
                       </p>
                       <VisibilityPicker
                         value={entry.visibility}
-                        extraNote="Shared entries are shown to your players and to anyone who can see this dungeon."
+                        extraNote="Privacy is about sharing outside your table. To show it to your players, use Reveal."
                         onChange={(visibility) =>
                           updateDoc(
                             doc(db, "dungeons", dungeonId, "lore", entry.id),

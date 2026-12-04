@@ -78,6 +78,14 @@ service cloud.firestore {
         && (!('sourceId' in data) || data.sourceId is string);
     }
 
+    // Revealed to the dungeon's players (lib/reveal.ts): `revealed` bool,
+    // `revealedAt` timestamp. Only the master writes these (every write
+    // below is master-only).
+    function validReveal(data) {
+      return (!('revealed' in data) || data.revealed is bool)
+        && (!('revealedAt' in data) || data.revealedAt is timestamp);
+    }
+
     function isShared(data) {
       return data.get('visibility', 'private') in ['link', 'public'];
     }
@@ -163,14 +171,17 @@ service cloud.firestore {
       // ones set to link or public. Mirrors the validation in lib/items.ts.
       match /items/{itemId} {
         allow read: if isMasterOf(dungeonId)
+          || (resource.data.revealed == true && isPlayerOf(dungeonId))
           || (resource.data.visibility in ['link', 'public']
             && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'description', 'durability', 'strength', 'effects', 'lore',
-              'category', 'rarity', 'visibility', 'createdAt'])
+              'category', 'rarity', 'visibility', 'revealed', 'revealedAt',
+              'createdAt'])
           && validVisibility(request.resource.data)
+          && validReveal(request.resource.data)
           && validItemTags(request.resource.data)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
@@ -193,14 +204,16 @@ service cloud.firestore {
       // must be the dungeon's.
       match /maps/{mapId} {
         allow read: if isMasterOf(dungeonId)
+          || (resource.data.revealed == true && isPlayerOf(dungeonId))
           || (resource.data.visibility in ['link', 'public']
             && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
             ['name', 'world', 'scale', 'description', 'seed', 'markers',
-              'visibility', 'sourceId', 'createdAt'])
+              'visibility', 'revealed', 'revealedAt', 'sourceId', 'createdAt'])
           && validMapFields(request.resource.data)
+          && validReveal(request.resource.data)
           && request.resource.data.world == dungeon(dungeonId).get('type', '');
       }
 
@@ -218,14 +231,17 @@ service cloud.firestore {
       // edits all; anyone who can see the dungeon sees link/public ones.
       match /lore/{loreId} {
         allow read: if isMasterOf(dungeonId)
+          || (resource.data.revealed == true && isPlayerOf(dungeonId))
           || (resource.data.visibility in ['link', 'public']
             && canSeeDungeon(dungeonId));
         allow delete: if isMasterOf(dungeonId);
         allow create, update: if isMasterOf(dungeonId)
           && request.resource.data.keys().hasOnly(
-            ['kind', 'title', 'body', 'visibility', 'createdAt'])
+            ['kind', 'title', 'body', 'visibility', 'revealed', 'revealedAt',
+              'createdAt'])
           && request.resource.data.kind in ['lore', 'backstory']
           && validVisibility(request.resource.data)
+          && validReveal(request.resource.data)
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
           && request.resource.data.title.size() <= 100
@@ -243,6 +259,7 @@ service cloud.firestore {
       match /{sub}/{entityId} {
         allow read: if (sub == 'npcs' || sub == 'creatures')
           && (isMasterOf(dungeonId)
+            || (resource.data.revealed == true && isPlayerOf(dungeonId))
             || (resource.data.visibility in ['link', 'public']
               && canSeeDungeon(dungeonId)));
         allow delete: if (sub == 'npcs' || sub == 'creatures')
@@ -250,9 +267,10 @@ service cloud.firestore {
         allow update: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
           && validVisibility(request.resource.data)
+          && validReveal(request.resource.data)
           && request.resource.data.keys().hasOnly(
             ['name', 'system', 'world', 'sheet', 'details', 'visibility',
-              'sourceId', 'createdAt'])
+              'revealed', 'revealedAt', 'sourceId', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100
@@ -263,9 +281,10 @@ service cloud.firestore {
         allow create: if (sub == 'npcs' || sub == 'creatures')
           && isMasterOf(dungeonId)
           && validVisibility(request.resource.data)
+          && validReveal(request.resource.data)
           && request.resource.data.keys().hasOnly(
             ['name', 'system', 'world', 'sheet', 'details', 'visibility',
-              'sourceId', 'createdAt'])
+              'revealed', 'revealedAt', 'sourceId', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 100

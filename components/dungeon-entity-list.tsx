@@ -13,6 +13,7 @@ import {
 
 import { selectClass } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
+import { RevealButton, RevealTag } from "@/components/reveal"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import { readVisibility, type Visibility } from "@/lib/visibility"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -42,6 +43,7 @@ type Entry = {
   world?: WorldId
   details: Record<string, string>
   visibility: Visibility
+  revealed: boolean
   createdAt: Timestamp | null
 }
 
@@ -101,6 +103,7 @@ export function DungeonEntityList({
             world: isWorldId(data.world) ? data.world : undefined,
             details: readDetails(data.details),
             visibility: readVisibility(data.visibility),
+            revealed: data.revealed === true,
             createdAt: (data.createdAt as Timestamp | undefined) ?? null,
           }
         })
@@ -287,11 +290,18 @@ export function DungeonEntityList({
                           )
                         : entry.description}
                     </p>
-                    <div className="mt-1.5">
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <RevealTag revealed={entry.revealed} />
                       <VisibilityTag value={entry.visibility} />
                     </div>
                   </button>
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                    <RevealButton
+                      dungeonId={dungeonId}
+                      sub={info.collection as "npcs" | "creatures"}
+                      id={entry.id}
+                      revealed={entry.revealed}
+                    />
                     {hasSheet ? (
                       <Link
                         href={`/dungeons/${dungeonId}/edit/${info.collection}/${entry.id}`}
@@ -320,7 +330,7 @@ export function DungeonEntityList({
                       </p>
                       <VisibilityPicker
                         value={entry.visibility}
-                        extraNote={`Shared ${info.pluralLower} are shown to your players and to anyone who can see this dungeon.`}
+                        extraNote="Privacy is about sharing outside your table. To show it to your players, use Reveal."
                         onChange={(visibility) =>
                           updateDoc(
                             doc(

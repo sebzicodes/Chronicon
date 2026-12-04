@@ -73,13 +73,7 @@ export function mapScaleLabel(scale: MapScale) {
 
 /** What a marker stands for; decides its symbol. */
 export type MarkerKind =
-  | "settlement"
-  | "landmark"
-  | "danger"
-  | "site"
-  | "planet"
-  | "station"
-  | "star"
+  "settlement" | "landmark" | "danger" | "site" | "planet" | "station" | "star"
 
 export const MARKER_KINDS: MarkerKind[] = [
   "settlement",
@@ -123,6 +117,9 @@ export type MapFields = {
 export type GameMap = MapFields & {
   id: string
   visibility: Visibility
+  /** Dungeon maps only: shown to the players (lib/reveal.ts). */
+  revealed: boolean
+  revealedAt: Timestamp | null
   /** Where it came from: "catalog:{id}", "template", "library-{id}", "public-{id}". */
   sourceId: string | null
   createdAt: Timestamp | null
@@ -180,6 +177,8 @@ export function toGameMap(
       ? data.markers.flatMap((m) => readMarker(m) ?? [])
       : [],
     visibility: readVisibility(data.visibility),
+    revealed: data.revealed === true,
+    revealedAt: (data.revealedAt as Timestamp | undefined) ?? null,
     sourceId: typeof data.sourceId === "string" ? data.sourceId : null,
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }

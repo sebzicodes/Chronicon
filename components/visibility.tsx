@@ -17,7 +17,7 @@ export const DUNGEON_VISIBILITY_NOTE =
 
 /** Dungeon content is only ever visible to people who can see the dungeon. */
 export const ITEM_VISIBILITY_NOTE =
-  "Shared items are shown to your players and to anyone who can see this dungeon."
+  "Privacy is about sharing outside your table. To show an item to your players, use Reveal."
 
 /** Three-way Private / Link / Public switch with the chosen one explained. */
 export function VisibilityPicker({

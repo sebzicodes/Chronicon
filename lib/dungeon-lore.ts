@@ -51,6 +51,9 @@ export type LoreEntry = {
   title: string
   body: string
   visibility: Visibility
+  /** Shown to the dungeon's players (lib/reveal.ts). */
+  revealed: boolean
+  revealedAt: Timestamp | null
   createdAt: Timestamp | null
 }
 
@@ -64,6 +67,8 @@ export function readLoreEntry(
     title: String(data.title ?? ""),
     body: String(data.body ?? ""),
     visibility: readVisibility(data.visibility),
+    revealed: data.revealed === true,
+    revealedAt: (data.revealedAt as Timestamp | undefined) ?? null,
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
 }

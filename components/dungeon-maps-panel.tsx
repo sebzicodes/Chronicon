@@ -6,6 +6,7 @@ import type { User } from "firebase/auth"
 import { MapCard } from "@/components/map-card"
 import { MapPicker, type MapSource } from "@/components/map-picker"
 import { Button } from "@/components/ui/button"
+import { NewRevealTag, RevealButton, RevealTag } from "@/components/reveal"
 import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
 import { useDungeonMaps } from "@/hooks/use-maps"
 import type { DungeonTypeId } from "@/lib/dungeon-options"
@@ -30,7 +31,7 @@ export function DungeonMapsPanel({
   dungeonId: string
   world: DungeonTypeId
 }) {
-  const maps = useDungeonMaps(dungeonId, true)
+  const maps = useDungeonMaps(dungeonId, "master")
   const [picking, setPicking] = useState<MapSource[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -98,16 +99,29 @@ export function DungeonMapsPanel({
             <MapCard
               key={map.id}
               map={map}
-              tags={<VisibilityTag value={map.visibility} />}
+              tags={
+                <>
+                  <RevealTag revealed={map.revealed} />
+                  <VisibilityTag value={map.visibility} />
+                </>
+              }
               actions={
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={() => remove(map.id, map.name)}
-                >
-                  Delete
-                </Button>
+                <>
+                  <RevealButton
+                    dungeonId={dungeonId}
+                    sub="maps"
+                    id={map.id}
+                    revealed={map.revealed}
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => remove(map.id, map.name)}
+                  >
+                    Delete
+                  </Button>
+                </>
               }
             >
               <div className="flex flex-col gap-2 border-t border-border pt-3">
@@ -122,7 +136,7 @@ export function DungeonMapsPanel({
                         )
                     )
                   }
-                  extraNote="Private maps are yours alone; Link or Public shows it to your players."
+                  extraNote="Privacy is about sharing outside your table. To show it to your players, use Reveal."
                 />
               </div>
             </MapCard>
@@ -133,9 +147,15 @@ export function DungeonMapsPanel({
   )
 }
 
-/** Players' view: the maps the DM has revealed (link/public). */
-export function DungeonSharedMaps({ dungeonId }: { dungeonId: string }) {
-  const maps = useDungeonMaps(dungeonId, false)
+/** Players' view: the maps the DM has revealed to them. */
+export function DungeonSharedMaps({
+  dungeonId,
+  mode,
+}: {
+  dungeonId: string
+  mode: "revealed" | "shared"
+}) {
+  const maps = useDungeonMaps(dungeonId, mode)
   if (!maps) return <p className="text-sm text-muted-foreground">Loading…</p>
   if (maps.maps.length === 0)
     return (
@@ -146,7 +166,11 @@ export function DungeonSharedMaps({ dungeonId }: { dungeonId: string }) {
   return (
     <div className="flex flex-col gap-2">
       {maps.maps.map((map) => (
-        <MapCard key={map.id} map={map} />
+        <MapCard
+          key={map.id}
+          map={map}
+          tags={<NewRevealTag revealedAt={map.revealedAt} />}
+        />
       ))}
     </div>
   )

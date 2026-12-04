@@ -52,6 +52,8 @@ export function ItemsEditor({
   catalog,
   viewHref,
   startEditingId,
+  extraTags,
+  extraActions,
 }: {
   items: Item[]
   /** `id` is set when editing an existing item, undefined when adding. */
@@ -67,6 +69,9 @@ export function ItemsEditor({
   viewHref?: (item: Item) => string
   /** Opens with this item loaded into the form (e.g. "Edit" elsewhere). */
   startEditingId?: string
+  /** More tags / buttons per listed item (e.g. the lobby's Reveal). */
+  extraTags?: (item: Item) => React.ReactNode
+  extraActions?: (item: Item) => React.ReactNode
 }) {
   const [browsing, setBrowsing] = useState(false)
   const startItem = items.find((item) => item.id === startEditingId)
@@ -338,10 +343,12 @@ export function ItemsEditor({
                       {item.category !== "other" ? (
                         <Tag>{itemCategoryLabel(item.category)}</Tag>
                       ) : null}
+                      {extraTags?.(item)}
                       <VisibilityTag value={item.visibility} />
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {extraActions?.(item)}
                     {viewHref ? (
                       <Link
                         href={viewHref(item)}
