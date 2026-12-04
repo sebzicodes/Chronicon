@@ -2,8 +2,10 @@ import type { User } from "firebase/auth"
 import {
   deleteDoc,
   doc,
+  getDoc,
   serverTimestamp,
   setDoc,
+  writeBatch,
   type Timestamp,
 } from "firebase/firestore"
 
@@ -40,12 +42,56 @@ export function readProfileVisibility(value: unknown): ProfileVisibility {
   return value === "public" ? "public" : "private"
 }
 
+/** How much D&D someone has played. Asked at sign up, shown on profiles. */
+export type Experience = "new" | "beginner" | "experienced" | "veteran"
+
+export const EXPERIENCE_LEVELS: {
+  id: Experience
+  label: string
+  description: string
+}[] = [
+  {
+    id: "new",
+    label: "New to D&D",
+    description: "Never played, or just about to roll for the first time.",
+  },
+  {
+    id: "beginner",
+    label: "Beginner",
+    description: "A few sessions in and still learning the ropes.",
+  },
+  {
+    id: "experienced",
+    label: "Experienced",
+    description: "A campaign or two under your belt.",
+  },
+  {
+    id: "veteran",
+    label: "Veteran",
+    description: "Years at the table, as a player, a DM or both.",
+  },
+]
+
+export function readExperience(value: unknown): Experience | null {
+  return EXPERIENCE_LEVELS.some((level) => level.id === value)
+    ? (value as Experience)
+    : null
+}
+
+export function experienceLabel(value: Experience | null) {
+  return EXPERIENCE_LEVELS.find((level) => level.id === value)?.label ?? null
+}
+
 /**
  * A user's profile, stored at `users/{uid}`. Limits are mirrored in
  * firestore.rules; see documentation/firestore-schema.md.
  */
 export type Profile = {
   displayName: string
+  /** Unique handle, lowercase; claimed in `usernames/{username}`. "" = none yet. */
+  username: string
+  experience: Experience | null
+  city: string
   bio: string
   tags: string[]
   visibility: ProfileVisibility
@@ -56,6 +102,31 @@ export const NAME_MAX = 50
 export const BIO_MAX = 500
 export const TAG_MAX = 30
 export const TAGS_MAX = 10
+export const USERNAME_MIN = 3
+export const USERNAME_MAX = 20
+export const CITY_MAX = 60
+
+/** Usernames are typed freely but stored lowercase, without spaces or "@". */
+export function normalizeUsername(input: string) {
+  return input.trim().replace(/^@/, "").toLowerCase()
+}
+
+/** Returns an error message, or null for a well-formed username. */
+export function validateUsername(username: string) {
+  if (username.length < USERNAME_MIN)
+    return `Username must be at least ${USERNAME_MIN} characters.`
+  if (username.length > USERNAME_MAX)
+    return `Username must be ${USERNAME_MAX} characters or fewer.`
+  if (!/^[a-z0-9_]+$/.test(username))
+    return "Use only letters, numbers and underscores."
+  return null
+}
+
+/** True when nobody (other than `uid`) has claimed the username. */
+export async function usernameAvailable(username: string, uid: string) {
+  const claim = await getDoc(doc(db, "usernames", username))
+  return !claim.exists() || claim.data().uid === uid
+}
 
 /** Name shown in the UI: profile name, then Auth name, then email prefix. */
 export function nameFor(user: User, profile?: Pick<Profile, "displayName">) {
@@ -117,8 +188,26 @@ export function validateProfile(profile: {
 export type DirectoryEntry = {
   uid: string
   displayName: string
+  username: string
+  experience: Experience | null
+  city: string
   bio: string
   tags: string[]
+}
+
+export function readDirectoryEntry(
+  uid: string,
+  data: Record<string, unknown>
+): DirectoryEntry {
+  return {
+    uid,
+    displayName: String(data.displayName ?? ""),
+    username: String(data.username ?? ""),
+    experience: readExperience(data.experience),
+    city: String(data.city ?? ""),
+    bio: String(data.bio ?? ""),
+    tags: (data.tags as string[] | undefined) ?? [],
+  }
 }
 
 /** Lowercased name used for prefix search. */
@@ -132,7 +221,8 @@ export function searchKey(name: string) {
  */
 export async function syncDirectory(
   uid: string,
-  profile: Pick<Profile, "displayName" | "bio" | "tags" | "visibility">
+  profile: Pick<Profile, "displayName" | "bio" | "tags" | "visibility"> &
+    Partial<Pick<Profile, "username" | "experience" | "city">>
 ) {
   const ref = doc(db, "directory", uid)
   if (profile.visibility !== "public") {
@@ -142,8 +232,69 @@ export async function syncDirectory(
   await setDoc(ref, {
     displayName: profile.displayName,
     nameLower: searchKey(profile.displayName),
+    username: profile.username ?? "",
+    experience: profile.experience ?? null,
+    city: profile.city ?? "",
     bio: profile.bio,
     tags: profile.tags,
     updatedAt: serverTimestamp(),
   })
+}
+
+/**
+ * Saves the sign-up details (username, experience, city, privacy) in one
+ * batch: claims `usernames/{username}` (and releases the old one when it
+ * changed) together with the profile, since firestore.rules only accept a
+ * profile username that the same user has claimed. Then updates the
+ * directory listing. Throws "That username is taken." if someone has it.
+ */
+export async function saveProfileDetails(
+  uid: string,
+  previous: Profile | null,
+  next: Pick<
+    Profile,
+    "displayName" | "username" | "experience" | "city" | "visibility"
+  > &
+    Partial<Pick<Profile, "bio" | "tags">>
+) {
+  const oldUsername = previous?.username ?? ""
+  if (
+    next.username !== oldUsername &&
+    !(await usernameAvailable(next.username, uid))
+  ) {
+    throw new Error("That username is taken.")
+  }
+
+  const batch = writeBatch(db)
+  if (next.username !== oldUsername) {
+    batch.set(doc(db, "usernames", next.username), { uid })
+    if (oldUsername) batch.delete(doc(db, "usernames", oldUsername))
+  }
+  const fields = {
+    displayName: next.displayName,
+    username: next.username,
+    experience: next.experience,
+    city: next.city,
+    visibility: next.visibility,
+    bio: next.bio ?? previous?.bio ?? "",
+    tags: next.tags ?? previous?.tags ?? [],
+  }
+  batch.set(
+    doc(db, "users", uid),
+    previous ? fields : { ...fields, createdAt: serverTimestamp() },
+    { merge: true }
+  )
+  try {
+    await batch.commit()
+  } catch (err) {
+    // Claimed between the check and the write.
+    if (
+      next.username !== oldUsername &&
+      !(await usernameAvailable(next.username, uid).catch(() => true))
+    ) {
+      throw new Error("That username is taken.")
+    }
+    throw err
+  }
+  await syncDirectory(uid, fields)
 }

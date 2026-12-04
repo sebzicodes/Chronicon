@@ -7,19 +7,27 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
-import { OptionList } from "@/components/form-fields"
+import { Field, OptionList } from "@/components/form-fields"
+import { ProfileMeta } from "@/components/user-search"
 import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
 import { auth, db } from "@/lib/firebase"
 import {
   BIO_MAX,
+  CITY_MAX,
+  EXPERIENCE_LEVELS,
   NAME_MAX,
   nameFor,
+  normalizeUsername,
   parseTags,
   PROFILE_VISIBILITIES,
+  saveProfileDetails,
   syncDirectory,
+  USERNAME_MAX,
   validateProfile,
+  validateUsername,
+  type Experience,
   type Profile,
   type ProfileVisibility,
 } from "@/lib/profile"
@@ -57,6 +65,21 @@ function ProfileDashboard({ user }: { user: User }) {
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
             {name}
           </h1>
+          {profile ? (
+            <div className="mt-1">
+              <ProfileMeta
+                entry={{
+                  uid: user.uid,
+                  displayName: name,
+                  username: profile.username,
+                  experience: profile.experience,
+                  city: profile.city,
+                  bio: "",
+                  tags: [],
+                }}
+              />
+            </div>
+          ) : null}
           <p className="mt-1 text-sm break-all text-muted-foreground">
             {user.email}
           </p>
@@ -75,13 +98,8 @@ function ProfileDashboard({ user }: { user: User }) {
       ) : editing ? (
         <ProfileForm
           user={user}
-          initial={{
-            displayName: name,
-            bio: profile?.bio ?? "",
-            tags: profile?.tags ?? [],
-          }}
-          isNew={!profile}
-          visibility={profile?.visibility ?? "private"}
+          name={name}
+          profile={profile}
           onDone={() => setEditing(false)}
         />
       ) : (
@@ -138,20 +156,23 @@ function ProfileDashboard({ user }: { user: User }) {
 
 function ProfileForm({
   user,
-  initial,
-  isNew,
-  visibility,
+  name,
+  profile,
   onDone,
 }: {
   user: User
-  initial: Pick<Profile, "displayName" | "bio" | "tags">
-  visibility: ProfileVisibility
-  isNew: boolean
+  name: string
+  profile: Profile | null
   onDone: () => void
 }) {
-  const [displayName, setDisplayName] = useState(initial.displayName)
-  const [bio, setBio] = useState(initial.bio)
-  const [tags, setTags] = useState(initial.tags.join(", "))
+  const [displayName, setDisplayName] = useState(name)
+  const [username, setUsername] = useState(profile?.username ?? "")
+  const [experience, setExperience] = useState<Experience | null>(
+    profile?.experience ?? null
+  )
+  const [city, setCity] = useState(profile?.city ?? "")
+  const [bio, setBio] = useState(profile?.bio ?? "")
+  const [tags, setTags] = useState((profile?.tags ?? []).join(", "))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -159,10 +180,14 @@ function ProfileForm({
     event.preventDefault()
     const next = {
       displayName: displayName.trim(),
+      username: normalizeUsername(username),
+      experience,
+      city: city.trim(),
+      visibility: profile?.visibility ?? ("private" as const),
       bio: bio.trim(),
       tags: parseTags(tags),
     }
-    const problem = validateProfile(next)
+    const problem = validateProfile(next) ?? validateUsername(next.username)
     if (problem) {
       setError(problem)
       return
@@ -171,13 +196,8 @@ function ProfileForm({
     setSaving(true)
     setError(null)
     try {
-      await setDoc(
-        doc(db, "users", user.uid),
-        isNew ? { ...next, createdAt: serverTimestamp() } : next,
-        { merge: true }
-      )
-      // A public profile's search listing shows the new name/bio/tags.
-      await syncDirectory(user.uid, { ...next, visibility })
+      // Profile, username claim and the public listing, together.
+      await saveProfileDetails(user.uid, profile, next)
       // Keep the Auth name in step for anywhere that reads it directly.
       if (user.displayName !== next.displayName) {
         await updateProfile(user, { displayName: next.displayName })
@@ -207,6 +227,52 @@ function ProfileForm({
           className={`${inputClass} h-9`}
         />
       </div>
+
+      <Field
+        label="Username"
+        htmlFor="username"
+        hint="Letters, numbers and underscores."
+      >
+        <div className="relative">
+          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
+            @
+          </span>
+          <input
+            id="username"
+            required
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={USERNAME_MAX}
+            value={username}
+            onChange={(event) =>
+              setUsername(normalizeUsername(event.target.value))
+            }
+            className={`${inputClass} h-9 pl-7`}
+          />
+        </div>
+      </Field>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">Experience with D&amp;D</span>
+        <OptionList
+          options={EXPERIENCE_LEVELS}
+          selected={experience}
+          onSelect={(id) => setExperience(id as Experience)}
+        />
+      </div>
+
+      <Field label="City" htmlFor="city" hint="Optional.">
+        <input
+          id="city"
+          autoComplete="address-level2"
+          maxLength={CITY_MAX}
+          value={city}
+          onChange={(event) => setCity(event.target.value)}
+          placeholder="Austin, TX"
+          className={`${inputClass} h-9`}
+        />
+      </Field>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="bio" className="text-sm font-medium">
@@ -285,6 +351,12 @@ function PrivacyCard({
       bio: profile?.bio ?? "",
       tags: profile?.tags ?? [],
     }
+    const listed = {
+      ...fields,
+      username: profile?.username ?? "",
+      experience: profile?.experience ?? null,
+      city: profile?.city ?? "",
+    }
     try {
       await setDoc(
         doc(db, "users", user.uid),
@@ -293,7 +365,7 @@ function PrivacyCard({
           : { ...fields, visibility, createdAt: serverTimestamp() },
         { merge: true }
       )
-      await syncDirectory(user.uid, { ...fields, visibility })
+      await syncDirectory(user.uid, { ...listed, visibility })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save.")
     } finally {

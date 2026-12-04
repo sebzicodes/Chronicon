@@ -44,7 +44,7 @@ export default function SignUpPage() {
         tags: [],
         createdAt: serverTimestamp(),
       }).catch(() => {})
-      router.push("/dashboard")
+      router.push("/welcome")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
       setSubmitting(false)

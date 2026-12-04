@@ -23,14 +23,23 @@ One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.
 | Field | Type | Notes |
 |---|---|---|
 | `displayName` | `string` | Required, 1–50 chars. Also copied to the Firebase Auth `displayName`. Source of the avatar initials. |
+| `username` | `string` | Unique handle, lowercase `[a-z0-9_]`, 3–20 chars. Must be claimed by this user in `usernames/{username}` (rules check it with `getAfter`), so it's written in one batch with the claim by `saveProfileDetails()` in `lib/profile.ts`. Missing/empty = not chosen yet: the dashboard sends the user to `/welcome`. |
+| `experience` | `string \| null` | D&D experience: `new`, `beginner`, `experienced`, `veteran` (`EXPERIENCE_LEVELS`). |
+| `city` | `string` | Free text, 0–60 chars. Optional. |
 | `bio` | `string` | 0–500 chars. |
 | `tags` | `string[]` | Up to 10, each ≤30 chars (per-tag length checked client-side only). Entered comma-separated, de-duplicated case-insensitively. |
 | `visibility` | `string` | Profile privacy: `private` (default, also when missing) or `public`. Set on `/profile` (Profile privacy card). Public = searchable, via `directory` below. |
 | `createdAt` | `Timestamp` | `serverTimestamp()` on create; can't change on update. |
 
-Older accounts may have no doc until they first save their profile; the UI falls back to the Auth name, then the email prefix.
+Sign up (`/start`) goes to `/welcome` before the dashboard, which asks for username, experience, city and profile privacy. Older accounts may have no doc until they first save their profile; the UI falls back to the Auth name, then the email prefix.
 
 **Access:** owner only (read/create/update/delete); rules reject unknown keys.
+
+## `usernames`
+
+One doc per claimed username, doc id = the username, field `uid` (the owner). Lets the app check availability and keeps usernames unique.
+
+**Access:** any signed-in user reads (availability check). Create only with your own `uid`, a valid name, and only in the same batch that sets that name on your profile (`getAfter(users/{uid}).username == name`), so nobody can hoard names. A taken name can't be overwritten (set on an existing doc is an update, which is denied). The owner deletes it when changing username.
 
 ## `users/{uid}/inbox`
 
@@ -44,7 +53,7 @@ One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and jo
 
 ## `directory`
 
-The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) is a prefix range query on `nameLower` (single field, no composite index).
+The searchable copy of **public** profiles, doc id = `uid`: `displayName`, `nameLower` (lowercased name, must equal `displayName.lower()` in rules), `username`, `experience`, `city`, `bio`, `tags`, `updatedAt`. Written by `syncDirectory()` in `lib/profile.ts` whenever the profile or its privacy changes: set while public, deleted while private. Search on the Friends page (`components/user-search.tsx`) runs two prefix range queries, on `nameLower` and on `username`, and merges them (single-field indexes only).
 
 **Access:** any signed-in user reads; each user writes/deletes only their own listing.
 
