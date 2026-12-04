@@ -77,8 +77,7 @@ export function useChatMessages(chatId: string) {
               text: String(d.data().text ?? ""),
               createdAt:
                 (d.data({ serverTimestamps: "estimate" }).createdAt as
-                  | Timestamp
-                  | undefined) ?? null,
+                  Timestamp | undefined) ?? null,
             }))
             .reverse(),
         }),

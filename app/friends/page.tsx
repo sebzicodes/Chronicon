@@ -25,7 +25,7 @@ import { UserSearch } from "@/components/user-search"
 import { useFriendships } from "@/hooks/use-friendships"
 import { useProfile } from "@/hooks/use-profile"
 import { requestFriend } from "@/lib/friends"
-import { nameFor, type DirectoryEntry } from "@/lib/profile"
+import { publicNameFor, type DirectoryEntry } from "@/lib/profile"
 
 const sections = [
   {
@@ -61,7 +61,7 @@ export default function FriendsPage() {
 
 function Friends({ user }: { user: User }) {
   const { loaded, profile } = useProfile(user.uid)
-  const name = nameFor(user, profile ?? undefined)
+  const name = publicNameFor(user, profile)
   const friendships = useFriendships(user.uid)?.friendships
   const addFriend = (entry: DirectoryEntry) => (
     <AddFriendButton
@@ -125,7 +125,7 @@ function Friends({ user }: { user: User }) {
           <div>
             <h2 className="font-heading text-base font-semibold">Search</h2>
             <p className="text-sm text-muted-foreground">
-              Find other players and DMs by name.{" "}
+              Find other players and DMs by @username.{" "}
               <Link href="/profile" className="underline">
                 Your profile privacy
               </Link>{" "}

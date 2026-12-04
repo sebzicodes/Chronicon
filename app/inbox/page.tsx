@@ -4,16 +4,16 @@ import Link from "next/link"
 import { useState } from "react"
 import type { User } from "firebase/auth"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { ComposeMessage } from "@/components/compose-message"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
 import { useFriendships } from "@/hooks/use-friendships"
 import { useInbox } from "@/hooks/use-inbox"
 import { useProfile } from "@/hooks/use-profile"
 import { acceptFriend, removeFriend, type Friendship } from "@/lib/friends"
 import { deleteMessage, markRead, type InboxMessage } from "@/lib/inbox"
-import { nameFor } from "@/lib/profile"
+import { publicNameFor } from "@/lib/profile"
 import { cn } from "@/lib/utils"
 
 /**
@@ -32,7 +32,7 @@ function Inbox({ user }: { user: User }) {
   const inbox = useInbox(user.uid)
   const friendships = useFriendships(user.uid)?.friendships
   const { profile } = useProfile(user.uid)
-  const name = nameFor(user, profile ?? undefined)
+  const name = publicNameFor(user, profile)
   const unread = inbox?.messages.filter((m) => !m.read).length ?? 0
 
   return (
@@ -133,7 +133,7 @@ function MessageCard({
         aria-expanded={open}
         className="flex items-start gap-3 text-left"
       >
-        <UserAvatar name={message.fromName} />
+        <PersonAvatar uid={message.fromUid} fallback={message.fromName} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <p className="truncate font-medium">
@@ -143,7 +143,7 @@ function MessageCard({
                   className="mr-1.5 inline-block size-2 rounded-full bg-primary"
                 />
               ) : null}
-              {message.fromName}
+              <PersonName uid={message.fromUid} fallback={message.fromName} />
             </p>
             {when ? (
               <span className="shrink-0 text-xs text-muted-foreground">

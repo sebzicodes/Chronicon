@@ -11,9 +11,9 @@ import {
   startAt,
 } from "firebase/firestore"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { inputClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
-import { UserAvatar } from "@/components/user-avatar"
 import { db } from "@/lib/firebase"
 import {
   experienceLabel,
@@ -80,8 +80,8 @@ export function UserSearch({
     <div className="flex flex-col gap-3">
       <input
         type="search"
-        aria-label="Search players by name or username"
-        placeholder="Search by name or @username…"
+        aria-label="Search players by username"
+        placeholder="Search by @username…"
         value={text}
         onChange={(event) => setText(event.target.value)}
         className={inputClass}
@@ -102,9 +102,11 @@ export function UserSearch({
           {current.map((entry) => (
             <li key={entry.uid} className="flex items-center gap-3 py-3">
               <ProfileLink uid={entry.uid} className="flex-1">
-                <UserAvatar name={entry.displayName} />
+                <PersonAvatar uid={entry.uid} fallback={entry.displayName} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{entry.displayName}</p>
+                  <p className="truncate font-medium">
+                    <PersonName uid={entry.uid} fallback={entry.displayName} />
+                  </p>
                   <ProfileMeta entry={entry} />
                   {entry.bio ? (
                     <p className="line-clamp-1 text-xs text-muted-foreground">
@@ -127,13 +129,15 @@ export function UserSearch({
   )
 }
 
-/** "@username · Veteran · Austin", skipping whatever is missing. */
-export function ProfileMeta({ entry }: { entry: DirectoryEntry }) {
-  const parts = [
-    entry.username ? `@${entry.username}` : null,
-    experienceLabel(entry.experience),
-    entry.city || null,
-  ].filter(Boolean)
+/** "Veteran · Austin", skipping whatever is missing. */
+export function ProfileMeta({
+  entry,
+}: {
+  entry: Pick<DirectoryEntry, "experience" | "city">
+}) {
+  const parts = [experienceLabel(entry.experience), entry.city || null].filter(
+    Boolean
+  )
   if (parts.length === 0) return null
   return (
     <p className="truncate text-xs text-muted-foreground">

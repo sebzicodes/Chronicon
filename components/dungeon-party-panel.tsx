@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import type { User } from "firebase/auth"
 import { collection, deleteDoc, doc, onSnapshot } from "firebase/firestore"
 
+import { PersonName } from "@/components/person"
 import { selectClass } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -75,7 +76,7 @@ export function PartyList({ dungeonId }: { dungeonId: string }) {
             <p className="font-medium">
               {m.name}{" "}
               <span className="text-sm font-normal text-muted-foreground">
-                played by {m.playerName}
+                played by <PersonName uid={m.uid} fallback={m.playerName} />
               </span>
             </p>
             <p className="text-sm text-muted-foreground">

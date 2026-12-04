@@ -215,7 +215,20 @@ export async function usernameAvailable(username: string, uid: string) {
   return !claim.exists() || claim.data().uid === uid
 }
 
-/** Name shown in the UI: profile name, then Auth name, then email prefix. */
+/**
+ * How the user appears to everyone else: "@username" once they have one.
+ * Real names (nameFor) are only shown back to the user themselves.
+ */
+export function publicNameFor(
+  user: User,
+  profile?: Pick<Profile, "displayName" | "username"> | null
+) {
+  return profile?.username
+    ? `@${profile.username}`
+    : nameFor(user, profile ?? undefined)
+}
+
+/** The user's own name (their own view only): profile name, then Auth name, then email prefix. */
 export function nameFor(user: User, profile?: Pick<Profile, "displayName">) {
   return (
     profile?.displayName ||
@@ -318,9 +331,11 @@ export async function syncDirectory(
     await deleteDoc(ref)
     return
   }
+  // Listed under their @username: real names aren't public.
+  const listed = profile.username ? `@${profile.username}` : profile.displayName
   await setDoc(ref, {
-    displayName: profile.displayName,
-    nameLower: searchKey(profile.displayName),
+    displayName: listed,
+    nameLower: searchKey(listed),
     username: profile.username ?? "",
     experience: profile.experience ?? null,
     city: profile.city ?? "",
@@ -360,6 +375,8 @@ export async function saveProfileDetails(
     batch.set(doc(db, "usernames", next.username), { uid })
     if (oldUsername) batch.delete(doc(db, "usernames", oldUsername))
   }
+  // The public uid → username lookup (handles/{uid}).
+  batch.set(doc(db, "handles", uid), { username: next.username })
   const fields = {
     displayName: next.displayName,
     username: next.username,
@@ -391,4 +408,28 @@ export async function saveProfileDetails(
     throw err
   }
   await syncDirectory(uid, fields)
+}
+
+/**
+ * Accounts that picked a username before `handles` existed: writes their
+ * handle and refreshes a public listing so it shows the @username. Called
+ * once from the header when the user's own handle is missing.
+ */
+export async function backfillHandle(
+  uid: string,
+  profile: Pick<
+    Profile,
+    | "displayName"
+    | "username"
+    | "experience"
+    | "city"
+    | "links"
+    | "bio"
+    | "tags"
+    | "visibility"
+  >
+) {
+  if (!profile.username) return
+  await setDoc(doc(db, "handles", uid), { username: profile.username })
+  await syncDirectory(uid, profile)
 }
