@@ -11,6 +11,7 @@ import { Field, OptionList } from "@/components/form-fields"
 import { LinksEditor, SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
 import { BackupCodesPanel } from "@/components/backup-codes-panel"
+import { DeleteAccount } from "@/components/delete-account"
 import { ProfilePhotoPicker } from "@/components/profile-photo-picker"
 import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
@@ -166,6 +167,8 @@ function ProfileDashboard({ user }: { user: User }) {
       ) : null}
 
       <TwoFactorCard user={user} />
+
+      <DeleteAccount user={user} />
 
       <section className="border-t border-border pt-6">
         <Button variant="outline" onClick={() => signOut(auth)}>

@@ -106,6 +106,10 @@ The Maps library (`lib/maps.ts`, `lib/map-actions.ts`, `/libraries/maps`). Field
 
 A dungeon's maps: the same fields minus `owner`. The world must equal the dungeon's `type`. Master reads/writes all; anyone who can see the dungeon reads link/public ones (players' Maps section). Deleted with the dungeon (`DUNGEON_SUBCOLLECTIONS`).
 
+## Deleting an account
+
+Profile → Delete account (`components/delete-account.tsx`): after "Are you sure?", the user re-enters their password and authenticator code (Firebase only deletes a sign-in after a fresh sign in), then `deleteAccountData()` (`lib/delete-account.ts`) deletes, as that user: profile, username claim, directory listing, handle and photo, backup codes, inbox, friendships, chats (messages first), collectives they own (with posts and dungeon summaries; in others they leave and their posts/summaries go), library (characters, NPCs, creatures, items, lore, maps), their character in dungeons they play (and they leave: `dungeons` allows a player to remove exactly themselves from `players`), and every dungeon they run. Then the sign-in itself. Support requests (server-only) are left for admins.
+
 ## `dungeons`
 
 Created by the full-screen multi-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`, reached from the dashboard's "Create dungeon" button). Steps, in order: name → type → rule system → world story → items → equipment → technology/magic → sharing. Option ids/labels live in `lib/dungeon-options.ts` and `lib/systems.ts`.

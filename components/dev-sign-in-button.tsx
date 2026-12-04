@@ -9,105 +9,14 @@ import {
   updateProfile,
 } from "firebase/auth"
 import { FirebaseError } from "firebase/app"
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-} from "firebase/firestore"
-
 import { Button } from "@/components/ui/button"
 import { seedDevContent } from "@/lib/dev-seed"
-import { deleteDungeon } from "@/lib/dungeon-draft"
-import { auth, db } from "@/lib/firebase"
+import { deleteAccountData } from "@/lib/delete-account"
+import { auth } from "@/lib/firebase"
 import { saveProfileDetails } from "@/lib/profile"
 
 const DEV_NAME = "Dev Adventurer"
 const DEV_USERNAME = "dev_adventurer"
-
-// Top-level library collections, owned via an `owner` field.
-const LIBRARY_COLLECTIONS = [
-  "characters",
-  "npcs",
-  "creatures",
-  "items",
-  "lore",
-  "maps",
-] as const
-
-/**
- * Delete everything the user owns: their profile, their library
- * (characters, NPCs, creatures), and every dungeon they're master of,
- * including subcollections.
- */
-async function deleteOwnedData(uid: string) {
-  // Release the username first, while the profile still says which it is.
-  await getDoc(doc(db, "users", uid))
-    .then((profile) => {
-      const username = profile.data()?.username
-      return username ? deleteDoc(doc(db, "usernames", username)) : undefined
-    })
-    .catch(() => {})
-  // Tolerate failure: a leftover profile under the old uid is harmless, and
-  // this keeps dev sign-in working before the users rules are deployed.
-  await deleteDoc(doc(db, "users", uid)).catch(() => {})
-  await deleteDoc(doc(db, "directory", uid)).catch(() => {})
-  await deleteDoc(doc(db, "handles", uid)).catch(() => {})
-  await deleteDoc(doc(db, "recovery", uid)).catch(() => {})
-  // Inbox and friendships (tolerate failure before their rules are deployed).
-  await getDocs(collection(db, "users", uid, "inbox"))
-    .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
-    .catch(() => {})
-  await getDocs(
-    query(
-      collection(db, "friendships"),
-      where("members", "array-contains", uid)
-    )
-  )
-    .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
-    .catch(() => {})
-  // Collectives the dev account owns (posts first).
-  await getDocs(query(collection(db, "collectives"), where("owner", "==", uid)))
-    .then((owned) =>
-      Promise.all(
-        owned.docs.map(async (c) => {
-          const posts = await getDocs(collection(c.ref, "posts"))
-          await Promise.all(posts.docs.map((p) => deleteDoc(p.ref)))
-          await deleteDoc(c.ref)
-        })
-      )
-    )
-    .catch(() => {})
-  // Chats: messages first, then the conversation.
-  await getDocs(
-    query(collection(db, "chats"), where("members", "array-contains", uid))
-  )
-    .then((chats) =>
-      Promise.all(
-        chats.docs.map(async (chat) => {
-          const messages = await getDocs(collection(chat.ref, "messages"))
-          await Promise.all(messages.docs.map((m) => deleteDoc(m.ref)))
-          await deleteDoc(chat.ref)
-        })
-      )
-    )
-    .catch(() => {})
-  await Promise.all(
-    LIBRARY_COLLECTIONS.map(async (name) => {
-      const docs = await getDocs(
-        query(collection(db, name), where("owner", "==", uid))
-      )
-      await Promise.all(docs.docs.map((d) => deleteDoc(d.ref)))
-    })
-  )
-  const dungeons = await getDocs(
-    query(collection(db, "dungeons"), where("master", "==", uid))
-  )
-  await Promise.all(dungeons.docs.map((dungeon) => deleteDungeon(dungeon.ref)))
-}
 
 /**
  * DEV ONLY: one-click sign-in with a test account whose credentials come from
@@ -143,7 +52,7 @@ export function DevSignInButton() {
           password!
         )
         setStatus("Resetting dev account…")
-        await deleteOwnedData(user.uid)
+        await deleteAccountData(user.uid)
         // Just signed in, so this satisfies Firebase's "recent login" rule.
         await deleteUser(user)
       } catch (err) {
