@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
+import { FirebaseError } from "firebase/app"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
@@ -20,17 +21,20 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
+  // Set when that email already has an account (one account per email).
+  const [taken, setTaken] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setTaken(false)
     setSubmitting(true)
 
     try {
       const { user } = await createUserWithEmailAndPassword(
         auth,
-        email,
+        email.trim().toLowerCase(),
         password
       )
       // Only the sign-in itself exists so far. The Chronicon account (the
@@ -39,7 +43,18 @@ export default function SignUpPage() {
       await updateProfile(user, { displayName: name.trim() })
       router.push("/security/setup?next=/welcome")
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.")
+      const code = err instanceof FirebaseError ? err.code : ""
+      if (code === "auth/email-already-in-use") setTaken(true)
+      else
+        setError(
+          code === "auth/invalid-email"
+            ? "That email address doesn't look right."
+            : code === "auth/weak-password"
+              ? "Use a password of at least 6 characters."
+              : err instanceof Error
+                ? err.message
+                : "Something went wrong."
+        )
       setSubmitting(false)
     }
   }
@@ -104,6 +119,24 @@ export default function SignUpPage() {
             />
           </div>
 
+          {taken ? (
+            <div className="rounded-lg border border-border bg-muted/50 p-3 text-sm">
+              <p>
+                There&apos;s already a Chronicon account for this email. Each
+                email can only have one.
+              </p>
+              <Link
+                href={`/login?email=${encodeURIComponent(email.trim())}`}
+                className="mt-1 inline-block font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Sign in instead
+              </Link>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Started signing up before? Signing in picks up where you left
+                off.
+              </p>
+            </div>
+          ) : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
           <Button type="submit" disabled={submitting} className="mt-2">

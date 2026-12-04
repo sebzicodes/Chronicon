@@ -47,7 +47,7 @@ app/                  Next.js App Router
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
   manifest.ts, apple-icon.tsx  Web app manifest + Home Screen icon (installable; iPhones need it for notifications)
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
-  start/page.tsx      Sign up (email/password)
+  start/page.tsx      Sign up (email/password); one account per email: a used email gets "Sign in instead" (→ /login?email=)
   login/page.tsx      Sign in (email/password)
   security/setup/page.tsx  Required 2FA setup: verify email, then scan a QR code into an authenticator app and confirm a code, then save 10 backup codes; signed-in pages send accounts without 2FA here
   welcome/page.tsx    After sign up and 2FA setup, before the dashboard (creates the profile): username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
