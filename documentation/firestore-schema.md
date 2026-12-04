@@ -14,7 +14,9 @@ Everything people create has a `visibility` field: dungeons, dungeon items, dung
 | `link` | Anyone signed in who has the URL (`get` of the single doc) | No |
 | `public` | Anyone signed in | Yes (`list`), for discovery/search later |
 
-Dungeon content (items, NPCs, creatures) is readable by non-masters only if it's `link`/`public` **and** the reader can see the dungeon (master, player, or the dungeon itself is shared). Non-masters load it with `where("visibility", "in", ["link", "public"])` (`components/dungeon-shared-content.tsx`); the `where` is required for the rules to allow the query. Player characters in a dungeon's `party` are visible to that dungeon's members regardless (joining shares your character with the table). Profiles aren't content and stay owner-only.
+**Revealing** (`lib/reveal.ts`) is separate from privacy: dungeon items, lore/backstories, NPCs, creatures and maps carry `revealed` (bool) and `revealedAt` (timestamp), written only by the master (Reveal / Hide in the lobby). The dungeon's **players** can read revealed entries, and query them with `where("revealed", "==", true)`.
+
+Dungeon content (items, NPCs, creatures) is also readable by non-masters if it's `link`/`public` **and** the reader can see the dungeon (master, player, or the dungeon itself is shared). Non-masters load it with `where("visibility", "in", ["link", "public"])` (`components/dungeon-shared-content.tsx`); the `where` is required for the rules to allow the query. Player characters in a dungeon's `party` are visible to that dungeon's members regardless (joining shares your character with the table). Profiles aren't content and stay owner-only.
 
 ## `users`
 

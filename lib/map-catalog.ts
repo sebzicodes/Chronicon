@@ -27,7 +27,13 @@ const BASIC: Record<DungeonTypeId, BasicMap[]> = {
         "A walled market town on a river crossing: a keep, a temple, a busy square and the alleys where trouble starts.",
       markers: [
         m("The Keep", 50, 22, "landmark", "The lord's seat and garrison."),
-        m("Market Square", 44, 50, "settlement", "Stalls, a well, the gallows."),
+        m(
+          "Market Square",
+          44,
+          50,
+          "settlement",
+          "Stalls, a well, the gallows."
+        ),
         m("Temple of the Dawn", 26, 34, "landmark"),
         m("The Leaky Flagon", 66, 44, "settlement", "Inn and rumor mill."),
         m("Tanners' Row", 22, 68, "site", "Stinking alleys, cheap rooms."),
@@ -44,7 +50,13 @@ const BASIC: Record<DungeonTypeId, BasicMap[]> = {
         m("Thornmere", 46, 46, "settlement", "The valley's only town."),
         m("Hollin Village", 72, 30, "settlement"),
         m("Saltreach", 18, 60, "settlement", "Fishing port."),
-        m("The Old Barrow", 62, 70, "site", "A grave mound older than the kingdom."),
+        m(
+          "The Old Barrow",
+          62,
+          70,
+          "site",
+          "A grave mound older than the kingdom."
+        ),
         m("Greywood", 82, 62, "danger", "Wolves and worse."),
         m("Watchstone Tower", 34, 20, "landmark"),
       ],
@@ -61,7 +73,13 @@ const BASIC: Record<DungeonTypeId, BasicMap[]> = {
         m("The Free Cities", 80, 48, "settlement"),
         m("The Ashen Wastes", 58, 70, "danger"),
         m("Isles of the Mist", 88, 78, "site"),
-        m("The World's Spine", 40, 22, "landmark", "Mountains no army has crossed."),
+        m(
+          "The World's Spine",
+          40,
+          22,
+          "landmark",
+          "Mountains no army has crossed."
+        ),
       ],
     },
   ],
@@ -73,11 +91,23 @@ const BASIC: Record<DungeonTypeId, BasicMap[]> = {
       description:
         "A settlement built from the bones of a shopping mall: walls of car doors, a market in the old atrium.",
       markers: [
-        m("The Atrium Market", 48, 46, "settlement", "Trade anything; water costs extra."),
+        m(
+          "The Atrium Market",
+          48,
+          46,
+          "settlement",
+          "Trade anything; water costs extra."
+        ),
         m("Gatehouse", 18, 50, "landmark"),
         m("The Still", 70, 30, "site", "Fuel and drink, same tank."),
         m("Boss's Office", 52, 18, "landmark"),
-        m("Collapsed Wing", 78, 70, "danger", "Unstable. Something nests there."),
+        m(
+          "Collapsed Wing",
+          78,
+          70,
+          "danger",
+          "Unstable. Something nests there."
+        ),
         m("Clinic", 32, 74, "settlement"),
       ],
     },
@@ -106,7 +136,13 @@ const BASIC: Record<DungeonTypeId, BasicMap[]> = {
         m("The Reaches", 26, 44, "settlement"),
         m("The Coastal Enclaves", 70, 34, "settlement"),
         m("Ground Zero", 48, 58, "danger"),
-        m("The Green Rumor", 84, 72, "site", "Somebody's always heading there."),
+        m(
+          "The Green Rumor",
+          84,
+          72,
+          "site",
+          "Somebody's always heading there."
+        ),
         m("Frozen North", 40, 18, "danger"),
       ],
     },

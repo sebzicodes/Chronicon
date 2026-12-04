@@ -635,7 +635,10 @@ function DungeonLobby() {
                     summary="Lore, people and creatures your characters have learned of"
                     count={null}
                   >
-                    <SharedKnowledge dungeonId={id} />
+                    <SharedKnowledge
+                      dungeonId={id}
+                      mode={isPlayer ? "revealed" : "shared"}
+                    />
                   </AccordionSection>
                   <AccordionSection
                     {...section("maps")}
@@ -644,7 +647,10 @@ function DungeonLobby() {
                     summary="The maps your DM has shared"
                     count={null}
                   >
-                    <DungeonSharedMaps dungeonId={id} />
+                    <DungeonSharedMaps
+                      dungeonId={id}
+                      mode={isPlayer ? "revealed" : "shared"}
+                    />
                   </AccordionSection>
                 </SectionGroup>
 
@@ -683,7 +689,10 @@ function DungeonLobby() {
                       </div>
                       <div>
                         <h3 className="mb-2 text-sm font-semibold">Items</h3>
-                        <SharedItems dungeonId={id} />
+                        <SharedItems
+                          dungeonId={id}
+                          mode={isPlayer ? "revealed" : "shared"}
+                        />
                       </div>
                     </div>
                   </AccordionSection>

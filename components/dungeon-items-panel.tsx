@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore"
 
 import { ItemsEditor } from "@/components/items-editor"
+import { RevealButton, RevealTag } from "@/components/reveal"
 import { ITEM_VISIBILITY_NOTE } from "@/components/visibility"
 import { keepDungeon } from "@/lib/dungeon-draft"
 import { db } from "@/lib/firebase"
@@ -36,6 +37,8 @@ export function DungeonItemsPanel({
   bare?: boolean
 }) {
   const [items, setItems] = useState<Item[] | null>(null)
+  // Which items are revealed to the players (id → revealed).
+  const [revealed, setRevealedMap] = useState<Record<string, boolean>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -53,6 +56,11 @@ export function DungeonItemsPanel({
             (b.data.createdAt?.toMillis() ?? Infinity)
         )
         setItems(docs.map(({ id, data }) => ({ ...pickItemFields(data), id })))
+        setRevealedMap(
+          Object.fromEntries(
+            snapshot.docs.map((d) => [d.id, d.data().revealed === true])
+          )
+        )
       },
       (err) => setLoadError(err.message)
     )
@@ -102,6 +110,15 @@ export function DungeonItemsPanel({
           onRemove={onRemove}
           visibilityNote={ITEM_VISIBILITY_NOTE}
           catalog={{ world }}
+          extraTags={(item) => <RevealTag revealed={!!revealed[item.id]} />}
+          extraActions={(item) => (
+            <RevealButton
+              dungeonId={dungeonId}
+              sub="items"
+              id={item.id}
+              revealed={!!revealed[item.id]}
+            />
+          )}
         />
       )}
     </section>

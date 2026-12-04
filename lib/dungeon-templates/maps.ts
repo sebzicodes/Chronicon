@@ -21,7 +21,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "The realm Marrowford belongs to: a river kingdom of farms and abbeys, with the fens on its southern edge.",
       markers: [
-        m("Kingsmouth", 46, 34, "settlement", "The capital, three weeks' ride north."),
+        m(
+          "Kingsmouth",
+          46,
+          34,
+          "settlement",
+          "The capital, three weeks' ride north."
+        ),
         m("The Marrow Fens", 40, 70, "site", "Where the adventure is."),
         m("Saint Ondra's Pilgrim Road", 58, 52, "landmark"),
         m("The Grey Coast", 78, 40, "settlement"),
@@ -35,11 +41,35 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "Reed beds, black water and causeways. Marrowford sits on the dry edge; the abbey's bell tower rises from the middle of the marsh.",
       markers: [
-        m("Marrowford", 22, 40, "settlement", "Start here. The reeve pays in silver."),
-        m("The Sunken Abbey", 62, 52, "site", "The bell tower, out of the reeds."),
-        m("Old Causeway", 42, 46, "landmark", "Half under water. Skiffs are safer."),
+        m(
+          "Marrowford",
+          22,
+          40,
+          "settlement",
+          "Start here. The reeve pays in silver."
+        ),
+        m(
+          "The Sunken Abbey",
+          62,
+          52,
+          "site",
+          "The bell tower, out of the reeds."
+        ),
+        m(
+          "Old Causeway",
+          42,
+          46,
+          "landmark",
+          "Half under water. Skiffs are safer."
+        ),
         m("Herbalist's Stilt Hut", 34, 72, "settlement"),
-        m("Bandit Landing", 74, 30, "danger", "Where Mara's crew ties up its boats."),
+        m(
+          "Bandit Landing",
+          74,
+          30,
+          "danger",
+          "Where Mara's crew ties up its boats."
+        ),
         m("Frog Shallows", 52, 74, "danger"),
       ],
     },
@@ -51,7 +81,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "The farmland north of the fens, along the pilgrim road. Where the silver comes from, and where rumors travel.",
       markers: [
         m("Marrowford", 30, 76, "settlement"),
-        m("Abbot's Crossing", 48, 50, "settlement", "A bridge town that hasn't seen pilgrims in forty years."),
+        m(
+          "Abbot's Crossing",
+          48,
+          50,
+          "settlement",
+          "A bridge town that hasn't seen pilgrims in forty years."
+        ),
         m("Wayside Shrine", 62, 34, "landmark"),
         m("The Mill at Tewe", 76, 60, "site"),
         m("Gibbet Hill", 20, 34, "danger"),
@@ -78,10 +114,34 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "The drowned abbey, floor by floor. Easy at the top, deadly at the bottom.",
       markers: [
-        m("The Bell Tower", 50, 16, "landmark", "Safe to long rest once barred."),
-        m("The Cloister", 30, 40, "site", "Floor 1 · easy. Frogs, rats, the lay brother's journal."),
-        m("The Scriptorium", 64, 46, "site", "Floor 2 · medium. Mara's bandits."),
-        m("The Undercroft", 46, 74, "danger", "Floor 3 · hard. The Prior and the relic."),
+        m(
+          "The Bell Tower",
+          50,
+          16,
+          "landmark",
+          "Safe to long rest once barred."
+        ),
+        m(
+          "The Cloister",
+          30,
+          40,
+          "site",
+          "Floor 1 · easy. Frogs, rats, the lay brother's journal."
+        ),
+        m(
+          "The Scriptorium",
+          64,
+          46,
+          "site",
+          "Floor 2 · medium. Mara's bandits."
+        ),
+        m(
+          "The Undercroft",
+          46,
+          74,
+          "danger",
+          "Floor 3 · hard. The Prior and the relic."
+        ),
         m("Drowned Gardens", 20, 70, "danger"),
       ],
     },
@@ -108,7 +168,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "The bowl around Crater Town: scrub, dry wash and the hillside that split open last week.",
       markers: [
-        m("Crater Town", 40, 56, "settlement", "400 people in an old impact bowl."),
+        m(
+          "Crater Town",
+          40,
+          56,
+          "settlement",
+          "400 people in an old impact bowl."
+        ),
         m("Bunker 9", 58, 30, "site", "The blast door in the split hillside."),
         m("Quake Scar", 66, 38, "landmark"),
         m("Rust Fang Camp", 82, 64, "danger", "Six days out, and coming."),
@@ -123,7 +189,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "The broken interstate the caravans use. The Rust Fang take a tenth of every load.",
       markers: [
         m("Crater Town Turnoff", 18, 60, "settlement"),
-        m("Toll Bridge", 40, 46, "danger", "A rusted tooth on every refusing door."),
+        m(
+          "Toll Bridge",
+          40,
+          46,
+          "danger",
+          "A rusted tooth on every refusing door."
+        ),
         m("Overturned Tanker", 58, 62, "site"),
         m("Fang Hold", 78, 36, "danger", "Jax Corrow's base."),
       ],
@@ -135,7 +207,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "Shacks and shipping containers in the bowl of a crater, built on the belief that lightning never strikes twice.",
       markers: [
-        m("Council Hall", 48, 40, "landmark", "Councilor Haskins trades the purifier."),
+        m(
+          "Council Hall",
+          48,
+          40,
+          "landmark",
+          "Councilor Haskins trades the purifier."
+        ),
         m("Water Tower", 30, 28, "landmark"),
         m("Scrap Market", 60, 58, "settlement"),
         m("Clinic", 26, 64, "settlement"),
@@ -150,8 +228,20 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "Three levels under the hill. Every long rest inside costs a day on the clock.",
       markers: [
         m("Blast Door", 50, 12, "landmark"),
-        m("Level A · Decontamination", 30, 34, "danger", "Easy. Turrets and radiation pockets."),
-        m("Level B · Habitation", 64, 52, "site", "Medium. The descendants, while the lights stay on."),
+        m(
+          "Level A · Decontamination",
+          30,
+          34,
+          "danger",
+          "Easy. Turrets and radiation pockets."
+        ),
+        m(
+          "Level B · Habitation",
+          64,
+          52,
+          "site",
+          "Medium. The descendants, while the lights stay on."
+        ),
         m("Level C · Reactor", 44, 80, "danger", "Hard. The security machine."),
         m("Armory", 80, 30, "site", "What the Rust Fang want."),
       ],
@@ -193,8 +283,20 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       markers: [
         m("Hollis Tower", 50, 48, "landmark"),
         m("Parking Garage", 32, 62, "site", "Service entrance to the tower."),
-        m("Rooftop Across the Street", 68, 30, "site", "Line of sight to floor 38."),
-        m("Private Security Depot", 80, 70, "danger", "Alarm 5: they come from here."),
+        m(
+          "Rooftop Across the Street",
+          68,
+          30,
+          "site",
+          "Line of sight to floor 38."
+        ),
+        m(
+          "Private Security Depot",
+          80,
+          70,
+          "danger",
+          "Alarm 5: they come from here."
+        ),
       ],
     },
     {
@@ -205,9 +307,21 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "Forty storeys of glass. Alarm track: at 3 the doors seal, at 5 private security arrives.",
       markers: [
         m("Lobby", 50, 84, "site", "Easy. Guards, cameras, keycards."),
-        m("Floors 10–30", 40, 54, "site", "Medium. Flickering lights, eaten wiring."),
+        m(
+          "Floors 10–30",
+          40,
+          54,
+          "site",
+          "Medium. Flickering lights, eaten wiring."
+        ),
         m("Floor 37", 62, 34, "landmark"),
-        m("Floor 38 · The Lab", 50, 20, "danger", "Hard. The experiment, the drive."),
+        m(
+          "Floor 38 · The Lab",
+          50,
+          20,
+          "danger",
+          "Hard. The experiment, the drive."
+        ),
         m("Ventilation Shafts", 76, 50, "danger"),
       ],
     },
@@ -222,10 +336,22 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "The system the Meridian reappeared in: a Port Authority station, two inhabited worlds, and the ship at the edge.",
       markers: [
         m("Haldane's Star", 46, 50, "star"),
-        m("Port Authority Station", 56, 44, "station", "Salvage rights are issued here."),
+        m(
+          "Port Authority Station",
+          56,
+          44,
+          "station",
+          "Salvage rights are issued here."
+        ),
         m("Verity", 34, 62, "planet", "The inner colony world."),
         m("Ashfall", 66, 66, "planet"),
-        m("The Meridian", 90, 18, "danger", "At the edge of the system, broadcasting."),
+        m(
+          "The Meridian",
+          90,
+          18,
+          "danger",
+          "At the edge of the system, broadcasting."
+        ),
       ],
     },
     {
@@ -248,7 +374,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "The empty edge of the system where the Meridian drifts, and where the salvage crew is already parked.",
       markers: [
         m("The Meridian", 50, 50, "site"),
-        m("Salvage Tug Kessel", 30, 36, "danger", "Already aboard, wants the cargo."),
+        m(
+          "Salvage Tug Kessel",
+          30,
+          36,
+          "danger",
+          "Already aboard, wants the cargo."
+        ),
         m("Your Ship", 70, 64, "station"),
       ],
     },
@@ -260,8 +392,20 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "A colony ship in four decks, with 4,000 sleepers and one AI that learned a new language.",
       markers: [
         m("Cargo Deck", 26, 70, "site", "Easy. Maintenance robots."),
-        m("Cryo Deck", 46, 50, "danger", "Medium. Half the pods are open. Something nests."),
-        m("Engineering", 70, 66, "danger", "Medium. Three checks before it vents."),
+        m(
+          "Cryo Deck",
+          46,
+          50,
+          "danger",
+          "Medium. Half the pods are open. Something nests."
+        ),
+        m(
+          "Engineering",
+          70,
+          66,
+          "danger",
+          "Medium. Three checks before it vents."
+        ),
         m("Bridge", 56, 18, "site", "Hard. MERIDIAN, the ship's AI."),
         m("Docking Collar", 14, 40, "landmark"),
       ],
@@ -277,7 +421,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "The Concord's home and the star that shouldn't exist, where the Splinter builds.",
       markers: [
         m("The Concord", 60, 54, "star"),
-        m("The Impossible Star", 28, 34, "danger", "Behind the Gate. Not on any chart."),
+        m(
+          "The Impossible Star",
+          28,
+          34,
+          "danger",
+          "Behind the Gate. Not on any chart."
+        ),
         m("Old Survey Beacons", 78, 30, "site"),
       ],
     },
@@ -289,7 +439,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
         "A star wrapped in ten billion collectors. Sections are going dark, and the dark is moving inward.",
       markers: [
         m("The Bound Star", 50, 50, "star"),
-        m("Habitat Rings", 42, 58, "settlement", "Nine days until the outages reach them."),
+        m(
+          "Habitat Rings",
+          42,
+          58,
+          "settlement",
+          "Nine days until the outages reach them."
+        ),
         m("Collector Array 7", 66, 36, "danger", "The last section to vanish."),
         m("The Archive Ring", 30, 30, "station"),
         m("The Gate", 88, 76, "danger", "Hidden. DC 18 Investigation."),
@@ -303,7 +459,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       markers: [
         m("Collector Array 7", 50, 46, "site"),
         m("Array 6 (dark)", 30, 60, "danger"),
-        m("Maintenance Node Thel", 70, 30, "station", "A maintenance mind that wants to be asked."),
+        m(
+          "Maintenance Node Thel",
+          70,
+          30,
+          "station",
+          "A maintenance mind that wants to be asked."
+        ),
       ],
     },
     {
@@ -315,7 +477,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       markers: [
         m("The Reading Halls", 40, 40, "site"),
         m("Speaker Oriel's Rooms", 66, 30, "settlement"),
-        m("The Sealed Stacks", 56, 72, "danger", "Where Oriel buried the plans."),
+        m(
+          "The Sealed Stacks",
+          56,
+          72,
+          "danger",
+          "Where Oriel buried the plans."
+        ),
       ],
     },
     {
@@ -352,11 +520,18 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Crownlands",
       scale: "region",
       seed: 7102,
-      description: "The farms and roads around the capital, emptying as winter comes.",
+      description:
+        "The farms and roads around the capital, emptying as winter comes.",
       markers: [
         m("The Capital", 48, 46, "settlement"),
         m("Morrow's Muster Field", 68, 28, "danger", "General Hesk's army."),
-        m("Barefoot Shrine", 24, 62, "landmark", "Mother Ysolde preaches here."),
+        m(
+          "Barefoot Shrine",
+          24,
+          62,
+          "landmark",
+          "Mother Ysolde preaches here."
+        ),
         m("Emptied Village", 70, 70, "site", "Gone overnight."),
         m("Wolfwood", 30, 24, "danger"),
       ],
@@ -379,8 +554,20 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       seed: 7104,
       description: "Walls, granaries and a court full of knives.",
       markers: [
-        m("The Throne Hall", 48, 24, "landmark", "The Hollow Crown waits on its cushion."),
-        m("The Three Granaries", 70, 50, "site", "Whoever holds them holds the city."),
+        m(
+          "The Throne Hall",
+          48,
+          24,
+          "landmark",
+          "The Hollow Crown waits on its cushion."
+        ),
+        m(
+          "The Three Granaries",
+          70,
+          50,
+          "site",
+          "Whoever holds them holds the city."
+        ),
         m("Bread Market", 38, 54, "danger", "Riots start here."),
         m("Physician's Empty House", 24, 36, "site"),
         m("Pilgrims' Gate", 50, 84, "site"),
@@ -393,7 +580,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Long Road",
       scale: "world",
       seed: 7201,
-      description: "A hundred miles of dust in every direction, and one clean well.",
+      description:
+        "A hundred miles of dust in every direction, and one clean well.",
       markers: [
         m("Haven", 44, 48, "settlement"),
         m("The Glowing River", 64, 44, "danger"),
@@ -419,7 +607,13 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       description:
         "East of Haven, where the river glows at night and the Green Cult gathers.",
       markers: [
-        m("The Glowing River", 50, 46, "danger", "Animals that drink from it change."),
+        m(
+          "The Glowing River",
+          50,
+          46,
+          "danger",
+          "Animals that drink from it change."
+        ),
         m("Cult Camp", 66, 34, "settlement", "Sister Verdigris."),
         m("Drowned Town", 34, 66, "site"),
       ],
@@ -428,9 +622,16 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "Haven",
       scale: "city",
       seed: 7204,
-      description: "A town built around the last clean well for a hundred miles.",
+      description:
+        "A town built around the last clean well for a hundred miles.",
       markers: [
-        m("The Well", 50, 46, "landmark", "Two hundred feet down. Half as full."),
+        m(
+          "The Well",
+          50,
+          46,
+          "landmark",
+          "Two hundred feet down. Half as full."
+        ),
         m("Keeper's House", 62, 36, "settlement"),
         m("The Wall", 50, 14, "site"),
         m("Ration Hall", 34, 60, "settlement"),
@@ -444,10 +645,17 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Coast",
       scale: "world",
       seed: 7301,
-      description: "A long cold coastline. Harrow Bay is a dot on it most maps leave off.",
+      description:
+        "A long cold coastline. Harrow Bay is a dot on it most maps leave off.",
       markers: [
         m("Harrow Bay", 36, 44, "settlement"),
-        m("State Capital", 62, 30, "settlement", "Where the investigators come from."),
+        m(
+          "State Capital",
+          62,
+          30,
+          "settlement",
+          "Where the investigators come from."
+        ),
         m("The Deep Trench", 20, 70, "danger"),
       ],
     },
@@ -455,7 +663,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "Harrow County",
       scale: "region",
       seed: 7302,
-      description: "The bay, the cannery, the woods and the long road out of town.",
+      description:
+        "The bay, the cannery, the woods and the long road out of town.",
       markers: [
         m("Harrow Bay", 40, 50, "settlement"),
         m("The Lighthouse", 18, 34, "landmark", "Closed since 1987."),
@@ -496,7 +705,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Border Systems",
       scale: "system",
       seed: 7401,
-      description: "No one's star: the Hegemony on one side, the Free Worlds on the other.",
+      description:
+        "No one's star: the Hegemony on one side, the Free Worlds on the other.",
       markers: [
         m("Tessaly's Star", 50, 50, "star"),
         m("Tessaly Station", 60, 44, "station"),
@@ -532,7 +742,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "Tessaly Station",
       scale: "city",
       seed: 7404,
-      description: "A mining hub turned free port. Population 40,000 and climbing.",
+      description:
+        "A mining hub turned free port. Population 40,000 and climbing.",
       markers: [
         m("Peace Talks Hall", 48, 28, "landmark", "Ambassador Sol."),
         m("Syndicate Docks", 26, 56, "danger", "Deadhand Okafor's people."),
@@ -548,7 +759,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "Beyond the Concord",
       scale: "galaxy",
       seed: 7501,
-      description: "Where the Outward Path wants to go, and what the Makers left behind.",
+      description:
+        "Where the Outward Path wants to go, and what the Makers left behind.",
       markers: [
         m("The Concord", 56, 54, "star"),
         m("The Chosen Star", 30, 30, "site", "The Outward Path's target."),
@@ -559,7 +771,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Concord System",
       scale: "system",
       seed: 7502,
-      description: "A captured star, the swarm, the rings and a forgotten moon.",
+      description:
+        "A captured star, the swarm, the rings and a forgotten moon.",
       markers: [
         m("The Bound Star", 50, 50, "star"),
         m("Habitat Rings", 40, 58, "settlement"),
@@ -571,7 +784,8 @@ export const TEMPLATE_MAPS: Record<string, TemplateMap[]> = {
       name: "The Ring of Debate",
       scale: "region",
       seed: 7503,
-      description: "The habitat ring where the three movements make their case.",
+      description:
+        "The habitat ring where the three movements make their case.",
       markers: [
         m("Council of Lights", 50, 44, "landmark"),
         m("Outward Path Hall", 26, 36, "settlement"),

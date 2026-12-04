@@ -60,14 +60,19 @@ export function useLibraryMaps(uid: string) {
 }
 
 /**
- * A dungeon's maps, live. The master sees all of them; anyone else only the
- * revealed (link/public) ones, which is what firestore.rules lets them query.
+ * A dungeon's maps, live. The master sees all of them; players the ones
+ * revealed to them; anyone else viewing a shared dungeon only Link/Public
+ * ones. Each `where` is what firestore.rules let that viewer query.
  */
-export function useDungeonMaps(dungeonId: string, master: boolean) {
-  return useMapQuery(`dungeon/${dungeonId}/${master}`, () => {
+export function useDungeonMaps(
+  dungeonId: string,
+  view: "master" | "revealed" | "shared"
+) {
+  return useMapQuery(`dungeon/${dungeonId}/${view}`, () => {
     const maps = collection(db, "dungeons", dungeonId, "maps")
-    return master
-      ? maps
+    if (view === "master") return maps
+    return view === "revealed"
+      ? query(maps, where("revealed", "==", true))
       : query(maps, where("visibility", "in", ["link", "public"]))
   })
 }

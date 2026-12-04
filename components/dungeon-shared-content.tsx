@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore"
 
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
+import { NewRevealTag } from "@/components/reveal"
 import { LORE_KINDS, readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
 import { readDetails, type Sheet } from "@/lib/entities"
 import { db } from "@/lib/firebase"
@@ -18,7 +19,18 @@ import { isSystemId, type SystemId } from "@/lib/systems"
 import { cn } from "@/lib/utils"
 import { isWorldId, type WorldId } from "@/lib/worlds"
 
-type Shared<T> = { key: string; docs: (T & { id: string })[] }
+type SharedDoc<T> = T & {
+  id: string
+  revealedAt: Timestamp | null
+}
+type Shared<T> = { key: string; docs: SharedDoc<T>[] }
+
+/**
+ * "revealed": a player's view, the entries the DM revealed to the table.
+ * "shared": someone viewing a shared dungeon they haven't joined, who sees
+ * only what's shared by Link/Public.
+ */
+export type SharedMode = "revealed" | "shared"
 
 type EntityCopy = {
   name: string
@@ -37,17 +49,22 @@ type EntityCopy = {
 function useShared<T>(
   dungeonId: string,
   sub: "items" | "npcs" | "creatures" | "lore",
-  read: (data: Record<string, unknown>) => T | null
+  read: (data: Record<string, unknown>) => T | null,
+  mode: SharedMode
 ) {
-  const key = `${dungeonId}/${sub}`
+  const key = `${dungeonId}/${sub}/${mode}`
   const [state, setState] = useState<Shared<T> | null>(null)
 
   useEffect(() => {
-    const k = `${dungeonId}/${sub}`
+    const k = `${dungeonId}/${sub}/${mode}`
+    // The `where` is what firestore.rules check: players may query revealed
+    // entries; other viewers only shared ones.
     return onSnapshot(
       query(
         collection(db, "dungeons", dungeonId, sub),
-        where("visibility", "in", ["link", "public"])
+        mode === "revealed"
+          ? where("revealed", "==", true)
+          : where("visibility", "in", ["link", "public"])
       ),
       (snapshot) => {
         const docs = snapshot.docs
@@ -59,14 +76,19 @@ function useShared<T>(
                   ...value,
                   id: d.id,
                   createdAt: (data.createdAt as Timestamp | undefined) ?? null,
+                  revealedAt:
+                    (data.revealedAt as Timestamp | undefined) ?? null,
                 }
               : null
           })
           .filter((d) => d !== null)
-          .sort(
-            (a, b) =>
-              (a.createdAt?.toMillis() ?? Infinity) -
-              (b.createdAt?.toMillis() ?? Infinity)
+          // Newest reveals first (players' view), else oldest first.
+          .sort((a, b) =>
+            mode === "revealed"
+              ? (b.revealedAt?.toMillis() ?? Infinity) -
+                (a.revealedAt?.toMillis() ?? Infinity)
+              : (a.createdAt?.toMillis() ?? Infinity) -
+                (b.createdAt?.toMillis() ?? Infinity)
           )
         setState({ key: k, docs })
       },
@@ -74,7 +96,7 @@ function useShared<T>(
     )
     // `read` is a stable module-level function at every call site.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dungeonId, sub])
+  }, [dungeonId, sub, mode])
 
   return state?.key === key ? state.docs : null
 }
@@ -110,10 +132,16 @@ function sheetDescription(sheet: Sheet) {
 
 /**
  * What players see of a dungeon's items: only the ones the DM has revealed
- * (set to Link or Public). Shown in the lobby's "What you have" section.
+ * (Reveal in the lobby). Shown in the lobby's "What you have" section.
  */
-export function SharedItems({ dungeonId }: { dungeonId: string }) {
-  const items = useShared(dungeonId, "items", readItem)
+export function SharedItems({
+  dungeonId,
+  mode,
+}: {
+  dungeonId: string
+  mode: SharedMode
+}) {
+  const items = useShared(dungeonId, "items", readItem, mode)
   if (items === null)
     return <p className="text-sm text-muted-foreground">Loading…</p>
   if (items.length === 0)
@@ -132,7 +160,10 @@ export function SharedItems({ dungeonId }: { dungeonId: string }) {
             rarityGlowClass(item.rarity)
           )}
         >
-          <p className="font-medium">{item.name}</p>
+          <p className="flex items-center gap-2 font-medium">
+            {item.name}
+            <NewRevealTag revealedAt={item.revealedAt} />
+          </p>
           <p className="text-xs text-muted-foreground">
             Durability {item.durability} · Strength {item.strength}
           </p>
@@ -154,13 +185,19 @@ export function SharedItems({ dungeonId }: { dungeonId: string }) {
 
 /**
  * What the players' characters know: only the lore, backstories, NPCs and
- * creatures the DM has revealed (set to Link or Public). Everything else
+ * creatures the DM has revealed (Reveal in the lobby). Everything else
  * stays with the DM. Shown in the lobby's "What you know" section.
  */
-export function SharedKnowledge({ dungeonId }: { dungeonId: string }) {
-  const lore = useShared(dungeonId, "lore", readLore)
-  const npcs = useShared(dungeonId, "npcs", readCopy)
-  const creatures = useShared(dungeonId, "creatures", readCopy)
+export function SharedKnowledge({
+  dungeonId,
+  mode,
+}: {
+  dungeonId: string
+  mode: SharedMode
+}) {
+  const lore = useShared(dungeonId, "lore", readLore, mode)
+  const npcs = useShared(dungeonId, "npcs", readCopy, mode)
+  const creatures = useShared(dungeonId, "creatures", readCopy, mode)
   if (lore === null || npcs === null || creatures === null)
     return <p className="text-sm text-muted-foreground">Loading…</p>
   if (!lore.length && !npcs.length && !creatures.length)
@@ -181,7 +218,10 @@ export function SharedKnowledge({ dungeonId }: { dungeonId: string }) {
             <ul className="flex flex-col divide-y divide-border">
               {list.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 py-3">
-                  <p className="font-medium">{entry.title}</p>
+                  <p className="flex items-center gap-2 font-medium">
+                    {entry.title}
+                    <NewRevealTag revealedAt={entry.revealedAt} />
+                  </p>
                   <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                     {entry.body}
                   </p>
@@ -206,7 +246,10 @@ export function SharedKnowledge({ dungeonId }: { dungeonId: string }) {
             <ul className="flex flex-col divide-y divide-border">
               {list.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 py-3">
-                  <p className="font-medium">{entry.name}</p>
+                  <p className="flex items-center gap-2 font-medium">
+                    {entry.name}
+                    <NewRevealTag revealedAt={entry.revealedAt} />
+                  </p>
                   {/* Players learn who they are, not their stats. */}
                   {sheetDescription(entry.sheet) ? (
                     <p className="text-sm whitespace-pre-wrap text-muted-foreground">
