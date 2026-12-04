@@ -1,5 +1,7 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -14,6 +16,7 @@ import {
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { SectionCard } from "@/components/section-card"
+import { useProfile } from "@/hooks/use-profile"
 import { nameFor } from "@/lib/profile"
 
 const sections = [
@@ -74,66 +77,76 @@ function isNewAccount(user: User) {
 
 /** Main dashboard: the hub that links to Dungeons, Libraries and Friends. */
 export default function DashboardPage() {
+  return <AppPage>{(user) => <Dashboard user={user} />}</AppPage>
+}
+
+/**
+ * Accounts without a username haven't been through the sign-up details
+ * screen yet (new sign ups that left early, older accounts): send them there.
+ */
+function Dashboard({ user }: { user: User }) {
+  const router = useRouter()
+  const { loaded, profile, error } = useProfile(user.uid)
+  const needsDetails = loaded && !error && !profile?.username
+
+  useEffect(() => {
+    if (needsDetails) router.replace("/welcome")
+  }, [needsDetails, router])
+
+  if (!loaded || needsDetails) {
+    return <p className="text-sm text-muted-foreground">Loading…</p>
+  }
+
+  const newAccount = isNewAccount(user)
+  const name = nameFor(user, profile ?? undefined)
   return (
-    <AppPage>
-      {(user) => {
-        const newAccount = isNewAccount(user)
-        const name = nameFor(user)
-        return (
-          <>
-            <PageTitle
-              title={
-                newAccount
-                  ? `Welcome to Chronicon, ${name}.`
-                  : `Welcome back, ${name}.`
-              }
-              description={
-                newAccount
-                  ? "Your chronicle starts here. Every campaign needs a world — begin by forging your first dungeon."
-                  : "Pick up where the story left off."
-              }
-            />
+    <>
+      <PageTitle
+        title={
+          newAccount
+            ? `Welcome to Chronicon, ${name}.`
+            : `Welcome back, ${name}.`
+        }
+        description={
+          newAccount
+            ? "Your chronicle starts here. Every campaign needs a world — begin by forging your first dungeon."
+            : "Pick up where the story left off."
+        }
+      />
 
-            <section className="grid gap-4 md:grid-cols-3">
-              {sections.map((section) => (
-                <SectionCard key={section.href} large {...section} />
-              ))}
-            </section>
+      <section className="grid gap-4 md:grid-cols-3">
+        {sections.map((section) => (
+          <SectionCard key={section.href} large {...section} />
+        ))}
+      </section>
 
-            <section>
-              <h2 className="font-heading text-lg font-semibold">
-                On the horizon
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Chronicon is still in development. Here&apos;s what&apos;s
-                coming to your table.
-              </p>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {comingSoon.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-xl border border-dashed border-border p-5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <HugeiconsIcon
-                        icon={item.icon}
-                        className="size-5 text-muted-foreground"
-                      />
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                        {"exploring" in item ? "Exploring" : "Coming soon"}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-sm font-semibold">{item.title}</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {item.body}
-                    </p>
-                  </div>
-                ))}
+      <section>
+        <h2 className="font-heading text-lg font-semibold">On the horizon</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Chronicon is still in development. Here&apos;s what&apos;s coming to
+          your table.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {comingSoon.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-xl border border-dashed border-border p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <HugeiconsIcon
+                  icon={item.icon}
+                  className="size-5 text-muted-foreground"
+                />
+                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  {"exploring" in item ? "Exploring" : "Coming soon"}
+                </span>
               </div>
-            </section>
-          </>
-        )
-      }}
-    </AppPage>
+              <h3 className="mt-3 text-sm font-semibold">{item.title}</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   )
 }

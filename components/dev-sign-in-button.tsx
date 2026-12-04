@@ -13,10 +13,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   query,
-  serverTimestamp,
-  setDoc,
   where,
 } from "firebase/firestore"
 
@@ -24,8 +23,10 @@ import { Button } from "@/components/ui/button"
 import { seedDevContent } from "@/lib/dev-seed"
 import { deleteDungeon } from "@/lib/dungeon-draft"
 import { auth, db } from "@/lib/firebase"
+import { saveProfileDetails } from "@/lib/profile"
 
 const DEV_NAME = "Dev Adventurer"
+const DEV_USERNAME = "dev_adventurer"
 
 // Top-level library collections, owned via an `owner` field.
 const LIBRARY_COLLECTIONS = [
@@ -42,6 +43,13 @@ const LIBRARY_COLLECTIONS = [
  * including subcollections.
  */
 async function deleteOwnedData(uid: string) {
+  // Release the username first, while the profile still says which it is.
+  await getDoc(doc(db, "users", uid))
+    .then((profile) => {
+      const username = profile.data()?.username
+      return username ? deleteDoc(doc(db, "usernames", username)) : undefined
+    })
+    .catch(() => {})
   // Tolerate failure: a leftover profile under the old uid is harmless, and
   // this keeps dev sign-in working before the users rules are deployed.
   await deleteDoc(doc(db, "users", uid)).catch(() => {})
@@ -126,14 +134,26 @@ export function DevSignInButton() {
         email!,
         password!
       )
-      // Same starting profile a real sign-up gets.
+      // Same profile a real sign-up gets after the details screen, so the
+      // dashboard doesn't send the dev account to /welcome every time.
       await updateProfile(user, { displayName: DEV_NAME })
-      await setDoc(doc(db, "users", user.uid), {
+      const details = {
         displayName: DEV_NAME,
-        bio: "",
-        tags: [],
-        createdAt: serverTimestamp(),
-      }).catch(() => {})
+        experience: "experienced" as const,
+        city: "Austin, TX",
+        visibility: "public" as const,
+      }
+      await saveProfileDetails(user.uid, null, {
+        ...details,
+        username: DEV_USERNAME,
+      }).catch(() =>
+        // The name is still claimed by an account a reset didn't finish
+        // cleaning up: take a numbered one instead.
+        saveProfileDetails(user.uid, null, {
+          ...details,
+          username: `${DEV_USERNAME}_${Math.floor(1000 + Math.random() * 9000)}`,
+        }).catch(() => {})
+      )
       setStatus("Adding sample content…")
       await seedDevContent(user.uid)
       router.push("/dashboard")

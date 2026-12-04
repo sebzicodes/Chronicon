@@ -4,7 +4,11 @@ import { useEffect, useState } from "react"
 import { doc, onSnapshot, type Timestamp } from "firebase/firestore"
 
 import { db } from "@/lib/firebase"
-import { readProfileVisibility, type Profile } from "@/lib/profile"
+import {
+  readExperience,
+  readProfileVisibility,
+  type Profile,
+} from "@/lib/profile"
 
 type ProfileState = {
   uid: string
@@ -32,6 +36,9 @@ export function useProfile(uid: string) {
           profile: data
             ? {
                 displayName: (data.displayName as string) ?? "",
+                username: (data.username as string) ?? "",
+                experience: readExperience(data.experience),
+                city: (data.city as string) ?? "",
                 bio: (data.bio as string) ?? "",
                 tags: (data.tags as string[]) ?? [],
                 visibility: readProfileVisibility(data.visibility),

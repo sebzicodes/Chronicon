@@ -24,6 +24,11 @@ service cloud.firestore {
         && request.auth.uid in dungeon(dungeonId).get('players', []);
     }
 
+    // D&D experience levels; mirrors EXPERIENCE_LEVELS in lib/profile.ts.
+    function experienceLevels() {
+      return ['new', 'beginner', 'experienced', 'veteran'];
+    }
+
     // Rule systems; mirrors SYSTEM_IDS in lib/systems.ts.
     function systems() {
       return ['strict', 'creative'];
@@ -379,8 +384,18 @@ service cloud.firestore {
     match /users/{uid} {
       function validProfile() {
         let data = request.resource.data;
-        return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt'])
+        return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
+            'username', 'experience', 'city'])
           && (!('visibility' in data) || data.visibility in ['private', 'public'])
+          // A username must be claimed by this user in usernames/ (written in
+          // the same batch when it changes; see saveProfileDetails).
+          && (!('username' in data) || data.username == ''
+            || (data.username is string
+              && data.username.matches('^[a-z0-9_]{3,20}$')
+              && getAfter(/databases/$(database)/documents/usernames/$(data.username)).data.uid == uid))
+          && (!('experience' in data) || data.experience == null
+            || data.experience in experienceLevels())
+          && (!('city' in data) || (data.city is string && data.city.size() <= 60))
           && data.displayName is string
           && data.displayName.size() > 0
           && data.displayName.size() <= 50
@@ -395,6 +410,21 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid && validProfile()
         && request.resource.data.get('createdAt', null)
           == resource.data.get('createdAt', null);
+    }
+
+    // Usernames (lib/profile.ts): one doc per claimed username, holding the
+    // owner's uid. Claimable only in the same batch that puts it on the
+    // claimer's profile (so nobody can hoard names); released by the owner.
+    // A taken name can't be claimed again: set on an existing doc is an
+    // update, which isn't allowed.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') == name;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Inboxes (lib/inbox.ts): anyone signed in can send, signed with their
@@ -453,7 +483,14 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(
-          ['displayName', 'nameLower', 'bio', 'tags', 'updatedAt'])
+          ['displayName', 'nameLower', 'username', 'experience', 'city',
+            'bio', 'tags', 'updatedAt'])
+        && request.resource.data.get('username', '') is string
+        && request.resource.data.get('username', '').size() <= 20
+        && (request.resource.data.get('experience', null) == null
+          || request.resource.data.experience in experienceLevels())
+        && request.resource.data.get('city', '') is string
+        && request.resource.data.get('city', '').size() <= 60
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 50
