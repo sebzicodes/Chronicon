@@ -10,6 +10,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { AuthenticatorHelp } from "@/components/authenticator-help"
+import { AuthenticatorShortcut } from "@/components/authenticator-shortcut"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { auth } from "@/lib/firebase"
@@ -279,6 +280,7 @@ function Login() {
           </p>
           <form onSubmit={onCode} className="mt-6 flex flex-col gap-4">
             <TotpCodeInput value={code} onChange={setCode} />
+            <AuthenticatorShortcut inputId="totp-code" onCode={setCode} />
             <AuthenticatorHelp mode="signin" collapsed />
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button

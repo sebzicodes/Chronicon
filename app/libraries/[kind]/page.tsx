@@ -8,6 +8,7 @@ import { deleteDoc, doc } from "firebase/firestore"
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
+import { PlayerMadeSection } from "@/components/public-listing"
 import { VisibilityTag } from "@/components/visibility"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLibrary } from "@/hooks/use-library"
@@ -18,6 +19,7 @@ import {
   type LibraryEntity,
 } from "@/lib/entities"
 import { db } from "@/lib/firebase"
+import { publicCategory } from "@/lib/public-listings"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
 import { cn } from "@/lib/utils"
@@ -223,6 +225,11 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
           })}
         </ul>
       )}
+
+      <PlayerMadeSection
+        user={user}
+        category={publicCategory(info.collection)!}
+      />
     </>
   )
 }

@@ -18,6 +18,7 @@ import {
 import QRCode from "qrcode"
 
 import { AuthenticatorHelp } from "@/components/authenticator-help"
+import { AuthenticatorShortcut } from "@/components/authenticator-shortcut"
 import { BackupCodesPanel } from "@/components/backup-codes-panel"
 import { TotpCodeInput } from "@/components/totp-code-input"
 import { Button } from "@/components/ui/button"
@@ -437,6 +438,7 @@ function EnrollAuthenticator({
             <b>2.</b> Type the 6-digit code it now shows for Chronicon:
           </label>
           <TotpCodeInput value={code} onChange={setCode} autoFocus={false} />
+          <AuthenticatorShortcut inputId="totp-code" onCode={setCode} />
         </div>
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

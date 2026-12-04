@@ -6,7 +6,6 @@ import {
   NumberInput,
   OptionList,
   selectClass,
-  textareaClass,
 } from "@/components/form-fields"
 import {
   ABILITIES,
@@ -34,6 +33,8 @@ import {
   type StrictCharacterSheet,
 } from "@/lib/srd5"
 import { cn } from "@/lib/utils"
+
+import { BackstoryField } from "@/components/backstory-field"
 
 import type { Builder } from "./types"
 
@@ -309,7 +310,7 @@ export const strictCharacterBuilder: Builder<Draft> = {
       id: "details",
       title: "Details",
       hint: "Level, alignment, armor class and the story so far. You can change most of this later.",
-      render: (d, set) => {
+      render: (d, set, context) => {
         const dexMod = modifier(finalOf(d).dex)
         return (
           <div className="flex flex-col gap-4">
@@ -354,14 +355,12 @@ export const strictCharacterBuilder: Builder<Draft> = {
                 onChange={(armorClass) => set({ armorClass })}
               />
             </Field>
-            <Field label="Backstory" htmlFor="backstory" hint="Optional.">
-              <textarea
-                id="backstory"
-                value={d.backstory}
-                onChange={(e) => set({ backstory: e.target.value })}
-                className={textareaClass}
-              />
-            </Field>
+            <BackstoryField
+              id="backstory"
+              value={d.backstory}
+              onChange={(backstory) => set({ backstory })}
+              context={context}
+            />
           </div>
         )
       },

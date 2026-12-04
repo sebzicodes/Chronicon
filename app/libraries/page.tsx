@@ -82,9 +82,17 @@ export default function LibrariesPage() {
               title="Libraries"
               description="Everything you create, kept in one place to reuse across your dungeons."
             />
-            <Link href="/libraries/new" className={buttonVariants()}>
-              Create character, NPC or creature
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/browse"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Browse public
+              </Link>
+              <Link href="/libraries/new" className={buttonVariants()}>
+                Create character, NPC or creature
+              </Link>
+            </div>
           </div>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {libraries.map((library) => (

@@ -30,7 +30,8 @@ export const VISIBILITIES: {
   {
     id: "public",
     label: "Public",
-    description: "Anyone can view it, and it can show up in search later.",
+    description:
+      "Anyone can view it, and it's listed in Browse for everyone to find.",
   },
 ]
 

@@ -8,6 +8,7 @@ import Link from "next/link"
 import {
   ArrowRight01Icon,
   Castle01Icon,
+  Compass01Icon,
   ChartLineData01Icon,
   DiceFaces05Icon,
   HelpCircleIcon,
@@ -40,6 +41,12 @@ const sections = [
     body: "Find your party, chat, and share what you've made.",
     href: "/friends",
     icon: UserGroupIcon,
+  },
+  {
+    title: "Browse",
+    body: "Public dungeons, characters, items, maps and lore other people have made.",
+    href: "/browse",
+    icon: Compass01Icon,
   },
 ] as const
 
@@ -117,7 +124,7 @@ function Dashboard({ user }: { user: User }) {
         }
       />
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {sections.map((section) => (
           <SectionCard key={section.href} large {...section} />
         ))}

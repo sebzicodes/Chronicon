@@ -7,11 +7,13 @@ import type { User } from "firebase/auth"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { MapCard } from "@/components/map-card"
 import { MapPicker } from "@/components/map-picker"
+import { PlayerMadeSection } from "@/components/public-listing"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityTag } from "@/components/visibility"
 import { useLibraryMaps } from "@/hooks/use-maps"
 import { DUNGEON_TYPES, type DungeonTypeId } from "@/lib/dungeon-options"
 import { addMapToLibrary, deleteLibraryMap } from "@/lib/map-actions"
+import { publicCategory } from "@/lib/public-listings"
 import { cn } from "@/lib/utils"
 
 /**
@@ -136,6 +138,8 @@ function MapsLibrary({ user }: { user: User }) {
           ))}
         </div>
       )}
+
+      <PlayerMadeSection user={user} category={publicCategory("maps")!} />
     </>
   )
 }

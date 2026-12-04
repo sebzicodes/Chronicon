@@ -71,6 +71,8 @@ app/                  Next.js App Router
   libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), edit, delete
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
+  browse/page.tsx     Browse hub: one tile per public listing (dungeons, characters, NPCs, creatures, items, maps, lore, backstories); Dashboard tile, Libraries "Browse public"
+  browse/[category]/page.tsx  One public listing (lib/public-listings.ts): everyone's Public entries, newest first, search + filters (world, rules, item kind, rarity; ?world= ?system= ?kind= ?rarity= preset them), creator @username, tap opens the entry's own page
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
@@ -97,6 +99,7 @@ components/
   message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
   notifications-toggle.tsx  Message notifications on/off for this device, with iPhone (Home Screen) / blocked explanations
   authenticator-help.tsx    Device-aware how-to for 2FA (set up / find your code), on sign up, setup and the sign-in code screen
+  authenticator-shortcut.tsx  Next to a 2FA code box (sign in, setup): Android "Open {your authenticator}" (picked once, remembered per device), iPhone/Mac "Show my code" (focuses the box for Passwords AutoFill), Paste code everywhere
   delete-account.tsx        Profile → Delete account: first click opens "Are you sure?", then password + authenticator code, deletes everything and the sign-in
   person.tsx                PersonName / PersonAvatar: how anyone appears to others (@username, live), with the stored name as fallback
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
@@ -116,8 +119,12 @@ components/
   create-entity-wizard.tsx  Character/NPC/creature wizard: system → kind → world → name → system's builder steps → world details → review
   new-entity-page.tsx       Auth gate + query-param presets for the creation routes
   entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)
+  backstory-field.tsx       A character's Backstory box (Strict and Creative) + "Use lore or a backstory": pick from public lore/backstories or your library, swap a name for the character's (Replace … with), edit, then add or replace
   sheet-view.tsx            Read-only sheet for any kind × system
   wizard-frame.tsx          Full-screen step layout (progress, Back/Next, "Chronicon" wordmark → dashboard via onHome) shared by all creation wizards; useWizardHistory makes browser/phone back go back a step (leave via nav.leave(), not router.push)
+  public-listing.tsx        PublicListing (search + filters + cards with View / Save to my library, used by /browse/[category]) and PlayerMadeSection (the "Player-made …" listing at the bottom of every library page, others' public entries only)
+  save-copy.tsx             On someone else's shared item/character/NPC/creature/lore/backstory page: who made it + "Save a copy to my library" (private copy)
+  browse-icons.ts           Icon per Browse category
   reveal.tsx                RevealButton (DM's Reveal / Hide), RevealTag, NewRevealTag (players)
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
@@ -162,6 +169,8 @@ lib/
   items.ts            Item type, kinds (item/equipment/technology/artifact) and their categories, per-kind labels, form parsing/validation (mirrored in firestore.rules)
   rarity.ts           Item rarity: broken → poor → standard → rare → legendary → mythical
   item-catalog/       Built-in items per world type × category, fewer at each rarity (see documentation/items.md)
+  public-listings.ts  Browse categories: which collection, filters, and how each doc becomes a listing entry (+ the fields a copy saves)
+  library-copy.ts     saveLibraryCopy(): someone's shared entry → a private copy in your library
   collectives.ts      Collectives (groups as pages): type, create/update/delete, validation (mirrored in firestore.rules)
   notifications.ts    Message notification opt-in (per device), permission, showNotification via the service worker
   chat.ts             Chat between friends (chats/{pairId} + messages): send, mark read, unread
@@ -172,6 +181,7 @@ lib/
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   delete-account.ts    Deletes everything a user has (profile, username, handle, library, dungeons they run, their party spots, chats, friendships, collectives), as that user; also used by the dev reset
+  authenticator-apps.ts  Authenticator apps the shortcut can open (Android package names via Chrome intent: links; iPhones have no dependable link, so AutoFill instead), remembered choice, code-from-clipboard
   admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)
@@ -186,6 +196,7 @@ hooks/
   use-library.ts       Live library list (characters/npcs/creatures) + dungeon list with each one's system
   use-library-items.ts Live Items library list
   use-maps.ts          Live maps: library, a dungeon's (all for the DM, revealed for others), public by world
+  use-public-listing.ts Live public entries of one Browse category (visibility == public, up to 300, sorted client-side, no composite index)
   use-library-lore.ts  Live Lore / Backstories library list
   use-dungeon-counts.ts Live counts per dungeon section for the lobby's accordion headers
   use-open-sections.ts Which accordion sections are open (localStorage per key)
@@ -231,6 +242,8 @@ Real, working pieces so far:
 - **Player visibility**: the DM sees everything; players see only "The story so far" (`playerIntro`, a separate player-facing intro every dungeon and template has), their own character, "What you have" (equipment + revealed items) and "What you know" (revealed lore, backstories, NPCs and creatures; NPCs/creatures as name + description, no stats). The DM's world story and magic/tech live in the master-only `dm/notes` doc (`lib/dungeon-notes.ts`), not on the dungeon doc players can read. Revealing is its own control, separate from privacy: the DM taps **Reveal** / **Hide** on any lore entry, backstory, item, NPC, creature or map (`lib/reveal.ts`, `components/reveal.tsx`; stored as `revealed` + `revealedAt`, only the master can write it). Players see revealed entries newest first, with a "New" tag for 3 days. Privacy (Private/Link/Public) now only governs sharing outside the table (people viewing a shared dungeon they haven't joined see Link/Public entries). In the DM's Story section and Edit setup, each field is labelled "Players see this" or "Only you".
 - **Ready-made NPCs and beasts** (`lib/npc-catalog/`): 25 NPCs (innkeeper, merchant, guards, healer, villains…) and 10 beasts, each set up for both rule systems. They load with the name and role that fit the dungeon's world (a medieval innkeeper "Wenna Barlow" is the post-apocalyptic waterhole owner "Mags 'Tapwater' Ruiz"). The lobby's NPC and Creature panels have a "Ready-made…" picker that adds a copy (`sourceId: "catalog:{id}"`), editable like any other.
 - **Dungeon lobby** (`/dungeons/{id}`): for the DM, every part of the dungeon is a collapsible accordion section (header with icon, title, summary and count; tap to open), so the page stays short. Every section has its own add/create and edit (Edit setup for the dungeon itself, Edit on lore, backstories, items, NPCs and creatures) (lore and backstories open a full-screen form, NPCs/creatures the entity wizard, items the inline form); after creating you land back in the lobby with the new entry outlined. Sections are grouped (The world, Who lives here). Below them, one **Lobby** card holds the table: who's joined and their characters, Copy invite link, **Invite friends** (expands to the DM's friends with an Invite button each: a `dungeon-invite` in their inbox, whose Join button opens the join page; friends already in show "Joined"), and "Begin the Adventure" (live play isn't built, so for now it just says so). The DM doesn't pick a character in their own dungeon (no Your character section; "Play here" shows "You're the DM").
+
+- **Browse (public listings)**: `/browse` has a public listing for every kind of thing people make (dungeons, characters, NPCs, creatures, items by kind and rarity, maps, lore, backstories). Anything set to **Public** shows up there with its creator's @username; Link stays unlisted. The bottom of every library page (Items, Maps, Characters, NPCs, Creatures, Lore, Backstories) shows **Player-made …**: other people's public entries of that kind (items filter by kind, so it reads "Player-made equipment" etc.), each with **Save to my library** (a private copy, `lib/library-copy.ts`), after which it can be edited and added to dungeons like your own. Opening someone else's entry offers the same save. New creatable content types should get a category in `lib/public-listings.ts`.
 
 - **Maps** (see `documentation/maps.md`): maps are data drawn as SVG (no uploads) at five scales: city (small), region (medium), world (large), solar system (extra large), galaxy (max); each world type only gets the scales that fit it (no solar systems in medieval). Built-in basic maps per world × scale, a Maps library (Libraries → Maps), and a Maps section in the lobby: Import from library (your maps + templates), Import from public, Delete, and reveal to players with Link/Public.
 

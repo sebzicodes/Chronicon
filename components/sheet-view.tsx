@@ -321,6 +321,9 @@ function CreativeCharacter({
       <Section title="Bonds">
         <Text>{sheet.bonds}</Text>
       </Section>
+      <Section title="Backstory">
+        <Text>{sheet.backstory ?? ""}</Text>
+      </Section>
     </div>
   )
 }
