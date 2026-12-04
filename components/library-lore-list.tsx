@@ -8,12 +8,14 @@ import { deleteDoc, doc } from "firebase/firestore"
 
 import { PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
+import { PlayerMadeSection } from "@/components/public-listing"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityTag } from "@/components/visibility"
 import { useLibraryLore } from "@/hooks/use-library-lore"
 import { LORE_KINDS, type LoreEntry } from "@/lib/dungeon-lore"
 import { db } from "@/lib/firebase"
 import { LIBRARY_LORE, type LibraryLoreKind } from "@/lib/library-lore"
+import { publicCategory } from "@/lib/public-listings"
 import { cn } from "@/lib/utils"
 
 /**
@@ -158,6 +160,11 @@ export function LibraryLoreList({
           })}
         </ul>
       )}
+
+      <PlayerMadeSection
+        user={user}
+        category={publicCategory(kind === "lore" ? "lore" : "backstories")!}
+      />
     </>
   )
 }

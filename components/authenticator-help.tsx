@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react"
 
 import { cn } from "@/lib/utils"
 
-type Device = "iphone" | "android" | "mac" | "other"
+export type Device = "iphone" | "android" | "mac" | "other"
 
 const DEVICES: { id: Device; label: string }[] = [
   { id: "iphone", label: "iPhone" },
@@ -16,7 +16,8 @@ const DEVICES: { id: Device; label: string }[] = [
 const GOOGLE_AUTHENTICATOR =
   "https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
 
-function detect(): Device {
+/** The device in hand, from the browser (call only in the browser). */
+export function detectDevice(): Device {
   const ua = navigator.userAgent
   if (
     /iPad|iPhone|iPod/.test(ua) ||
@@ -211,7 +212,11 @@ export function AuthenticatorHelp({
   title?: string
 }) {
   // The device is only known in the browser: null on the server.
-  const detected = useSyncExternalStore<Device | null>(noop, detect, () => null)
+  const detected = useSyncExternalStore<Device | null>(
+    noop,
+    detectDevice,
+    () => null
+  )
   const [picked, setPicked] = useState<Device | null>(null)
   const [open, setOpen] = useState(!collapsed)
   const device = picked ?? detected ?? "iphone"

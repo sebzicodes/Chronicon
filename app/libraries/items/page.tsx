@@ -14,8 +14,10 @@ import {
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { ItemsEditor } from "@/components/items-editor"
+import { PlayerMadeSection } from "@/components/public-listing"
 import { useLibraryItems } from "@/hooks/use-library-items"
 import { db } from "@/lib/firebase"
+import { publicCategory } from "@/lib/public-listings"
 import type { ItemFields } from "@/lib/items"
 import { withTimeout } from "@/lib/save"
 
@@ -35,6 +37,7 @@ export default function ItemsLibraryPage() {
           <Suspense>
             <ItemsLibrary user={user} />
           </Suspense>
+          <PlayerMadeSection user={user} category={publicCategory("items")!} />
         </>
       )}
     </AppPage>

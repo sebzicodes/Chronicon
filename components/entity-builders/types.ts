@@ -1,7 +1,16 @@
 import type { ReactNode } from "react"
 
 import type { EntityKind, Sheet } from "@/lib/entities"
-import type { WorldNames } from "@/lib/worlds"
+import type { WorldId, WorldNames } from "@/lib/worlds"
+
+/** What the wizard knows outside the builder's draft, for steps that need it. */
+export type StepContext = {
+  /** The name from the wizard's Name step (trimmed). */
+  name: string
+  world: WorldId | undefined
+  /** The signed-in user. */
+  uid: string
+}
 
 /** One wizard step for a system-specific builder. */
 export type StepDef<D> = {
@@ -12,7 +21,11 @@ export type StepDef<D> = {
   id: string
   title: string
   hint: string
-  render: (draft: D, set: (patch: Partial<D>) => void) => ReactNode
+  render: (
+    draft: D,
+    set: (patch: Partial<D>) => void,
+    context: StepContext
+  ) => ReactNode
   /** Error message if the step can't be left yet. */
   validate?: (draft: D) => string | null
 }

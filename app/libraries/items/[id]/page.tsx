@@ -19,6 +19,7 @@ import { Tag, selectClass } from "@/components/form-fields"
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityControl } from "@/components/visibility"
+import { SaveCopy } from "@/components/save-copy"
 import { useDungeonRefs } from "@/hooks/use-library"
 import { db } from "@/lib/firebase"
 import {
@@ -173,7 +174,17 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </article>
 
-      {isOwner ? <AddToDungeon user={user} item={item} /> : null}
+      {isOwner ? (
+        <AddToDungeon user={user} item={item} />
+      ) : (
+        <SaveCopy
+          uid={user.uid}
+          owner={item.owner}
+          collectionName="items"
+          fields={pickItemFields(item)}
+          hrefBase="/libraries/items"
+        />
+      )}
     </div>
   )
 }

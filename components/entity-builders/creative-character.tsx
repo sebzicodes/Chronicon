@@ -20,6 +20,8 @@ import {
 } from "@/lib/narrative"
 import { Button } from "@/components/ui/button"
 
+import { BackstoryField } from "@/components/backstory-field"
+
 import type { Builder } from "./types"
 
 type Draft = Omit<CreativeCharacterSheet, "stats"> & {
@@ -42,6 +44,7 @@ export const creativeCharacterBuilder: Builder<Draft> = {
     look: "",
     drive: "",
     bonds: "",
+    backstory: "",
   }),
 
   steps: (_kind, names) => [
@@ -214,9 +217,9 @@ export const creativeCharacterBuilder: Builder<Draft> = {
     },
     {
       id: "story",
-      title: "Look, drive and bonds",
+      title: "Look, drive, bonds and backstory",
       hint: "Who is your character? All optional, but they give the DM something to work with.",
-      render: (d, set) => (
+      render: (d, set, context) => (
         <div className="flex flex-col gap-4">
           <Field
             label="Look"
@@ -254,6 +257,12 @@ export const creativeCharacterBuilder: Builder<Draft> = {
               className={textareaClass}
             />
           </Field>
+          <BackstoryField
+            id="backstory"
+            value={d.backstory ?? ""}
+            onChange={(backstory) => set({ backstory })}
+            context={context}
+          />
         </div>
       ),
     },
@@ -268,5 +277,6 @@ export const creativeCharacterBuilder: Builder<Draft> = {
     look: d.look.trim(),
     drive: d.drive.trim(),
     bonds: d.bonds.trim(),
+    backstory: (d.backstory ?? "").trim(),
   }),
 }

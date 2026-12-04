@@ -17,6 +17,7 @@ import {
 import { Tag, selectClass } from "@/components/form-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityControl } from "@/components/visibility"
+import { SaveCopy } from "@/components/save-copy"
 import { useDungeonRefs } from "@/hooks/use-library"
 import { LORE_KINDS } from "@/lib/dungeon-lore"
 import { keepDungeon } from "@/lib/dungeon-draft"
@@ -136,7 +137,17 @@ export function LibraryLoreDetail({
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </article>
 
-      {isOwner ? <AddToDungeon user={user} entry={entry} /> : null}
+      {isOwner ? (
+        <AddToDungeon user={user} entry={entry} />
+      ) : (
+        <SaveCopy
+          uid={user.uid}
+          owner={entry.owner}
+          collectionName="lore"
+          fields={{ kind: entry.kind, title: entry.title, body: entry.body }}
+          hrefBase={href}
+        />
+      )}
     </div>
   )
 }

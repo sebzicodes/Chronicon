@@ -246,6 +246,15 @@ function DungeonsDashboard({ user }: { user: User }) {
         using={using}
         empty="No public dungeons yet. Set one of yours to Public to list it here."
       />
+      <Link
+        href="/browse/dungeons"
+        className={buttonVariants({
+          variant: "outline",
+          className: "-mt-4 self-start",
+        })}
+      >
+        Browse public dungeons by world and rules
+      </Link>
     </>
   )
 }

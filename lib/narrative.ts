@@ -315,6 +315,8 @@ export type CreativeCharacterSheet = {
   look: string
   drive: string
   bonds: string
+  /** Missing on characters made before it existed. */
+  backstory?: string
 }
 
 /** Shared by creative NPCs and creatures. */

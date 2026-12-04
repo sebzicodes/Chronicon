@@ -446,8 +446,14 @@ export function CreateEntityWizard({
         </div>
       ) : builderStep ? (
         <div key={builderStep.id}>
-          {builderStep.render(sheetDraft, (patch) =>
-            setSheetDraft((prev) => ({ ...prev, ...patch }))
+          {builderStep.render(
+            sheetDraft,
+            (patch) => setSheetDraft((prev) => ({ ...prev, ...patch })),
+            {
+              name: name.trim(),
+              world: world ?? undefined,
+              uid: auth.currentUser?.uid ?? "",
+            }
           )}
         </div>
       ) : null}
