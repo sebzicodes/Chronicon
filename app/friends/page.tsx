@@ -26,11 +26,12 @@ import { useProfile } from "@/hooks/use-profile"
 import { requestFriend } from "@/lib/friends"
 import { nameFor, type DirectoryEntry } from "@/lib/profile"
 
-const comingSoon = [
+const sections = [
   {
     title: "Chat",
     body: "Talk with your party between sessions.",
     icon: BubbleChatIcon,
+    href: "/chat",
   },
   {
     title: "Share",
@@ -128,7 +129,7 @@ function Friends({ user }: { user: User }) {
         <UserSearch uid={user.uid} action={addFriend} />
       </section>
       <section className="grid gap-4 sm:grid-cols-2">
-        {comingSoon.map((feature) => (
+        {sections.map((feature) => (
           <SectionCard key={feature.title} {...feature} />
         ))}
       </section>

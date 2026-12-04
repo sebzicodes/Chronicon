@@ -3,9 +3,14 @@
 import Link from "next/link"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowLeft01Icon, Mail01Icon } from "@hugeicons/core-free-icons"
+import {
+  ArrowLeft01Icon,
+  BubbleChatIcon,
+  Mail01Icon,
+} from "@hugeicons/core-free-icons"
 
 import { UserAvatar } from "@/components/user-avatar"
+import { useChats } from "@/hooks/use-chats"
 import { useInbox } from "@/hooks/use-inbox"
 import { useProfile } from "@/hooks/use-profile"
 import { nameFor } from "@/lib/profile"
@@ -26,6 +31,8 @@ export function AppHeader({
   const { profile } = useProfile(user.uid)
   const name = nameFor(user, profile ?? undefined)
   const unread = useInbox(user.uid)?.messages.filter((m) => !m.read).length ?? 0
+  const unreadChats =
+    useChats(user.uid)?.chats.filter((c) => c.unread).length ?? 0
 
   return (
     <header className="border-b border-border">
@@ -48,6 +55,12 @@ export function AppHeader({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
+          <HeaderIcon
+            href="/chat"
+            label="Chat"
+            icon={BubbleChatIcon}
+            count={unreadChats}
+          />
           <Link
             href="/inbox"
             aria-label={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
@@ -70,5 +83,32 @@ export function AppHeader({
         </div>
       </div>
     </header>
+  )
+}
+
+function HeaderIcon({
+  href,
+  label,
+  icon,
+  count,
+}: {
+  href: string
+  label: string
+  icon: typeof Mail01Icon
+  count: number
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={count > 0 ? `${label}, ${count} unread` : label}
+      className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <HugeiconsIcon icon={icon} className="size-5" />
+      {count > 0 ? (
+        <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          {count > 9 ? "9+" : count}
+        </span>
+      ) : null}
+    </Link>
   )
 }

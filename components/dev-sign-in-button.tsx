@@ -67,6 +67,20 @@ async function deleteOwnedData(uid: string) {
   )
     .then((docs) => Promise.all(docs.docs.map((d) => deleteDoc(d.ref))))
     .catch(() => {})
+  // Chats: messages first, then the conversation.
+  await getDocs(
+    query(collection(db, "chats"), where("members", "array-contains", uid))
+  )
+    .then((chats) =>
+      Promise.all(
+        chats.docs.map(async (chat) => {
+          const messages = await getDocs(collection(chat.ref, "messages"))
+          await Promise.all(messages.docs.map((m) => deleteDoc(m.ref)))
+          await deleteDoc(chat.ref)
+        })
+      )
+    )
+    .catch(() => {})
   await Promise.all(
     LIBRARY_COLLECTIONS.map(async (name) => {
       const docs = await getDocs(

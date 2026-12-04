@@ -1,10 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import type { User } from "firebase/auth"
 
 import { ComposeMessage } from "@/components/compose-message"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { ProfileLink } from "@/components/profile-link"
 import { UserAvatar } from "@/components/user-avatar"
 import { useFriendships } from "@/hooks/use-friendships"
@@ -89,6 +90,12 @@ export function FriendsList({
                   action(f)
                 ) : (
                   <>
+                    <Link
+                      href={`/chat/${f.uid}`}
+                      className={buttonVariants({ size: "sm" })}
+                    >
+                      Chat
+                    </Link>
                     <Button
                       size="sm"
                       variant="outline"
@@ -96,7 +103,7 @@ export function FriendsList({
                         setComposing(composing === f.id ? null : f.id)
                       }
                     >
-                      Message
+                      Note
                     </Button>
                     <Button
                       size="sm"
