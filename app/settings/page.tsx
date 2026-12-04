@@ -15,6 +15,7 @@ import {
 import { AppPage, PageTitle } from "@/components/app-page"
 import { NotificationsToggle } from "@/components/notifications-toggle"
 import { Button } from "@/components/ui/button"
+import { isAdmin } from "@/lib/admins"
 import { auth } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 
@@ -114,6 +115,26 @@ function Settings({ user }: { user: User }) {
           />
         </Link>
       </Card>
+
+      {isAdmin(user.uid) ? (
+        <Card title="Admin">
+          <Link
+            href="/admin/support"
+            className="group flex items-center justify-between gap-2 text-sm"
+          >
+            <span>
+              <span className="font-medium">Support requests</span>
+              <span className="block text-xs text-muted-foreground">
+                People who can&apos;t get in: approve two-factor resets.
+              </span>
+            </span>
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+            />
+          </Link>
+        </Card>
+      ) : null}
 
       <Card title="Account">
         <p className="text-sm text-muted-foreground">

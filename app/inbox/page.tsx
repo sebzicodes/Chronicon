@@ -105,6 +105,8 @@ function MessageCard({
     if (!message.read) run(markRead(user, message.id))
   }
 
+  // Notes the server sends (e.g. support requests), not from a person.
+  const fromSystem = message.fromUid === "chronicon-support"
   const label =
     message.type === "friend-request"
       ? "Friend request"
@@ -204,7 +206,7 @@ function MessageCard({
               Join the dungeon
             </Link>
           ) : null}
-          {message.type !== "friend-request" ? (
+          {message.type !== "friend-request" && !fromSystem ? (
             <Button
               size="sm"
               variant="outline"
@@ -213,12 +215,21 @@ function MessageCard({
               Reply
             </Button>
           ) : null}
-          <Link
-            href={`/players/${message.fromUid}`}
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-          >
-            View profile
-          </Link>
+          {fromSystem ? (
+            <Link
+              href="/admin/support"
+              className={buttonVariants({ size: "sm" })}
+            >
+              Open support requests
+            </Link>
+          ) : (
+            <Link
+              href={`/players/${message.fromUid}`}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
+            >
+              View profile
+            </Link>
+          )}
           <Button
             size="sm"
             variant="ghost"

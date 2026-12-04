@@ -40,6 +40,9 @@ The project is very early — most of the above is still unbuilt (see "Current s
 
 ```
 app/                  Next.js App Router
+  api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
+  api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
+  admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
   api/recover/route.ts  Server route (firebase-admin): redeem a 2FA backup code (password + code), remove the lost authenticator
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
   manifest.ts, apple-icon.tsx  Web app manifest + Home Screen icon (installable; iPhones need it for notifications)
@@ -165,6 +168,7 @@ lib/
   links.ts            Profile links: normalize a pasted URL, recognise the site (icon id, label, account name), read older platform maps
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
+  admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)
   server/firebase-admin.ts  Server only: firebase-admin from the FIREBASE_SERVICE_ACCOUNT secret (null when unset)
