@@ -322,7 +322,7 @@ function DungeonLobby() {
   }[] = [
     { field: "playerIntro", title: "What the players know", shared: true },
     { field: "worldStory", title: "World story", shared: false },
-    { field: "equipment", title: "Equipment", shared: true },
+    { field: "equipment", title: "Gear for sale", shared: true },
     { field: "powerSystem", title: powerLabel, shared: false },
   ]
 
@@ -473,7 +473,7 @@ function DungeonLobby() {
                     {...section("story")}
                     icon={BookOpen01Icon}
                     title="Story"
-                    summary={`What the players know · World story · Equipment · ${powerLabel}`}
+                    summary={`What the players know · World story · Gear for sale · ${powerLabel}`}
                     count={null}
                   >
                     <div className="flex flex-col gap-5">
@@ -523,8 +523,8 @@ function DungeonLobby() {
                   <AccordionSection
                     {...section("items")}
                     icon={Package01Icon}
-                    title="Items"
-                    summary="Loot, gear and relics to be found"
+                    title="Items & gear"
+                    summary="Items, equipment, technology and artifacts"
                     count={counts.items}
                   >
                     <DungeonItemsPanel dungeonId={id} world={world} bare />
@@ -681,14 +681,16 @@ function DungeonLobby() {
                   >
                     <div className="flex flex-col gap-4">
                       <div>
-                        <h3 className="text-sm font-semibold">Equipment</h3>
+                        <h3 className="text-sm font-semibold">Gear for sale</h3>
                         <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
                           {dungeon.equipment ||
                             "Your DM hasn't listed the gear of this world yet."}
                         </p>
                       </div>
                       <div>
-                        <h3 className="mb-2 text-sm font-semibold">Items</h3>
+                        <h3 className="mb-2 text-sm font-semibold">
+                          Items &amp; gear you&apos;ve found
+                        </h3>
                         <SharedItems
                           dungeonId={id}
                           mode={isPlayer ? "revealed" : "shared"}

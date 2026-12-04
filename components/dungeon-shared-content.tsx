@@ -14,7 +14,12 @@ import { NewRevealTag } from "@/components/reveal"
 import { LORE_KINDS, readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
 import { readDetails, type Sheet } from "@/lib/entities"
 import { db } from "@/lib/firebase"
-import { pickItemFields, type Item } from "@/lib/items"
+import {
+  ITEM_KINDS,
+  itemFieldLabels,
+  pickItemFields,
+  type Item,
+} from "@/lib/items"
 import { isSystemId, type SystemId } from "@/lib/systems"
 import { cn } from "@/lib/utils"
 import { isWorldId, type WorldId } from "@/lib/worlds"
@@ -151,35 +156,51 @@ export function SharedItems({
       </p>
     )
   return (
-    <ul className="flex flex-col gap-3">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className={cn(
-            "flex flex-col gap-1 rounded-xl border bg-card p-4",
-            rarityGlowClass(item.rarity)
-          )}
-        >
-          <p className="flex items-center gap-2 font-medium">
-            {item.name}
-            <NewRevealTag revealedAt={item.revealedAt} />
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Durability {item.durability} · Strength {item.strength}
-          </p>
-          <div className="my-1">
-            <RarityTag value={item.rarity} />
+    <div className="flex flex-col gap-4">
+      {ITEM_KINDS.map((kind) => {
+        const list = items.filter((item) => item.kind === kind.id)
+        if (!list.length) return null
+        return (
+          <div key={kind.id} className="flex flex-col gap-2">
+            <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {kind.plural}
+            </h4>
+            <ul className="flex flex-col gap-3">
+              {list.map((item) => (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-xl border bg-card p-4",
+                    rarityGlowClass(item.rarity)
+                  )}
+                >
+                  <p className="flex items-center gap-2 font-medium">
+                    {item.name}
+                    <NewRevealTag revealedAt={item.revealedAt} />
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {itemFieldLabels(item.kind, item.category).durability}{" "}
+                    {item.durability}
+                  </p>
+                  <div className="my-1">
+                    <RarityTag value={item.rarity} />
+                  </div>
+                  <p className="text-sm whitespace-pre-wrap">
+                    {item.description}
+                  </p>
+                  {item.effects ? (
+                    <p className="text-sm whitespace-pre-wrap">
+                      <span className="font-medium">Effects: </span>
+                      {item.effects}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </div>
-          <p className="text-sm whitespace-pre-wrap">{item.description}</p>
-          {item.effects ? (
-            <p className="text-sm whitespace-pre-wrap">
-              <span className="font-medium">Effects: </span>
-              {item.effects}
-            </p>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+        )
+      })}
+    </div>
   )
 }
 

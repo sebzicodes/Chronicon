@@ -7,7 +7,11 @@
 // Entries only hold names and text; durability and strength are derived
 // from the category and rarity so they stay consistent.
 
-import type { ItemCategoryId, ItemFields } from "@/lib/items"
+import {
+  kindOfCategory,
+  type ItemCategoryId,
+  type ItemFields,
+} from "@/lib/items"
 import { RARITIES, type Rarity } from "@/lib/rarity"
 import type { WorldId } from "@/lib/worlds"
 
@@ -16,15 +20,12 @@ import { MEDIEVAL } from "./medieval"
 import { MODERN_DAY } from "./modern-day"
 import { POST_APOCALYPTIC } from "./post-apocalyptic"
 import { TYPE_2_CIV } from "./type-2-civ"
-import type { WorldCatalog } from "./types"
-
-export type CatalogCategory = Exclude<ItemCategoryId, "other">
+import type { CatalogSection, WorldCatalog } from "./types"
 
 export type CatalogItem = Omit<ItemFields, "visibility"> & {
-  /** Stable id: `{world}.{category}.{rarity}.{index}`. */
+  /** Stable id: `{world}.{section}.{rarity}.{index}`. */
   id: string
   world: WorldId
-  category: CatalogCategory
 }
 
 const CATALOGS: Record<WorldId, WorldCatalog> = {
@@ -35,7 +36,7 @@ const CATALOGS: Record<WorldId, WorldCatalog> = {
   "type-2-civ": TYPE_2_CIV,
 }
 
-export const CATALOG_CATEGORIES: CatalogCategory[] = [
+const CATALOG_SECTIONS: CatalogSection[] = [
   "weapons",
   "armor",
   "consumables",
@@ -46,7 +47,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
 // Baseline stats for a standard item in each category. For consumables,
 // durability is the number of uses.
 const BASE_STATS: Record<
-  CatalogCategory,
+  CatalogSection,
   { durability: number; strength: number }
 > = {
   weapons: { durability: 60, strength: 20 },
@@ -79,15 +80,27 @@ function stat(base: number, rarity: Rarity, name: string, min: number) {
   )
 }
 
+/**
+ * Where a source section lands. Outside medieval worlds, "tools" are
+ * phones, datapads and scanners: Technology → Devices. Weapons and armor
+ * are Equipment, relics are Artifacts, the rest are Items.
+ */
+function placeSection(section: CatalogSection, world: WorldId): ItemCategoryId {
+  if (section === "tools" && world !== "medieval") return "devices"
+  return section
+}
+
 function build(world: WorldId): CatalogItem[] {
   const catalog = CATALOGS[world]
-  return CATALOG_CATEGORIES.flatMap((category) =>
+  return CATALOG_SECTIONS.flatMap((section) =>
     RARITIES.flatMap(({ id: rarity }) =>
-      catalog[category][rarity].map(([name, description, effects], index) => {
-        const base = BASE_STATS[category]
+      catalog[section][rarity].map(([name, description, effects], index) => {
+        const base = BASE_STATS[section]
+        const category = placeSection(section, world)
         return {
-          id: `${world}.${category}.${rarity}.${index}`,
+          id: `${world}.${section}.${rarity}.${index}`,
           world,
+          kind: kindOfCategory(category),
           category,
           rarity,
           name,
@@ -104,7 +117,7 @@ function build(world: WorldId): CatalogItem[] {
 
 const cache = new Map<WorldId, CatalogItem[]>()
 
-/** Every catalog item for a world, by category, then rarity (low → high). */
+/** Every catalog item for a world, by section, then rarity (low → high). */
 export function catalogFor(world: WorldId): CatalogItem[] {
   let items = cache.get(world)
   if (!items) {

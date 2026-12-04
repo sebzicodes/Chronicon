@@ -55,8 +55,8 @@ const libraries: Library[] = [
     href: "/libraries/creatures",
   },
   {
-    title: "Items",
-    body: "Weapons, relics and loot with their stats, rarity and lore.",
+    title: "Items & gear",
+    body: "Items, equipment, technology and artifacts with their stats, rarity and lore.",
     icon: Package01Icon,
     href: "/libraries/items",
   },

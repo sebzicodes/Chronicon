@@ -29,8 +29,8 @@ export default function ItemsLibraryPage() {
       {(user) => (
         <>
           <PageTitle
-            title="Items"
-            description="Weapons, relics and loot with their stats and lore. Make your own or start from the catalog, then add them to your dungeons."
+            title="Items & gear"
+            description="Items, equipment, technology and artifacts, all built the same way. Make your own or start from the catalog, then add them to your dungeons."
           />
           <Suspense>
             <ItemsLibrary user={user} />

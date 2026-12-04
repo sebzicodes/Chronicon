@@ -1,4 +1,6 @@
-import type { ItemCategoryId } from "@/lib/items"
+/** The catalog's source sections (each world file has all five). */
+export type CatalogSection =
+  "weapons" | "armor" | "consumables" | "tools" | "relics"
 
 /** [name, description, effects?] — stats are derived (see ./index.ts). */
 export type CatalogEntry = readonly [
@@ -23,4 +25,4 @@ export type RarityTiers = {
 }
 
 /** Every catalog category for one world type. */
-export type WorldCatalog = Record<Exclude<ItemCategoryId, "other">, RarityTiers>
+export type WorldCatalog = Record<CatalogSection, RarityTiers>

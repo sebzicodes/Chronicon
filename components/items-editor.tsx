@@ -12,6 +12,10 @@ import {
   EMPTY_ITEM_FORM,
   ITEM_CATEGORIES,
   itemCategoryLabel,
+  itemFieldLabels,
+  itemKindInfo,
+  kindsForWorld,
+  type ItemKind,
   isItemFormEmpty,
   itemToForm,
   parseItemForm,
@@ -74,6 +78,9 @@ export function ItemsEditor({
   extraActions?: (item: Item) => React.ReactNode
 }) {
   const [browsing, setBrowsing] = useState(false)
+  // Which kind the list shows ("all" = everything).
+  const [tab, setTab] = useState<ItemKind | "all">("all")
+  const kinds = kindsForWorld(catalog?.world)
   const startItem = items.find((item) => item.id === startEditingId)
   const [form, setForm] = useState<ItemFormValues>(() =>
     startItem ? itemToForm(startItem) : EMPTY_ITEM_FORM
@@ -95,8 +102,31 @@ export function ItemsEditor({
     setFormAndNotify({ ...form, [key]: value })
   }
 
+  /** A blank form for the tab's kind. */
+  function emptyForm(kind: ItemKind | "all" = tab): ItemFormValues {
+    if (kind === "all" || kind === "item") return EMPTY_ITEM_FORM
+    return {
+      ...EMPTY_ITEM_FORM,
+      kind,
+      category: itemKindInfo(kind).categories[0],
+    }
+  }
+
+  function setKind(kind: ItemKind) {
+    const categories = itemKindInfo(kind).categories
+    setFormAndNotify({
+      ...form,
+      kind,
+      category: categories.includes(form.category)
+        ? form.category
+        : kind === "item"
+          ? "other"
+          : categories[0],
+    })
+  }
+
   function reset() {
-    setFormAndNotify(EMPTY_ITEM_FORM)
+    setFormAndNotify(emptyForm())
     setEditingId(undefined)
     setError(null)
   }
@@ -137,6 +167,9 @@ export function ItemsEditor({
     }
   }
 
+  const labels = itemFieldLabels(form.kind, form.category)
+  const shown = tab === "all" ? items : items.filter((i) => i.kind === tab)
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
       event.preventDefault()
@@ -161,6 +194,7 @@ export function ItemsEditor({
             <div className="rounded-xl border border-border p-4">
               <ItemCatalogPicker
                 world={catalog.world}
+                initialKind={tab === "all" ? "equipment" : tab}
                 onAdd={(item) => onSave(item, undefined)}
               />
             </div>
@@ -178,8 +212,40 @@ export function ItemsEditor({
         )}
       >
         <h3 className="font-heading font-semibold">
-          {editingId ? "Edit item" : "Add item"}
+          {editingId
+            ? `Edit ${itemKindInfo(form.kind).label.toLowerCase()}`
+            : `Add ${itemKindInfo(form.kind).label.toLowerCase()}`}
         </h3>
+
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">Kind</p>
+          <div
+            role="radiogroup"
+            aria-label="Kind"
+            className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 sm:grid-cols-4"
+          >
+            {kinds.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                role="radio"
+                aria-checked={form.kind === kind}
+                onClick={() => setKind(kind)}
+                className={cn(
+                  "rounded-md px-2 py-1.5 text-sm transition-colors",
+                  form.kind === kind
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-muted"
+                )}
+              >
+                {itemKindInfo(kind).label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {itemKindInfo(form.kind).description}
+          </p>
+        </div>
 
         <Field label="Name" htmlFor="item-name">
           <input
@@ -204,7 +270,9 @@ export function ItemsEditor({
               }
               className={selectClass}
             >
-              {ITEM_CATEGORIES.map((c) => (
+              {ITEM_CATEGORIES.filter((c) =>
+                itemKindInfo(form.kind).categories.includes(c.id)
+              ).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
                 </option>
@@ -228,7 +296,7 @@ export function ItemsEditor({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Durability" htmlFor="item-durability">
+          <Field label={labels.durability} htmlFor="item-durability">
             <input
               id="item-durability"
               type="number"
@@ -240,7 +308,7 @@ export function ItemsEditor({
               className={inputClass}
             />
           </Field>
-          <Field label="Strength" htmlFor="item-strength">
+          <Field label={labels.strength} htmlFor="item-strength">
             <input
               id="item-strength"
               type="number"
@@ -273,10 +341,14 @@ export function ItemsEditor({
           />
         </Field>
 
-        <Field label="Lore" optional htmlFor="item-lore">
+        <Field
+          label={labels.lore}
+          optional={form.kind !== "artifact"}
+          htmlFor="item-lore"
+        >
           <textarea
             id="item-lore"
-            placeholder="Where it came from, who carried it…"
+            placeholder={labels.lorePlaceholder}
             value={form.lore}
             onChange={(event) => set("lore", event.target.value)}
             className={textareaClass}
@@ -313,15 +385,49 @@ export function ItemsEditor({
 
       <div className="flex flex-col gap-3">
         <h3 className="font-heading font-semibold">
-          Items{items.length > 0 ? ` (${items.length})` : ""}
+          Items &amp; gear{items.length > 0 ? ` (${items.length})` : ""}
         </h3>
-        {items.length === 0 ? (
+        {items.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5" role="tablist">
+            {(["all", ...kinds] as const).map((id) => {
+              const count =
+                id === "all"
+                  ? items.length
+                  : items.filter((i) => i.kind === id).length
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => {
+                    setTab(id)
+                    // A fresh form follows the tab's kind.
+                    if (!editingId && isItemFormEmpty(form))
+                      setFormAndNotify(emptyForm(id))
+                  }}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-sm",
+                    tab === id
+                      ? "border-primary bg-primary/10"
+                      : "border-border hover:bg-muted"
+                  )}
+                >
+                  {id === "all" ? "All" : itemKindInfo(id).plural} ({count})
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+        {shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No items yet. Add your first one above.
+            {items.length === 0
+              ? "Nothing yet. Add your first one above."
+              : `No ${tab === "all" ? "items" : itemKindInfo(tab).plural.toLowerCase()} yet.`}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {items.map((item) => (
+            {shown.map((item) => (
               <li
                 key={item.id}
                 className={cn(
@@ -336,10 +442,19 @@ export function ItemsEditor({
                   <div className="min-w-0">
                     <p className="font-medium">{item.name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Durability {item.durability} · Strength {item.strength}
+                      {itemFieldLabels(item.kind, item.category).durability}{" "}
+                      {item.durability} ·{" "}
+                      {
+                        itemFieldLabels(
+                          item.kind,
+                          item.category
+                        ).strength.split(" (")[0]
+                      }{" "}
+                      {item.strength}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       <RarityTag value={item.rarity} />
+                      <Tag>{itemKindInfo(item.kind).label}</Tag>
                       {item.category !== "other" ? (
                         <Tag>{itemCategoryLabel(item.category)}</Tag>
                       ) : null}
