@@ -567,6 +567,35 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid in resource.data.members;
     }
 
+    // Collectives (lib/collectives.ts): groups with their own page. The
+    // creator is the owner and first member; only members can see it. The
+    // owner edits and deletes it.
+    match /collectives/{collectiveId} {
+      function validCollective(data) {
+        return data.keys().hasOnly(
+            ['name', 'description', 'owner', 'members', 'memberNames', 'createdAt'])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 60
+          && data.description is string
+          && data.description.size() <= 1000
+          && data.members is list
+          && data.memberNames is map;
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && validCollective(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.members == resource.data.members
+        && validCollective(request.resource.data);
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
     // Chat (lib/chat.ts): one conversation per pair of friends, id = the
     // two uids sorted and joined with "_" (the friendship's id). Only its two
     // members read it; only accepted friends write. Messages are signed with

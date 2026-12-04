@@ -54,6 +54,12 @@ Each account's inbox (`lib/inbox.ts`, `/inbox`, unread badge on the envelope in 
 
 One doc per pair of accounts (`lib/friends.ts`), id = the two uids sorted and joined with `_`. Fields: `members` (the two uids, sorted), `names` (uid → display name at request time), `requester`, `status` (`pending` / `accepted`), `createdAt`. A request creates it pending and drops a `friend-request` in the other inbox; the other member accepts (status → accepted, the only update allowed) or declines (delete). Either member can delete (unfriend). Listed with `where("members", "array-contains", uid)`.
 
+## `collectives`
+
+Groups with their own page (`lib/collectives.ts`, `/collectives`). Fields: `name` (1–60), `description` (≤1000), `owner` (uid), `members` (uids; the Party, owner included), `memberNames` (uid → name), `createdAt`.
+
+**Access:** members read; anyone creates one with themselves as owner and only member; the owner edits name/description and deletes. Listed with `where("members", "array-contains", uid)`.
+
 ## `chats`
 
 One conversation per pair of friends (`lib/chat.ts`), doc id = the two uids sorted and joined with `_` (same as the friendship). Fields: `members` (the two uids, sorted), `names` (uid → name), `lastText` (≤200, for the list), `lastFrom`, `updatedAt`, `lastReadAt` (uid → timestamp; unread = the other person wrote after it). Messages in `chats/{id}/messages`: `from`, `text` (1–2000), `createdAt`; sent in one batch with the chat doc update.

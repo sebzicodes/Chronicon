@@ -64,6 +64,8 @@ app/                  Next.js App Router
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
+  collectives/page.tsx       Collectives dashboard: yours + Create a collective
+  collectives/[id]/page.tsx  A collective's page: name, description, owner can edit/delete
   chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
@@ -140,6 +142,7 @@ lib/
   items.ts            Item type, kinds (item/equipment/technology/artifact) and their categories, per-kind labels, form parsing/validation (mirrored in firestore.rules)
   rarity.ts           Item rarity: broken → poor → standard → rare → legendary → mythical
   item-catalog/       Built-in items per world type × category, fewer at each rarity (see documentation/items.md)
+  collectives.ts      Collectives (groups as pages): type, create/update/delete, validation (mirrored in firestore.rules)
   chat.ts             Chat between friends (chats/{pairId} + messages): send, mark read, unread
   inbox.ts            Inbox messages (users/{uid}/inbox): send, mark read, delete
   friends.ts          Friendships (friendships/{a_b}): request, accept, remove
@@ -156,6 +159,7 @@ hooks/
   use-library-lore.ts  Live Lore / Backstories library list
   use-dungeon-counts.ts Live counts per dungeon section for the lobby's accordion headers
   use-open-sections.ts Which accordion sections are open (localStorage per key)
+  use-collectives.ts   Live collectives you're in, and one collective
   use-chats.ts         Live conversations (+ unread) and a conversation's messages
   use-inbox.ts         Live inbox, newest first (also drives the header's unread badge)
   use-friendships.ts   Live friendships (accepted + pending, both directions)
@@ -179,6 +183,7 @@ Real, working pieces so far:
 - **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc, then `/welcome` asks for username, D&D experience, city and profile privacy before the dashboard.
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
+- **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Built in steps (pages, privacy, party, feed, dungeons, profiles).
 - **Chat**: real-time one-to-one chat between friends (`/chat`, chat bubble with unread count in the header, Chat on each friend). Unfriending stops new messages.
 - **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests and dungeon invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
