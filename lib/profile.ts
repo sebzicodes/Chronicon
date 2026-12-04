@@ -9,7 +9,9 @@ import {
   type Timestamp,
 } from "firebase/firestore"
 
+import { callApi } from "@/lib/api"
 import { db } from "@/lib/firebase"
+import { alwaysCleanError } from "@/lib/moderation/filter"
 import { readLinks } from "@/lib/links"
 
 /**
@@ -130,6 +132,10 @@ export function validateUsername(username: string) {
     return `Username must be ${USERNAME_MAX} characters or fewer.`
   if (!/^[a-z0-9_]+$/.test(username))
     return "Use only letters, numbers and underscores."
+  // Usernames are everyone's public identity: always clean (the server
+  // checks again when claiming it).
+  if (alwaysCleanError(username))
+    return "That username isn't allowed. Please choose another."
   return null
 }
 
@@ -205,6 +211,10 @@ export function validateProfile(profile: {
   if (profile.tags.length > TAGS_MAX) return `Use at most ${TAGS_MAX} tags.`
   if (profile.tags.some((tag) => tag.length > TAG_MAX))
     return `Each tag must be ${TAG_MAX} characters or fewer.`
+  if (alwaysCleanError(profile.displayName))
+    return "That name contains words that aren't allowed here."
+  if (alwaysCleanError([profile.bio, ...profile.tags].join("\n")))
+    return "Your bio or tags contain words that aren't allowed here."
   return null
 }
 
@@ -242,32 +252,22 @@ export function searchKey(name: string) {
 }
 
 /**
- * Keeps the user's directory listing in step with their profile: listed
- * while public, removed while private. Call after any profile change.
+ * Keeps the user's directory listing in step with their saved profile:
+ * listed while public, removed while private. Call after any profile change
+ * (after the profile is saved). The server writes the listing
+ * (POST /api/profile/directory) after checking the username, bio, tags and
+ * links are clean; it throws with the reason when they aren't.
  */
 export async function syncDirectory(
   uid: string,
-  profile: Pick<Profile, "displayName" | "bio" | "tags" | "visibility"> &
-    Partial<Pick<Profile, "username" | "experience" | "city" | "links">>
+  profile: Pick<Profile, "visibility">
 ) {
-  const ref = doc(db, "directory", uid)
   if (profile.visibility !== "public") {
-    await deleteDoc(ref)
+    // Leaving the directory doesn't need the server.
+    await deleteDoc(doc(db, "directory", uid))
     return
   }
-  // Listed under their @username: real names aren't public.
-  const listed = profile.username ? `@${profile.username}` : profile.displayName
-  await setDoc(ref, {
-    displayName: listed,
-    nameLower: searchKey(listed),
-    username: profile.username ?? "",
-    experience: profile.experience ?? null,
-    city: profile.city ?? "",
-    links: profile.links ?? [],
-    bio: profile.bio,
-    tags: profile.tags,
-    updatedAt: serverTimestamp(),
-  })
+  await callApi("/api/profile/directory")
 }
 
 /**
@@ -287,20 +287,13 @@ export async function saveProfileDetails(
     Partial<Pick<Profile, "bio" | "tags" | "links">>
 ) {
   const oldUsername = previous?.username ?? ""
-  if (
-    next.username !== oldUsername &&
-    !(await usernameAvailable(next.username, uid))
-  ) {
-    throw new Error("That username is taken.")
-  }
+  // Claiming a username happens on the server (checked for format, words
+  // and availability; it also points handles/{uid} at it and releases the
+  // old one). Throws "That username is taken." etc.
+  if (next.username !== oldUsername)
+    await callApi("/api/profile/username", { username: next.username })
 
   const batch = writeBatch(db)
-  if (next.username !== oldUsername) {
-    batch.set(doc(db, "usernames", next.username), { uid })
-    if (oldUsername) batch.delete(doc(db, "usernames", oldUsername))
-  }
-  // The public uid → username lookup (handles/{uid}).
-  batch.set(doc(db, "handles", uid), { username: next.username })
   const fields = {
     displayName: next.displayName,
     username: next.username,
@@ -319,18 +312,7 @@ export async function saveProfileDetails(
       ...fields,
       createdAt: serverTimestamp(),
     })
-  try {
-    await batch.commit()
-  } catch (err) {
-    // Claimed between the check and the write.
-    if (
-      next.username !== oldUsername &&
-      !(await usernameAvailable(next.username, uid).catch(() => true))
-    ) {
-      throw new Error("That username is taken.")
-    }
-    throw err
-  }
+  await batch.commit()
   await syncDirectory(uid, fields)
 }
 

@@ -45,6 +45,8 @@ import { OptionList } from "@/components/form-fields"
 import { useRequireAuth } from "@/hooks/use-require-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
 import { useOpenSections } from "@/hooks/use-open-sections"
+import { ensureNamesChecked } from "@/lib/api"
+import { alwaysCleanError } from "@/lib/moderation/filter"
 import { useDungeonEntryPublisher } from "@/components/publish-watcher"
 import { db } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
@@ -269,6 +271,13 @@ function DungeonLobby() {
       setSaveError("Give your dungeon a name.")
       return
     }
+    // Dungeon names show up in invites: always clean (lib/moderation).
+    if (alwaysCleanError(name)) {
+      setSaveError(
+        "That name contains words that aren't allowed here. Please choose another."
+      )
+      return
+    }
 
     setSaveError(null)
     setSaving(true)
@@ -290,6 +299,8 @@ function DungeonLobby() {
         // Any edit saves a template preview.
         draft: false,
       })
+      // Stamp the (new) name as checked, so invites can carry it.
+      await ensureNamesChecked("dungeons", id).catch(() => {})
       setDraft(null)
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Something went wrong.")

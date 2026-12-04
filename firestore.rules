@@ -142,6 +142,18 @@ service cloud.firestore {
             && after.diff(before).affectedKeys().hasOnly(nonContent)));
     }
 
+    // Always-clean fields (lib/server/clean-fields.ts): names others see
+    // whatever the privacy setting. The server stamps `checkedNames` with
+    // the exact text it checked; clients can't write it. Invites, party
+    // joins and invitees' access need the stamp to match the current name.
+    function namesChecked(data) {
+      return data.get('checkedNames', {}).get('name', null) == data.get('name', '');
+    }
+    function stampUnchanged() {
+      return request.resource.data.get('checkedNames', null)
+        == resource.data.get('checkedNames', null);
+    }
+
     // A dungeon's own entries (items, maps, lore, NPCs, creatures).
     function entryModeration() {
       return request.method == 'create'
@@ -197,6 +209,7 @@ service cloud.firestore {
         && request.resource.data.system in systems()
         && validVisibility(request.resource.data)
         && moderationCreate(request.resource.data)
+        && !('checkedNames' in request.resource.data)
         && request.resource.data.players == [];
 
       // The master can update anything except who the master is. The rule
@@ -211,7 +224,8 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100
         && validVisibility(request.resource.data)
-        && moderationUpdate(['visibility', 'players', 'draft']);
+        && moderationUpdate(['visibility', 'players', 'draft'])
+        && stampUnchanged();
 
       // Joining: any other signed-in user (who has the invite link, i.e. the
       // dungeon id) may add exactly themselves to `players`, and touch nothing
@@ -389,6 +403,9 @@ service cloud.firestore {
           && request.resource.data.name.size() <= 100
           && request.resource.data.playerName is string
           && request.resource.data.playerName.size() <= 100
+          // The character's name was checked by the server (always clean).
+          && namesChecked(get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data)
+          && get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.name == request.resource.data.name
           && request.resource.data.sheet is map
           && validWorldFields(request.resource.data)
           && matchesDungeonSystem(dungeonId);
@@ -407,7 +424,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasOnly(
           ['owner', 'system', 'world', 'name', 'sheet', 'details', 'visibility',
-            'rating', 'listed', 'moderation', 'createdAt'])
+            'rating', 'listed', 'moderation', 'checkedNames', 'createdAt'])
         && data.owner == request.auth.uid
         && data.system in systems()
         && data.name is string
@@ -434,13 +451,15 @@ service cloud.firestore {
       allow create: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && validLibraryEntity()
-        && moderationCreate(request.resource.data);
+        && moderationCreate(request.resource.data)
+        && !('checkedNames' in request.resource.data);
       allow update: if signedIn()
         && library in ['characters', 'npcs', 'creatures']
         && resource.data.owner == request.auth.uid
         && request.resource.data.system == resource.data.system
         && validLibraryEntity()
-        && moderationUpdate(['visibility']);
+        && moderationUpdate(['visibility'])
+        && stampUnchanged();
     }
 
     // Items library: items the user owns (lib/items.ts). Same validation as
@@ -593,12 +612,9 @@ service cloud.firestore {
     // A taken name can't be claimed again: set on an existing doc is an
     // update, which isn't allowed.
     match /usernames/{name} {
+      // Claiming is server-only (POST /api/profile/username checks the
+      // format, availability and words); owners can release theirs.
       allow read: if signedIn();
-      allow create: if signedIn()
-        && name.matches('^[a-z0-9_]{3,20}$')
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') == name;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
@@ -658,11 +674,23 @@ service cloud.firestore {
         && request.resource.data.read == false
         && (request.resource.data.type != 'dungeon-invite'
           || (request.resource.data.dungeonId is string
-            && isMasterOf(request.resource.data.dungeonId)))
+            && isMasterOf(request.resource.data.dungeonId)
+            // Carries the dungeon's real, server-checked name.
+            && request.resource.data.dungeonName == dungeon(request.resource.data.dungeonId).name
+            && namesChecked(dungeon(request.resource.data.dungeonId))))
         // A collective invite must come from one of its members.
         && (request.resource.data.type != 'collective-invite'
           || (request.resource.data.collectiveId is string
-            && request.auth.uid in get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data.members));
+            && request.auth.uid in get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data.members
+            // Carries its real, server-checked name.
+            && request.resource.data.collectiveName == get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data.name
+            && collectiveTextChecked(get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data)));
+    }
+
+    // A collective's name and description, as stamped by the server.
+    function collectiveTextChecked(data) {
+      return namesChecked(data)
+        && data.get('checkedNames', {}).get('description', null) == data.get('description', '');
     }
 
     // Friendships (lib/friends.ts): one doc per pair, id = the two uids
@@ -697,7 +725,7 @@ service cloud.firestore {
       function validCollective(data) {
         return data.keys().hasOnly(
             ['name', 'description', 'owner', 'members', 'memberNames', 'invited',
-              'privacy', 'listed', 'moderation', 'createdAt'])
+              'privacy', 'listed', 'moderation', 'checkedNames', 'createdAt'])
           && (!('privacy' in data) || data.privacy in ['private', 'public'])
           && data.name is string
           && data.name.size() > 0
@@ -775,16 +803,20 @@ service cloud.firestore {
         && (me() in resource.data.members
           || resource.data.owner == me()
           || publicListed(resource.data)
-          || me() in resource.data.get('invited', []));
+          // Invitees see it once its name and description are checked.
+          || (me() in resource.data.get('invited', [])
+            && collectiveTextChecked(resource.data)));
       allow create: if signedIn()
         && request.resource.data.owner == me()
         && request.resource.data.members == [me()]
         && validCollective(request.resource.data)
         && request.resource.data.get('listed', false) == false
-        && !('moderation' in request.resource.data);
+        && !('moderation' in request.resource.data)
+        && !('checkedNames' in request.resource.data);
       allow update: if signedIn()
         && validCollective(request.resource.data)
         && collectiveModeration()
+        && after().get('checkedNames', null) == before().get('checkedNames', null)
         && (ownerEdit() || joining() || inviting() || leaving());
       allow delete: if signedIn() && resource.data.owner == me();
 
@@ -897,35 +929,14 @@ service cloud.firestore {
       }
     }
 
-    // Directory: the searchable copy of public profiles (lib/profile.ts,
-    // syncDirectory). Anyone signed in can read and search it; each user
-    // writes only their own listing.
+    // Directory: the searchable copy of public profiles. Written only by
+    // the server (POST /api/profile/directory, lib/server/clean-fields.ts),
+    // after checking the username, bio, tags and links are clean, so
+    // everything in it is listed. Anyone signed in reads and searches it;
+    // users can remove their own listing.
     match /directory/{uid} {
       allow read: if signedIn();
       allow delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(
-          ['displayName', 'nameLower', 'username', 'experience', 'city',
-            'links', 'bio', 'tags', 'updatedAt'])
-        && (!('links' in request.resource.data)
-          || (request.resource.data.links is list
-            && request.resource.data.links.size() <= 10)
-          || (request.resource.data.links is map
-            && request.resource.data.links.size() <= 7))
-        && request.resource.data.get('username', '') is string
-        && request.resource.data.get('username', '').size() <= 20
-        && (request.resource.data.get('experience', null) == null
-          || request.resource.data.experience in experienceLevels())
-        && request.resource.data.get('city', '') is string
-        && request.resource.data.get('city', '').size() <= 60
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() > 0
-        && request.resource.data.displayName.size() <= 50
-        && request.resource.data.nameLower == request.resource.data.displayName.lower()
-        && request.resource.data.bio is string
-        && request.resource.data.bio.size() <= 500
-        && request.resource.data.tags is list
-        && request.resource.data.tags.size() <= 10;
     }
 
     // Everything else is denied by default — Firestore rules are deny-first,

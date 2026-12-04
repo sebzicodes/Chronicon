@@ -18,7 +18,9 @@ import {
   type Timestamp,
 } from "firebase/firestore"
 
+import { ensureNamesChecked } from "@/lib/api"
 import { db } from "@/lib/firebase"
+import { alwaysCleanError } from "@/lib/moderation/filter"
 import { sendToInbox } from "@/lib/inbox"
 
 /** Private: members only. Public: anyone signed in can see and find it. */
@@ -95,6 +97,8 @@ export async function createCollective(
   me: { uid: string; name: string },
   fields: { name: string; description: string; privacy: CollectivePrivacy }
 ) {
+  const problem = collectiveTextError(fields)
+  if (problem) throw new Error(problem)
   const ref = doc(collection(db, "collectives"))
   await setDoc(ref, {
     name: fields.name.trim(),
@@ -105,19 +109,35 @@ export async function createCollective(
     privacy: fields.privacy,
     createdAt: serverTimestamp(),
   })
+  // Stamp the name and description as checked (needed for invites).
+  await ensureNamesChecked("collectives", ref.id).catch(() => {})
   return ref.id
 }
 
-export function updateCollective(
+/**
+ * A collective's name and description are seen by anyone invited, so they
+ * must always be clean (lib/moderation; the server checks again).
+ */
+export function collectiveTextError(fields: {
+  name: string
+  description: string
+}) {
+  return alwaysCleanError(`${fields.name}\n${fields.description}`)
+}
+
+export async function updateCollective(
   id: string,
   fields: { name: string; description: string }
 ) {
-  return updateDoc(doc(db, "collectives", id), {
+  const problem = collectiveTextError(fields)
+  if (problem) throw new Error(problem)
+  await updateDoc(doc(db, "collectives", id), {
     name: fields.name.trim(),
     description: fields.description.trim(),
     // Unlisted until it's checked again (lib/moderation).
     listed: false,
   })
+  await ensureNamesChecked("collectives", id)
 }
 
 export function setCollectivePrivacy(id: string, privacy: CollectivePrivacy) {
@@ -161,6 +181,8 @@ export async function inviteToCollective(
   me: { uid: string; name: string },
   friend: { uid: string; name: string }
 ) {
+  // Invites need the name stamped as checked (firestore.rules).
+  await ensureNamesChecked("collectives", collective.id)
   await updateDoc(doc(db, "collectives", collective.id), {
     invited: arrayUnion(friend.uid),
   })

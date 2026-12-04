@@ -34,6 +34,7 @@ import { auth, db } from "@/lib/firebase"
 import { keepDungeon } from "@/lib/dungeon-draft"
 import { withTimeout } from "@/lib/save"
 import { SRD_ATTRIBUTION, SYSTEMS, type SystemId } from "@/lib/systems"
+import { alwaysCleanError } from "@/lib/moderation/filter"
 import { extractText } from "@/lib/moderation/extract"
 import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
@@ -226,6 +227,9 @@ export function CreateEntityWizard({
     if (step.id === "kind" && !kind) return "Pick what you're making."
     if (step.id === "world" && !world) return "Pick a world type."
     if (step.id === "name" && !name.trim()) return "Give it a name."
+    // Character names are seen by the whole table: always clean.
+    if (step.id === "name" && kind === "character" && alwaysCleanError(name))
+      return "That name contains words that aren't allowed here. Please choose another."
     return builderStep?.validate?.(sheetDraft) ?? null
   }
 
