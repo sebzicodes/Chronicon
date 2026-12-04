@@ -8,6 +8,7 @@ import { doc, onSnapshot } from "firebase/firestore"
 
 import { AppPage } from "@/components/app-page"
 import { ComposeMessage } from "@/components/compose-message"
+import { ProfileCollectives } from "@/components/profile-collectives"
 import { Button } from "@/components/ui/button"
 import { SocialLinksList } from "@/components/social-links"
 import { UserAvatar } from "@/components/user-avatar"
@@ -141,6 +142,8 @@ function PlayerProfile({ user }: { user: User }) {
             : "This profile is private, or doesn't exist."}
         </p>
       )}
+
+      <ProfileCollectives uid={uid} me={user.uid} />
 
       {friendship?.status === "accepted" ? (
         <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">

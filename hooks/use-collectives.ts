@@ -160,3 +160,67 @@ export function useCollectiveDungeons(id: string) {
 
   return state?.id === id ? state : null
 }
+
+/**
+ * Collectives to show on someone's profile: their public ones, plus the
+ * private ones you're both in ("mutual"). Needs the members + privacy
+ * index in firestore.indexes.json.
+ */
+export function useProfileCollectives(uid: string, me: string) {
+  const [state, setState] = useState<{
+    key: string
+    publicOnes: Collective[] | null
+    mine: Collective[] | null
+  }>({ key: "", publicOnes: null, mine: null })
+  const key = `${uid}/${me}`
+
+  useEffect(() => {
+    const k = `${uid}/${me}`
+    const set = (
+      patch: Partial<{ publicOnes: Collective[]; mine: Collective[] }>
+    ) =>
+      setState((prev) =>
+        prev.key === k
+          ? { ...prev, ...patch }
+          : { key: k, publicOnes: null, mine: null, ...patch }
+      )
+    const unsubPublic = onSnapshot(
+      query(
+        collection(db, "collectives"),
+        where("members", "array-contains", uid),
+        where("privacy", "==", "public")
+      ),
+      (snapshot) =>
+        set({
+          publicOnes: snapshot.docs.map((d) => readCollective(d.id, d.data())),
+        }),
+      () => set({ publicOnes: [] })
+    )
+    const unsubMine = onSnapshot(
+      query(
+        collection(db, "collectives"),
+        where("members", "array-contains", me)
+      ),
+      (snapshot) =>
+        set({
+          mine: snapshot.docs.map((d) => readCollective(d.id, d.data())),
+        }),
+      () => set({ mine: [] })
+    )
+    return () => {
+      unsubPublic()
+      unsubMine()
+    }
+  }, [uid, me])
+
+  if (state.key !== key || state.publicOnes === null || state.mine === null)
+    return null
+  const byId = new Map<string, { collective: Collective; mutual: boolean }>()
+  for (const c of state.mine.filter((c) => c.members.includes(uid)))
+    byId.set(c.id, { collective: c, mutual: true })
+  for (const c of state.publicOnes)
+    if (!byId.has(c.id)) byId.set(c.id, { collective: c, mutual: false })
+  return [...byId.values()].sort((a, b) =>
+    a.collective.name.localeCompare(b.collective.name)
+  )
+}
