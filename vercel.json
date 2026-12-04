@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/cron/cleanup-unfinished", "schedule": "17 9 * * *" }
+  ]
+}

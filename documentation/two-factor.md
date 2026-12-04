@@ -54,4 +54,4 @@ Exception: the dev test account (`dev@chronicon.test`, Dev sign in under `next d
 
 Tests that use throwaway accounts must now verify the email and enroll an authenticator before touching Firestore.
 
-Unfinished sign-ins (no data) stay in Firebase Authentication until removed by hand (or a scheduled cleanup, not built).
+**Cleanup of unfinished sign-ups:** a daily Vercel cron (`vercel.json`, 09:17 UTC) calls `app/api/cron/cleanup-unfinished`, which deletes sign-ins that are unfinished (email not verified or no authenticator), more than 2 days old, created **after the rules gate went live** (`GATE_LIVE_AT`, 2026-12-04 09:49 UTC), and with no profile; never the dev account. Older accounts are never touched: before the gate, people could own dungeons and characters without a profile doc (a preview showed this rule protects two admin accounts and another member). Needs `CRON_SECRET` (any long random string) and `FIREBASE_SERVICE_ACCOUNT` in Vercel; Vercel sends the secret as `Authorization: Bearer …`. Add `?dryRun=1` to list what it would delete without deleting.
