@@ -1,0 +1,109 @@
+"use client"
+
+import { useParams, useRouter } from "next/navigation"
+import { useState } from "react"
+import type { User } from "firebase/auth"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { UserGroup03Icon } from "@hugeicons/core-free-icons"
+
+import { AppPage } from "@/components/app-page"
+import { CollectiveForm } from "@/components/collective-form"
+import { Button } from "@/components/ui/button"
+import { useCollective } from "@/hooks/use-collectives"
+import {
+  deleteCollective,
+  updateCollective,
+  type Collective,
+} from "@/lib/collectives"
+
+/**
+ * A collective's page: name, description and (for the owner) edit and
+ * delete. Later sections (party, feed, dungeons) build on this.
+ */
+export default function CollectivePage() {
+  return (
+    <AppPage back={{ href: "/collectives", label: "Collectives" }}>
+      {(user) => <CollectiveView user={user} />}
+    </AppPage>
+  )
+}
+
+function CollectiveView({ user }: { user: User }) {
+  const { id } = useParams<{ id: string }>()
+  const state = useCollective(id)
+
+  if (!state) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (!state.collective)
+    return (
+      <p className="text-sm text-muted-foreground">
+        This collective is private, or it doesn&apos;t exist.
+      </p>
+    )
+  return <Page user={user} collective={state.collective} />
+}
+
+function Page({ user, collective }: { user: User; collective: Collective }) {
+  const router = useRouter()
+  const [editing, setEditing] = useState(false)
+  const isOwner = collective.owner === user.uid
+
+  return (
+    <>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
+            <HugeiconsIcon icon={UserGroup03Icon} className="size-6" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
+              {collective.name}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {collective.members.length}{" "}
+              {collective.members.length === 1 ? "member" : "members"}
+            </p>
+          </div>
+        </div>
+        {!editing && collective.description ? (
+          <p className="whitespace-pre-wrap">{collective.description}</p>
+        ) : null}
+      </section>
+
+      {editing ? (
+        <section className="rounded-xl border border-border bg-card p-6">
+          <CollectiveForm
+            initial={collective}
+            submitLabel="Save"
+            onCancel={() => setEditing(false)}
+            onSubmit={async (fields) => {
+              await updateCollective(collective.id, fields)
+              setEditing(false)
+            }}
+          />
+        </section>
+      ) : isOwner ? (
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-destructive"
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  `Delete ${collective.name}? This can't be undone.`
+                )
+              )
+                return
+              await deleteCollective(collective.id)
+              router.replace("/collectives")
+            }}
+          >
+            Delete collective
+          </Button>
+        </div>
+      ) : null}
+    </>
+  )
+}

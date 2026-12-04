@@ -1,0 +1,105 @@
+"use client"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import type { User } from "firebase/auth"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { UserGroup03Icon } from "@hugeicons/core-free-icons"
+
+import { AppPage, PageTitle } from "@/components/app-page"
+import { CollectiveForm } from "@/components/collective-form"
+import { Button } from "@/components/ui/button"
+import { useMyCollectives } from "@/hooks/use-collectives"
+import { useProfile } from "@/hooks/use-profile"
+import { createCollective } from "@/lib/collectives"
+import { nameFor } from "@/lib/profile"
+
+/** Collectives dashboard: the ones you're in, and Create a collective. */
+export default function CollectivesPage() {
+  return (
+    <AppPage back={{ href: "/friends", label: "Friends" }}>
+      {(user) => <Collectives user={user} />}
+    </AppPage>
+  )
+}
+
+function Collectives({ user }: { user: User }) {
+  const router = useRouter()
+  const { profile } = useProfile(user.uid)
+  const mine = useMyCollectives(user.uid)
+  const [creating, setCreating] = useState(false)
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageTitle
+          title="Collectives"
+          description="Groups with their own page: your gaming group, your guild, your weekly table."
+        />
+        {!creating ? (
+          <Button onClick={() => setCreating(true)}>Create a collective</Button>
+        ) : null}
+      </div>
+
+      {creating ? (
+        <section className="rounded-xl border border-border bg-card p-6">
+          <h2 className="mb-4 font-heading text-lg font-semibold">
+            New collective
+          </h2>
+          <CollectiveForm
+            submitLabel="Create"
+            onCancel={() => setCreating(false)}
+            onSubmit={async (fields) => {
+              const id = await createCollective(
+                { uid: user.uid, name: nameFor(user, profile ?? undefined) },
+                fields
+              )
+              router.push(`/collectives/${id}`)
+            }}
+          />
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold">Your collectives</h2>
+        {mine?.error ? (
+          <p className="text-sm text-destructive">{mine.error}</p>
+        ) : null}
+        {!mine ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : mine.collectives.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+            You&apos;re not in a collective yet. Create one for your group.
+          </p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {mine.collectives.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/collectives/${c.id}`}
+                  className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:bg-muted"
+                >
+                  <div className="flex items-center gap-2">
+                    <HugeiconsIcon icon={UserGroup03Icon} className="size-5" />
+                    <p className="font-heading font-semibold">{c.name}</p>
+                  </div>
+                  {c.description ? (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">
+                      {c.description}
+                    </p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    {c.members.length}{" "}
+                    {c.members.length === 1 ? "member" : "members"}
+                    {c.owner === user.uid ? " · You own it" : ""}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}

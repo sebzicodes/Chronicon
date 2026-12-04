@@ -8,6 +8,7 @@ import {
   BubbleChatIcon,
   Search01Icon,
   Share08Icon,
+  UserGroup03Icon,
   UserGroupIcon,
   UserMultipleIcon,
 } from "@hugeicons/core-free-icons"
@@ -32,6 +33,12 @@ const sections = [
     body: "Talk with your party between sessions.",
     icon: BubbleChatIcon,
     href: "/chat",
+  },
+  {
+    title: "Collectives",
+    body: "Groups with their own page: your gaming group, guild or weekly table.",
+    icon: UserGroup03Icon,
+    href: "/collectives",
   },
   {
     title: "Share",
