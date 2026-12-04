@@ -11,7 +11,7 @@ import { ComposeMessage } from "@/components/compose-message"
 import { ProfileCollectives } from "@/components/profile-collectives"
 import { Button } from "@/components/ui/button"
 import { SocialLinksList } from "@/components/social-links"
-import { UserAvatar } from "@/components/user-avatar"
+import { PersonAvatar } from "@/components/person"
 import { ProfileMeta } from "@/components/user-search"
 import { useFriendships } from "@/hooks/use-friendships"
 import { usePublicName } from "@/hooks/use-handle"
@@ -91,10 +91,7 @@ function PlayerProfile({ user }: { user: User }) {
   return (
     <>
       <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        <UserAvatar
-          name={name.replace(/^@/, "")}
-          className="size-24 text-3xl"
-        />
+        <PersonAvatar uid={uid} fallback={name} className="size-24 text-3xl" />
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
             {name}
@@ -125,7 +122,7 @@ function PlayerProfile({ user }: { user: User }) {
               )}
             </p>
           </div>
-          {Object.keys(entry.links).length ? (
+          {entry.links.length ? (
             <div>
               <h2 className="text-sm font-semibold">Links</h2>
               <div className="mt-2">

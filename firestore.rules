@@ -477,7 +477,10 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
             'username', 'experience', 'city', 'links'])
-          && (!('links' in data) || (data.links is map && data.links.size() <= 7))
+          // Links: a list of up to 10 URLs (older profiles: a platform map).
+          && (!('links' in data)
+            || (data.links is list && data.links.size() <= 10)
+            || (data.links is map && data.links.size() <= 7))
           && (!('visibility' in data) || data.visibility in ['private', 'public'])
           // A username must be claimed by this user in usernames/ (written in
           // the same batch when it changes; see saveProfileDetails).
@@ -519,16 +522,21 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Handles (lib/profile.ts): public uid → username, so the app shows
+    // Handles (lib/profile.ts): public uid → username (+ profile picture), so the app shows
     // everyone by @username (real names stay private). Anyone signed in reads;
     // you write only your own, and only the username your profile holds.
     match /handles/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username'])
+        && request.resource.data.keys().hasOnly(['username', 'photo'])
         && request.resource.data.username
-          == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '');
+          == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '')
+        // Profile picture (lib/profile-photo.ts): a small JPEG data URL.
+        && (!('photo' in request.resource.data)
+          || (request.resource.data.photo is string
+            && request.resource.data.photo.size() <= 150000
+            && request.resource.data.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
@@ -783,6 +791,8 @@ service cloud.firestore {
           ['displayName', 'nameLower', 'username', 'experience', 'city',
             'links', 'bio', 'tags', 'updatedAt'])
         && (!('links' in request.resource.data)
+          || (request.resource.data.links is list
+            && request.resource.data.links.size() <= 10)
           || (request.resource.data.links is map
             && request.resource.data.links.size() <= 7))
         && request.resource.data.get('username', '') is string

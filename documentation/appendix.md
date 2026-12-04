@@ -18,6 +18,7 @@ This is the index for everything in `documentation/`. Check here first before se
 - [Items](./items.md) — Item rarity levels (Broken → Mythical), categories, and the built-in item catalog per world type (how it's structured, how counts are enforced, how stats are derived). Read before adding catalog items or changing rarity.
 - [Maps](./maps.md) — How maps work: data + seed drawn as SVG (no uploads), the five scales and which world types get which, marker kinds, the built-in and template maps, and where maps live (Maps library, dungeon lobby). Read before touching maps or the future fog-of-war map.
 - [Two-factor authentication](./two-factor.md) — Required authenticator-app (TOTP) 2FA: sign-up/sign-in flows, the `useRequireAuth` gate, the dev-account exemption, lost-phone handling, and the one-time Firebase setup (Identity Platform upgrade + enabling TOTP). Read before touching auth.
+- [Message notifications](./notifications.md) — Opt-in message notifications: how they work without a server (header watcher + service worker), the iPhone Home Screen requirement, and what real push when the app is closed would need.
 - [Firestore Schema](./firestore-schema.md) — The actual Firestore data model: collections, fields, and the access rules in `firestore.rules`. Read this before adding or changing anything that reads/writes Firestore.
 
 <!--

@@ -28,7 +28,7 @@ One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.
 | `username` | `string` | Unique handle, lowercase `[a-z0-9_]`, 3–20 chars. Must be claimed by this user in `usernames/{username}` (rules check it with `getAfter`), so it's written in one batch with the claim by `saveProfileDetails()` in `lib/profile.ts`. Missing/empty = not chosen yet: the dashboard sends the user to `/welcome`. |
 | `experience` | `string \| null` | D&D experience: `new`, `beginner`, `experienced`, `veteran` (`EXPERIENCE_LEVELS`). |
 | `city` | `string` | Free text, 0–60 chars. Optional. |
-| `links` | `map` | Social links, platform → handle or URL (`discord`, `instagram`, `x`, `twitch`, `youtube`, `tiktok`, `website`; ≤7 keys, each ≤100 chars client-side). Saved with an update (not a merge) so removed links go away. Copied to `directory`. |
+| `links` | `string[]` | Profile links: up to 10 URLs, any site (Edit profile → Add link). `lib/links.ts` recognises the site from the address for the icon and account name (instagram.com/gabe → Instagram, @gabe; unknown sites show their domain). Older profiles stored a platform → handle map; `readLinks` turns those into URLs, and rules accept either. Saved with an update (not a merge). Copied to `directory`. |
 | `bio` | `string` | 0–500 chars. |
 | `tags` | `string[]` | Up to 10, each ≤30 chars (per-tag length checked client-side only). Entered comma-separated, de-duplicated case-insensitively. |
 | `visibility` | `string` | Profile privacy: `private` (default, also when missing) or `public`. Set on `/profile` (Profile privacy card). Public = searchable, via `directory` below. |
@@ -40,9 +40,11 @@ Sign up (`/start`) goes to `/welcome` before the dashboard, which asks for usern
 
 ## `handles`
 
-Public lookup from uid to username (`handles/{uid}`: `username`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
+Public lookup from uid to username and profile picture (`handles/{uid}`: `username`, optional `photo`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
 
-**Access:** anyone signed in reads; you write only your own, and only the username your `users` doc holds (`getAfter`).
+`photo` is the profile picture: cropped to a square and shrunk to a 256×256 JPEG in the browser (`lib/profile-photo.ts`), stored as a data URL (≤150,000 characters, `data:image/jpeg;base64,…` only). Kept here, not in Firebase Storage (which needs the paid Blaze plan), so it loads with the @username wherever someone appears (`PersonAvatar`, `usePhoto`).
+
+**Access:** anyone signed in reads; you write only your own, and only the username your `users` doc holds (`getAfter`) and a valid photo.
 
 ## `usernames`
 

@@ -18,7 +18,9 @@ Helpers live in `lib/two-factor.ts`.
 
 The Dev sign in account (`NEXT_PUBLIC_DEV_EMAIL`) is exempt **only under `next dev`** (`isTwoFactorExempt`), so the one-click reset keeps working. In production builds it needs 2FA like everyone else.
 
-## Firebase project setup (one time)
+## Firebase project setup (one time) — done 2026-12-04
+
+The project is on Identity Platform and TOTP is enabled (`mfa.state: ENABLED`, `adjacentIntervals: 5`). The full flow was tested against the live project (sign up, verify, enroll, password-only refused, wrong code refused, code accepted). Note an authenticator code can't be reused: signing in with the same code used to enroll, within the same 30 seconds, is refused.
 
 1. Upgrade the project to **Firebase Authentication with Identity Platform**: Firebase console → Authentication → Settings → upgrade. (Check `subtype` below reads `IDENTITY_PLATFORM`.)
 2. Enable TOTP multi-factor: there's no console toggle for TOTP, so it's set on the project config through the Identity Toolkit admin API:

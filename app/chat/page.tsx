@@ -5,9 +5,16 @@ import type { User } from "firebase/auth"
 
 import { PersonAvatar, PersonName } from "@/components/person"
 import { AppPage, PageTitle } from "@/components/app-page"
+import { NotificationsToggle } from "@/components/notifications-toggle"
 import { useChats } from "@/hooks/use-chats"
 import { useFriendships } from "@/hooks/use-friendships"
 import { cn } from "@/lib/utils"
+
+/** A short one-line preview of the last message. */
+function preview(text: string) {
+  const line = text.replace(/\s+/g, " ").trim()
+  return line.length > 80 ? `${line.slice(0, 80).trimEnd()}…` : line
+}
 
 function when(ms: number | undefined) {
   if (!ms) return ""
@@ -19,8 +26,9 @@ function when(ms: number | undefined) {
 }
 
 /**
- * Chat dashboard: conversations, most recent first (unread in bold), and
- * friends you haven't talked to yet. Chat is between friends only.
+ * Messaging Lounge: every conversation, most recent first (unread in
+ * bold), each with a short preview of the last message, then friends you
+ * haven't talked to yet. Messaging is between friends only.
  */
 export default function ChatPage() {
   return (
@@ -39,108 +47,94 @@ function Chats({ user }: { user: User }) {
     (f) => !chats?.chats.some((c) => c.uid === f.uid)
   )
 
+  // One list: conversations (newest first), then friends you haven't
+  // talked to yet.
+  const rows = [
+    ...(chats?.chats ?? []).map((chat) => ({
+      uid: chat.uid,
+      name: chat.name,
+      chat,
+    })),
+    ...fresh.map((f) => ({ uid: f.uid, name: f.name, chat: null })),
+  ]
+
   return (
     <>
       <PageTitle
-        title="Chat"
+        title="Messaging Lounge"
         description="Talk with your party between sessions."
       />
+      <section className="rounded-xl border border-border bg-card p-4">
+        <NotificationsToggle uid={user.uid} />
+      </section>
       {chats?.error ? (
         <p className="text-sm text-destructive">{chats.error}</p>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">Conversations</h2>
-        {!chats ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : chats.chats.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No conversations yet. Start one with a friend below.
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
-            {chats.chats.map((chat) => (
-              <li key={chat.id}>
-                <Link
-                  href={`/chat/${chat.uid}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
-                >
-                  <PersonAvatar uid={chat.uid} fallback={chat.name} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p
-                        className={cn(
-                          "truncate",
-                          chat.unread ? "font-semibold" : "font-medium"
-                        )}
-                      >
-                        {chat.unread ? (
-                          <span
-                            aria-label="Unread"
-                            className="mr-1.5 inline-block size-2 rounded-full bg-primary"
-                          />
-                        ) : null}
-                        <PersonName uid={chat.uid} fallback={chat.name} />
-                      </p>
+      {!chats || !friendships ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          The Lounge is for friends.{" "}
+          <Link href="/friends" className="underline">
+            Find players and add friends
+          </Link>{" "}
+          to start talking.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+          {rows.map(({ uid, name, chat }) => (
+            <li key={uid}>
+              <Link
+                href={`/chat/${uid}`}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
+              >
+                <PersonAvatar uid={uid} fallback={name} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p
+                      className={cn(
+                        "truncate",
+                        chat?.unread ? "font-semibold" : "font-medium"
+                      )}
+                    >
+                      {chat?.unread ? (
+                        <span
+                          aria-label="Unread"
+                          className="mr-1.5 inline-block size-2 rounded-full bg-primary"
+                        />
+                      ) : null}
+                      <PersonName uid={uid} fallback={name} />
+                    </p>
+                    {chat ? (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {when(chat.updatedAt?.toMillis())}
                       </span>
-                    </div>
-                    <p
-                      className={cn(
-                        "truncate text-sm",
-                        chat.unread
-                          ? "text-foreground"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {chat.lastFrom === user.uid ? "You: " : ""}
-                      {chat.lastText}
-                    </p>
+                    ) : null}
                   </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">Start a conversation</h2>
-        {!friendships ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : friends.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Chat is between friends.{" "}
-            <Link href="/friends" className="underline">
-              Find players and add friends
-            </Link>{" "}
-            to start talking.
-          </p>
-        ) : fresh.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            You&apos;re already talking with all your friends.
-          </p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {fresh.map((f) => (
-              <li key={f.uid}>
-                <Link
-                  href={`/chat/${f.uid}`}
-                  className="flex items-center gap-2 rounded-full border border-border py-1 pr-3 pl-1 text-sm hover:bg-muted"
-                >
-                  <PersonAvatar
-                    uid={f.uid}
-                    fallback={f.name}
-                    className="size-7 text-xs"
-                  />
-                  <PersonName uid={f.uid} fallback={f.name} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  <p
+                    className={cn(
+                      "truncate text-sm",
+                      chat?.unread ? "text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {chat ? (
+                      <>
+                        {chat.lastFrom === user.uid ? "You: " : ""}
+                        {preview(chat.lastText)}
+                      </>
+                    ) : (
+                      <span className="italic">
+                        No messages yet. Say hello!
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }

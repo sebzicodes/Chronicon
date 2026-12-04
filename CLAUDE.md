@@ -40,6 +40,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 ```
 app/                  Next.js App Router
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
+  manifest.ts, apple-icon.tsx  Web app manifest + Home Screen icon (installable; iPhones need it for notifications)
   page.tsx            Landing page (hero, problem, features, DM/player split, CTA, footer)
   start/page.tsx      Sign up (email/password)
   login/page.tsx      Sign in (email/password)
@@ -67,10 +68,11 @@ app/                  Next.js App Router
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
   collectives/[id]/page.tsx  A collective's page: name, description, Join (public or invited); Feed (members post, author/owner delete); Party; Dungeons (DMs add theirs, each shows its DM and party members) (members, Invite friends, Leave, owner Remove); owner edits, sets privacy, deletes
-  chat/page.tsx       Chat dashboard: conversations (latest first, unread bold) + friends to start one with; opened from the chat bubble in the header (unread count)
+  chat/page.tsx       Messaging Lounge: one list of conversations (latest first, unread bold, short preview of the last message) then friends not yet messaged ("Say hello"); opened from the chat bubble in the header (unread count)
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
   players/[uid]/page.tsx  Someone else's profile: only their public info (directory listing); private profiles show just the name you know them by; their public collectives + mutual ones; Add friend, message if friends
+  settings/page.tsx   App settings (gear in the header on your own profile): appearance System/Light/Dark, message notifications, tutorial, sign out
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon lobby: accordion sections in labelled groups (DM: The world = Story, Lore, Items, Maps · Who lives here = NPCs, Backstories, Creatures · then the Lobby card at the bottom = who's joined + their characters, Copy invite link, Invite friends, Begin the Adventure; the DM has no "Your character" section; players: The story = Story so far, What you know, Maps · You = Your character, What you have; headers show counts, open state remembered per dungeon, Expand/Collapse all), ?created={section}/{id} opens that section and outlines what was just made
@@ -81,9 +83,12 @@ app/                  Next.js App Router
 components/
   theme-provider.tsx        next-themes wrapper
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
-  app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
-  user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, Messaging Lounge + inbox icons, avatar → /profile (a gear → /settings while on your own profile or Settings)
+  user-avatar.tsx           Avatar: profile picture (src) or initials in a circle
+  profile-photo-picker.tsx  Your profile's big avatar with Add / Change / Remove photo
   profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
+  message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
+  notifications-toggle.tsx  Message notifications on/off for this device, with iPhone (Home Screen) / blocked explanations
   person.tsx                PersonName / PersonAvatar: how anyone appears to others (@username, live), with the stored name as fallback
   profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
@@ -149,9 +154,12 @@ lib/
   rarity.ts           Item rarity: broken → poor → standard → rare → legendary → mythical
   item-catalog/       Built-in items per world type × category, fewer at each rarity (see documentation/items.md)
   collectives.ts      Collectives (groups as pages): type, create/update/delete, validation (mirrored in firestore.rules)
+  notifications.ts    Message notification opt-in (per device), permission, showNotification via the service worker
   chat.ts             Chat between friends (chats/{pairId} + messages): send, mark read, unread
   inbox.ts            Inbox messages (users/{uid}/inbox): send, mark read, delete
   friends.ts          Friendships (friendships/{a_b}): request, accept, remove
+  profile-photo.ts    Profile pictures: square-crop + shrink to a 256px JPEG data URL in the browser, saved on handles/{uid}
+  links.ts            Profile links: normalize a pasted URL, recognise the site (icon id, label, account name), read older platform maps
   profile.ts          Profile type, initials, tag parsing, validation (mirrored in firestore.rules), privacy + syncDirectory()
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   two-factor.ts        TOTP 2FA: enroll, remove, sign-in resolver, error messages, dev-account exemption (next dev only)
@@ -172,7 +180,7 @@ hooks/
   use-inbox.ts         Live inbox, newest first (also drives the header's unread badge)
   use-friendships.ts   Live friendships (accepted + pending, both directions)
   use-highlight.ts     Outline + scroll to the entry named by ?created=
-public/               Static assets
+public/               Static assets; sw.js = service worker (shows message notifications, opens the conversation on tap)
 firestore.rules        Firestore security rules (deploy: npx firebase-tools deploy --only firestore:rules)
 firestore.indexes.json Composite indexes (collectives: members + privacy, for profiles)
 firebase.json, .firebaserc  Firebase CLI config (rules only, project chronicon-1cccd)
@@ -193,10 +201,11 @@ Real, working pieces so far:
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
 - **Collectives** (groups as pages, reached from the Friends page): `/collectives` lists yours and creates one; each has its own page. Each has privacy (Private: members/invited only; Public: listed under Discover, anyone can join), a Party (join, invite friends via inbox, leave, owner removes), a Feed, and Dungeons (DMs add theirs; shows each party). Profiles show someone's public collectives plus mutual ones.
-- **Chat**: real-time one-to-one chat between friends (`/chat`, chat bubble with unread count in the header, Chat on each friend). Unfriending stops new messages.
+- **Message notifications**: opt-in per device (Lounge, Settings), shown while Chronicon is open; iPhones need it added to the Home Screen. No push when fully closed yet (see `documentation/notifications.md`).
+- **Messaging Lounge** (chat): real-time one-to-one messages between friends (`/chat`, chat bubble with unread count in the header, Message on each friend). Unfriending stops new messages.
 - **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests, dungeon invites and collective invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Usernames are the public identity**: everyone appears to others as **@username** everywhere (profiles, lists, search, friends, chat, inbox, collectives, parties). Real names are private (only you see yours). Use `PersonName`/`PersonAvatar` to show anyone but the user, and `publicNameFor()` for names written where others will read them; `nameFor()` is the user's own name, for their own view only.
-- **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/social links (Discord, Instagram, X, Twitch, YouTube, TikTok, website; `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
+- **Profile** (`/profile`): profile picture (tap the avatar: add/change/remove; shown everywhere you appear, initials otherwise), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags/links (Add link: paste any URL, styled by its site with that site's icon and your name there; `lib/links.ts`, `components/social-links.tsx`) (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Items & gear**: every item has a **kind** (Item, Equipment, Technology, Artifact; Technology not in medieval worlds), all built the same way, plus a category from that kind and a rarity (Broken, Poor, Standard, Rare, Legendary, Mythical: grey → red → green → orange → purple → white), shown as a colored label and a glow on its card. A built-in catalog has items per world type × category, fewer at each rarity (6/5/4/3/2/1). Items live in dungeons (wizard + dashboard) and in the Items library (Libraries → Items). See `documentation/items.md`.
@@ -211,7 +220,7 @@ Real, working pieces so far:
 
 - **Maps** (see `documentation/maps.md`): maps are data drawn as SVG (no uploads) at five scales: city (small), region (medium), world (large), solar system (extra large), galaxy (max); each world type only gets the scales that fit it (no solar systems in medieval). Built-in basic maps per world × scale, a Maps library (Libraries → Maps), and a Maps section in the lobby: Import from library (your maps + templates), Import from public, Delete, and reveal to players with Link/Public.
 
-Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, templated NPCs/creatures, profile pictures, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
+Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, templated NPCs/creatures, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
 
 ## Local preview after every change
 

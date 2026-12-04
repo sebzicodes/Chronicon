@@ -29,7 +29,7 @@ import { publicNameFor, type DirectoryEntry } from "@/lib/profile"
 
 const sections = [
   {
-    title: "Chat",
+    title: "Messaging Lounge",
     body: "Talk with your party between sessions.",
     icon: BubbleChatIcon,
     href: "/chat",

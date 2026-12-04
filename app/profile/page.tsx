@@ -8,9 +8,9 @@ import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 import { AppPage } from "@/components/app-page"
 import { Field, OptionList } from "@/components/form-fields"
-import { SocialLinksList } from "@/components/social-links"
+import { LinksEditor, SocialLinksList } from "@/components/social-links"
 import { ProfileMeta } from "@/components/user-search"
-import { UserAvatar } from "@/components/user-avatar"
+import { ProfilePhotoPicker } from "@/components/profile-photo-picker"
 import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
@@ -23,11 +23,7 @@ import {
 } from "@/lib/two-factor"
 import {
   BIO_MAX,
-  cleanLinks,
   CITY_MAX,
-  LINK_MAX,
-  SOCIAL_PLATFORMS,
-  type SocialLinks,
   EXPERIENCE_LEVELS,
   NAME_MAX,
   nameFor,
@@ -71,10 +67,10 @@ function ProfileDashboard({ user }: { user: User }) {
   return (
     <>
       <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        {/* Profile picture: initials until photo uploads exist. */}
-        <UserAvatar
+        <ProfilePhotoPicker
+          user={user}
           name={profile?.username || name}
-          className="size-24 text-3xl"
+          hasUsername={Boolean(profile?.username)}
         />
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
@@ -147,9 +143,9 @@ function ProfileDashboard({ user }: { user: User }) {
           </div>
           <div>
             <h2 className="text-sm font-semibold">Links</h2>
-            {Object.keys(profile?.links ?? {}).length ? (
+            {profile?.links.length ? (
               <div className="mt-2">
-                <SocialLinksList links={profile!.links} />
+                <SocialLinksList links={profile.links} />
               </div>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
@@ -198,7 +194,7 @@ function ProfileForm({
   const [city, setCity] = useState(profile?.city ?? "")
   const [bio, setBio] = useState(profile?.bio ?? "")
   const [tags, setTags] = useState((profile?.tags ?? []).join(", "))
-  const [links, setLinks] = useState<SocialLinks>(profile?.links ?? {})
+  const [links, setLinks] = useState<string[]>(profile?.links ?? [])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -212,7 +208,7 @@ function ProfileForm({
       visibility: profile?.visibility ?? ("private" as const),
       bio: bio.trim(),
       tags: parseTags(tags),
-      links: cleanLinks(links),
+      links,
     }
     const problem = validateProfile(next) ?? validateUsername(next.username)
     if (problem) {
@@ -337,36 +333,11 @@ function ProfileForm({
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium">Links</legend>
         <p className="-mt-1 text-xs text-muted-foreground">
-          Optional. Shown on your profile; public profiles show them to
-          everyone.
+          Optional. Paste any link (Instagram, Discord, YouTube, your website…)
+          and it shows with that site&apos;s icon and your name there. Public
+          profiles show them to everyone.
         </p>
-        {SOCIAL_PLATFORMS.map((platform) => (
-          <div key={platform.id} className="flex items-center gap-3">
-            <label
-              htmlFor={`link-${platform.id}`}
-              className="w-20 shrink-0 text-sm"
-            >
-              {platform.label}
-            </label>
-            <input
-              id={`link-${platform.id}`}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              inputMode={platform.id === "website" ? "url" : "text"}
-              maxLength={LINK_MAX}
-              value={links[platform.id] ?? ""}
-              onChange={(event) =>
-                setLinks((prev) => ({
-                  ...prev,
-                  [platform.id]: event.target.value,
-                }))
-              }
-              placeholder={platform.placeholder}
-              className={`${inputClass} h-9`}
-            />
-          </div>
-        ))}
+        <LinksEditor links={links} onChange={setLinks} />
       </fieldset>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -419,7 +390,7 @@ function PrivacyCard({
       username: profile?.username ?? "",
       experience: profile?.experience ?? null,
       city: profile?.city ?? "",
-      links: profile?.links ?? {},
+      links: profile?.links ?? [],
     }
     try {
       await setDoc(

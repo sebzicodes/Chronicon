@@ -94,7 +94,7 @@ export function FriendsList({
                       href={`/chat/${f.uid}`}
                       className={buttonVariants({ size: "sm" })}
                     >
-                      Chat
+                      Message
                     </Link>
                     <Button
                       size="sm"
