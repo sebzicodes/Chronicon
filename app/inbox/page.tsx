@@ -203,6 +203,12 @@ function MessageCard({
               Reply
             </Button>
           ) : null}
+          <Link
+            href={`/players/${message.fromUid}`}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+          >
+            View profile
+          </Link>
           <Button
             size="sm"
             variant="ghost"
