@@ -477,7 +477,10 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
             'username', 'experience', 'city', 'links'])
-          && (!('links' in data) || (data.links is map && data.links.size() <= 7))
+          // Links: a list of up to 10 URLs (older profiles: a platform map).
+          && (!('links' in data)
+            || (data.links is list && data.links.size() <= 10)
+            || (data.links is map && data.links.size() <= 7))
           && (!('visibility' in data) || data.visibility in ['private', 'public'])
           // A username must be claimed by this user in usernames/ (written in
           // the same batch when it changes; see saveProfileDetails).
@@ -788,6 +791,8 @@ service cloud.firestore {
           ['displayName', 'nameLower', 'username', 'experience', 'city',
             'links', 'bio', 'tags', 'updatedAt'])
         && (!('links' in request.resource.data)
+          || (request.resource.data.links is list
+            && request.resource.data.links.size() <= 10)
           || (request.resource.data.links is map
             && request.resource.data.links.size() <= 7))
         && request.resource.data.get('username', '') is string

@@ -122,7 +122,7 @@ function PlayerProfile({ user }: { user: User }) {
               )}
             </p>
           </div>
-          {Object.keys(entry.links).length ? (
+          {entry.links.length ? (
             <div>
               <h2 className="text-sm font-semibold">Links</h2>
               <div className="mt-2">
