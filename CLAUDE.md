@@ -71,6 +71,7 @@ app/                  Next.js App Router
   chat/[uid]/page.tsx One conversation with a friend: live messages, Enter to send
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
   players/[uid]/page.tsx  Someone else's profile: only their public info (directory listing); private profiles show just the name you know them by; their public collectives + mutual ones; Add friend, message if friends
+  settings/page.tsx   App settings (gear in the header on your own profile): appearance System/Light/Dark, message notifications, tutorial, sign out
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon lobby: accordion sections in labelled groups (DM: The world = Story, Lore, Items, Maps · Who lives here = NPCs, Backstories, Creatures · then the Lobby card at the bottom = who's joined + their characters, Copy invite link, Invite friends, Begin the Adventure; the DM has no "Your character" section; players: The story = Story so far, What you know, Maps · You = Your character, What you have; headers show counts, open state remembered per dungeon, Expand/Collapse all), ?created={section}/{id} opens that section and outlines what was just made
@@ -81,7 +82,7 @@ app/                  Next.js App Router
 components/
   theme-provider.tsx        next-themes wrapper
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
-  app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
+  app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, Messaging Lounge + inbox icons, avatar → /profile (a gear → /settings while on your own profile or Settings)
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
   profile-collectives.tsx   On a profile: their public collectives plus ones you share (Mutual)
   message-notifier.tsx      Header-mounted watcher: notification for each new message while the app is open (opt-in)
