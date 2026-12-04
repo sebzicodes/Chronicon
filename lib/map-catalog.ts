@@ -4,6 +4,7 @@
 // (lib/dungeon-templates/maps.ts), which also show up in the picker.
 // Every name here is original.
 
+import { DUNGEON_TEMPLATES, templateMaps } from "@/lib/dungeon-templates"
 import type { DungeonTypeId } from "@/lib/dungeon-options"
 import { marker as m, type MapFields } from "@/lib/maps"
 
@@ -300,7 +301,19 @@ export const BASIC_MAPS: CatalogMap[] = Object.entries(BASIC).flatMap(
     }))
 )
 
-/** Every built-in map for a world type, basic ones first. */
+/** Template dungeons' story maps, grouped under the template's name. */
+export const TEMPLATE_CATALOG_MAPS: CatalogMap[] = DUNGEON_TEMPLATES.flatMap(
+  (template) =>
+    templateMaps(template).map((map, i) => ({
+      ...map,
+      id: `${template.id}.${i}`,
+      group: template.name,
+    }))
+)
+
+/** Every built-in map for a world type: basic ones, then template maps. */
 export function catalogMapsFor(world: DungeonTypeId): CatalogMap[] {
-  return BASIC_MAPS.filter((map) => map.world === world)
+  return [...BASIC_MAPS, ...TEMPLATE_CATALOG_MAPS].filter(
+    (map) => map.world === world
+  )
 }

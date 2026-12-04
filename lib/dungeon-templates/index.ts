@@ -11,7 +11,10 @@ import type { CreativeThreatSheet } from "@/lib/narrative"
 import type { StrictStatBlock } from "@/lib/srd5"
 import type { SystemId } from "@/lib/systems"
 
+import type { MapFields } from "@/lib/maps"
+
 import { CREATIVE } from "./creative"
+import { TEMPLATE_MAPS } from "./maps"
 import { STRICT } from "./strict"
 import type { TemplateContent } from "./types"
 
@@ -64,4 +67,12 @@ export function templateItems(template: DungeonTemplate): CatalogItem[] {
     const item = catalog.find((c) => c.id === id)
     return item ? [item] : []
   })
+}
+
+/** The template's story maps, with its world filled in. */
+export function templateMaps(template: DungeonTemplate): MapFields[] {
+  return (TEMPLATE_MAPS[template.id] ?? []).map((map) => ({
+    ...map,
+    world: template.world,
+  }))
 }

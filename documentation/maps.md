@@ -34,7 +34,7 @@ Marker kinds (`MarkerKind`) set the symbol: settlement (square), landmark (trian
 
 ## Built-in maps
 
-`lib/map-catalog.ts`: one basic map per world type × allowed scale (18), ids `basic.{world}.{scale}`. Template dungeons add story maps of their own (see `lib/dungeon-templates/maps.ts`); `catalogMapsFor(world)` returns both for the pickers.
+`lib/map-catalog.ts`: one basic map per world type × allowed scale (18), ids `basic.{world}.{scale}`. Template dungeons add story maps of their own (`lib/dungeon-templates/maps.ts`, keyed by template id): a world map (or the star system / galaxy for the Type II templates), a couple of regions, and a map for every town or place to explore, with markers matching the template's story (floors, encounter difficulty, NPCs). They're written into the dungeon when it's created from the template (`lib/create-from-template.ts`, `sourceId: "template"`, private) and listed in the pickers under the template's name; `catalogMapsFor(world)` returns basic + template maps.
 
 ## Where maps live
 
