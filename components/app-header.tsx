@@ -67,7 +67,7 @@ export function AppHeader({
         <div className="flex items-center gap-2">
           <HeaderIcon
             href="/chat"
-            label="Chat"
+            label="Messaging Lounge"
             icon={BubbleChatIcon}
             count={unreadChats}
           />
