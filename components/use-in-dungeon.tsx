@@ -28,8 +28,9 @@ function alertError(err: unknown) {
 
 /**
  * The button for bringing a library entity into one dungeon:
- * - characters: "Play here" / "Swap in" where the user is master or player,
- *   "Join & play" on a public dungeon they aren't in yet;
+ * - characters: "Play here" / "Swap in" where the user is a player,
+ *   "Join & play" on a public dungeon they aren't in yet (the DM doesn't
+ *   play a character in their own dungeon);
  * - NPCs/creatures: "Add" in dungeons the user runs (only the DM can add).
  * Dungeons on another rule system get a tag instead.
  */
@@ -48,6 +49,7 @@ export function UseInDungeon({
 }) {
   if (dungeon.system !== entity.system) return <Tag>Other rules</Tag>
   if (info.kind === "character") {
+    if (membership === "master") return <Tag>You&apos;re the DM</Tag>
     return membership === "none" ? (
       <JoinAndPlay user={user} entity={entity} dungeon={dungeon} />
     ) : (
