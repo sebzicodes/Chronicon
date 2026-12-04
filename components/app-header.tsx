@@ -10,6 +10,7 @@ import {
   Mail01Icon,
 } from "@hugeicons/core-free-icons"
 
+import { MessageNotifier } from "@/components/message-notifier"
 import { UserAvatar } from "@/components/user-avatar"
 import { useChats } from "@/hooks/use-chats"
 import { useInbox } from "@/hooks/use-inbox"
@@ -41,11 +42,12 @@ export function AppHeader({
     backfillHandle(user.uid, profile).catch(() => {})
   }, [handle, profile, user.uid])
   const unread = useInbox(user.uid)?.messages.filter((m) => !m.read).length ?? 0
-  const unreadChats =
-    useChats(user.uid)?.chats.filter((c) => c.unread).length ?? 0
+  const chats = useChats(user.uid)?.chats
+  const unreadChats = chats?.filter((c) => c.unread).length ?? 0
 
   return (
     <header className="border-b border-border">
+      <MessageNotifier uid={user.uid} chats={chats} />
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link
