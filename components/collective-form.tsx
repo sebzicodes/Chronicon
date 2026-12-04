@@ -2,12 +2,19 @@
 
 import { useState, type FormEvent } from "react"
 
-import { Field, inputClass, textareaClass } from "@/components/form-fields"
+import {
+  Field,
+  inputClass,
+  OptionList,
+  textareaClass,
+} from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
 import {
   COLLECTIVE_DESCRIPTION_MAX,
   COLLECTIVE_NAME_MAX,
+  COLLECTIVE_PRIVACY,
   validateCollective,
+  type CollectivePrivacy,
 } from "@/lib/collectives"
 
 /** Name + description form, for creating or editing a collective. */
@@ -16,12 +23,20 @@ export function CollectiveForm({
   submitLabel,
   onSubmit,
   onCancel,
+  withPrivacy = false,
 }: {
   initial?: { name: string; description: string }
   submitLabel: string
-  onSubmit: (fields: { name: string; description: string }) => Promise<void>
+  onSubmit: (fields: {
+    name: string
+    description: string
+    privacy: CollectivePrivacy
+  }) => Promise<void>
   onCancel?: () => void
+  /** Ask for privacy too (creating; the page has its own control). */
+  withPrivacy?: boolean
 }) {
+  const [privacy, setPrivacy] = useState<CollectivePrivacy>("private")
   const [name, setName] = useState(initial.name)
   const [description, setDescription] = useState(initial.description)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +52,7 @@ export function CollectiveForm({
     setSaving(true)
     setError(null)
     try {
-      await onSubmit({ name, description })
+      await onSubmit({ name, description, privacy })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save.")
       setSaving(false)
@@ -69,6 +84,16 @@ export function CollectiveForm({
           className={textareaClass}
         />
       </Field>
+      {withPrivacy ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Privacy</span>
+          <OptionList
+            options={COLLECTIVE_PRIVACY}
+            selected={privacy}
+            onSelect={(id) => setPrivacy(id as CollectivePrivacy)}
+          />
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={saving}>

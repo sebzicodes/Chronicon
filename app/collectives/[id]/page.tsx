@@ -10,10 +10,14 @@ import { AppPage } from "@/components/app-page"
 import { CollectiveForm } from "@/components/collective-form"
 import { Button } from "@/components/ui/button"
 import { useCollective } from "@/hooks/use-collectives"
+import { OptionList } from "@/components/form-fields"
 import {
+  COLLECTIVE_PRIVACY,
   deleteCollective,
+  setCollectivePrivacy,
   updateCollective,
   type Collective,
+  type CollectivePrivacy,
 } from "@/lib/collectives"
 
 /**
@@ -59,6 +63,7 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
               {collective.name}
             </h1>
             <p className="text-sm text-muted-foreground">
+              {collective.privacy === "public" ? "Public" : "Private"} ·{" "}
               {collective.members.length}{" "}
               {collective.members.length === 1 ? "member" : "members"}
             </p>
@@ -82,27 +87,39 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
           />
         </section>
       ) : isOwner ? (
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            className="text-destructive"
-            onClick={async () => {
-              if (
-                !window.confirm(
-                  `Delete ${collective.name}? This can't be undone.`
+        <>
+          <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
+            <h2 className="text-sm font-semibold">Privacy</h2>
+            <OptionList
+              options={COLLECTIVE_PRIVACY}
+              selected={collective.privacy}
+              onSelect={(id) =>
+                setCollectivePrivacy(collective.id, id as CollectivePrivacy)
+              }
+            />
+          </section>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-destructive"
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    `Delete ${collective.name}? This can't be undone.`
+                  )
                 )
-              )
-                return
-              await deleteCollective(collective.id)
-              router.replace("/collectives")
-            }}
-          >
-            Delete collective
-          </Button>
-        </div>
+                  return
+                await deleteCollective(collective.id)
+                router.replace("/collectives")
+              }}
+            >
+              Delete collective
+            </Button>
+          </div>
+        </>
       ) : null}
     </>
   )

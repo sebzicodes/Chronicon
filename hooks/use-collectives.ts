@@ -61,3 +61,31 @@ export function useCollective(id: string) {
 
   return state?.id === id ? state : null
 }
+
+/** Public collectives the user isn't in yet (Discover), by name. */
+export function usePublicCollectives(uid: string) {
+  const [state, setState] = useState<{
+    uid: string
+    collectives: Collective[]
+    error: string | null
+  } | null>(null)
+
+  useEffect(() => {
+    // The `where` is what lets firestore.rules allow listing.
+    return onSnapshot(
+      query(collection(db, "collectives"), where("privacy", "==", "public")),
+      (snapshot) =>
+        setState({
+          uid,
+          error: null,
+          collectives: snapshot.docs
+            .map((d) => readCollective(d.id, d.data()))
+            .filter((c) => !c.members.includes(uid))
+            .sort((a, b) => b.members.length - a.members.length),
+        }),
+      (err) => setState({ uid, collectives: [], error: err.message })
+    )
+  }, [uid])
+
+  return state?.uid === uid ? state : null
+}
