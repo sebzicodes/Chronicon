@@ -12,8 +12,7 @@ import { needsTwoFactorSetup } from "@/lib/two-factor"
  * see lib/two-factor.ts). Until they're allowed in, `user` is null and
  * `loading` true, so pages just show their loading state.
  *
- * `allowWithoutTwoFactor`: the few pages that come before 2FA setup in the
- * sign-up flow (/welcome, /security/setup itself).
+ * `allowWithoutTwoFactor`: only /security/setup itself.
  */
 export function useRequireAuth({
   allowWithoutTwoFactor = false,

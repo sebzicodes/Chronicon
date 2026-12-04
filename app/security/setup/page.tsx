@@ -22,8 +22,9 @@ import {
 } from "@/lib/two-factor"
 
 /**
- * Required two-factor setup, the last step of sign up (and where accounts
- * without 2FA are sent): 1. verify your email (Firebase requires it before a
+ * Required two-factor setup, right after the email and password at sign up,
+ * before the account (profile) is made, and where accounts without 2FA are
+ * sent: 1. verify your email (Firebase requires it before a
  * second factor), 2. scan the QR code with an authenticator app and enter
  * its code. Then on to `?next=` (default: the dashboard).
  */
@@ -81,8 +82,9 @@ function Setup() {
         Secure your account
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Chronicon uses two-factor authentication: each sign in needs your
-        password and a code from an authenticator app on your phone.
+        Before your account is made, confirm it&apos;s really you. Chronicon
+        uses two-factor authentication: each sign in needs your password and a
+        code from an authenticator app (Apple Passwords works too).
       </p>
       <div className="mt-6">
         {user.emailVerified ? (
@@ -226,7 +228,8 @@ function EnrollAuthenticator({
       <h2 className="font-semibold">Set up your authenticator app</h2>
       <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
         <li>
-          Install an authenticator app if you don&apos;t have one (Google
+          On iPhone, Apple Passwords can hold the code: scan the QR code with
+          the Camera or tap the link below. Or use any authenticator app (Google
           Authenticator, Microsoft Authenticator, 1Password, Authy…).
         </li>
         <li>Scan this QR code with it, or enter the key by hand.</li>

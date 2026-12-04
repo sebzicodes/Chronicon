@@ -4,10 +4,11 @@ Every account must use two-factor authentication (2FA) with an **authenticator a
 
 ## Flows
 
-- **Sign up:** `/start` (name, email, password) → `/welcome` (username, experience, city, privacy) → `/security/setup` → `/tutorial` or `/dashboard`.
+- **Sign up:** `/start` (name, email, password) → `/security/setup` (verify email + authenticator) → `/welcome` (username, experience, city, privacy) → `/tutorial` or `/dashboard`. The account is **authenticated before it's made**: `/start` only creates the Firebase sign-in (and its display name); the `users/{uid}` profile and everything else is written on `/welcome`, which is behind the 2FA gate. Someone who stops halfway has a sign-in with no Chronicon data; signing in again with the same email and password picks up at setup.
+- **Apple Passwords** (iOS 15+/macOS) works as the authenticator: the QR code (Camera) or the `otpauth://` link adds a verification code to the saved login, and the code field (`autocomplete="one-time-code"`) offers it for autofill at sign in.
 - **`/security/setup`** (`app/security/setup/page.tsx`): step 1 verifies the email (Firebase requires a verified email before any second factor; a link is sent on arrival and the page polls `user.reload()` until it's clicked), step 2 shows a QR code (`qrcode` package) plus the key and an `otpauth://` link for the same phone, then asks for the first 6-digit code. Afterwards it goes to `?next=` (same-site paths only).
 - **Sign in:** `/login` → password → Firebase throws `auth/multi-factor-auth-required` → the page asks for the code (`resolveTotpSignIn`).
-- **Gate:** `useRequireAuth()` (used by `AppPage` and every full-screen page) sends signed-in accounts without an enrolled authenticator to `/security/setup?next=…`. Only `/welcome` and `/security/setup` opt out (`allowWithoutTwoFactor`). Existing accounts are sent to setup on their next visit.
+- **Gate:** `useRequireAuth()` (used by `AppPage` and every full-screen page) sends signed-in accounts without an enrolled authenticator to `/security/setup?next=…`. Only `/security/setup` opts out (`allowWithoutTwoFactor`). Existing accounts are sent to setup on their next visit.
 - **New phone:** Profile → Two-factor authentication → "Set up a new authenticator" removes the old one and goes straight to setup (Firebase may ask for a recent sign in).
 - **Lost phone:** no self-service recovery yet. An admin removes the factor in the Firebase console (Authentication → user → Multi-factor), then the user sets up again on next sign in.
 
