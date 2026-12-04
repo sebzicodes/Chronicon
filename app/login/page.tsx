@@ -41,6 +41,10 @@ export default function LoginPage() {
   }, [code, resolver])
   // Lost phone: sign in with a backup code instead.
   const [usingBackup, setUsingBackup] = useState(false)
+  // Lost phone and backup codes: ask an admin to reset two-factor.
+  const [askingHelp, setAskingHelp] = useState(false)
+  const [helpMessage, setHelpMessage] = useState("")
+  const [helpSent, setHelpSent] = useState<"sent" | "already" | null>(null)
   const [backupCode, setBackupCode] = useState("")
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -95,6 +99,110 @@ export default function LoginPage() {
     }
   }
 
+  async function onHelp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      const response = await fetch("/api/support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, message: helpMessage }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body.error ?? "Couldn't send it.")
+      setHelpSent(body.alreadyOpen ? "already" : "sent")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't send it.")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const cantGetIn = (
+    <button
+      type="button"
+      onClick={() => {
+        setAskingHelp(true)
+        setError(null)
+      }}
+      className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+    >
+      Can&apos;t get in?
+    </button>
+  )
+
+  if (resolver && askingHelp) {
+    return (
+      <div className="flex min-h-svh items-center justify-center px-6">
+        <div className="w-full max-w-sm rounded-xl border border-border bg-card p-8 text-card-foreground">
+          <h1 className="font-heading text-xl font-semibold">
+            Can&apos;t get in?
+          </h1>
+          {helpSent ? (
+            <div className="mt-4 flex flex-col gap-4 text-sm">
+              <p>
+                {helpSent === "already"
+                  ? "You've already asked, and it's being looked at."
+                  : "Request sent."}{" "}
+                We&apos;ll check it&apos;s really you and email{" "}
+                <span className="font-medium break-all">{email}</span> once
+                two-factor is reset.
+              </p>
+              <p className="text-muted-foreground">
+                Then just sign in with your email and password, and set up your
+                new phone. Save the new backup codes somewhere other than your
+                phone.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setAskingHelp(false)
+                  setHelpSent(null)
+                }}
+              >
+                Back to sign in
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={onHelp} className="mt-4 flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">
+                Lost your phone and your backup codes? Ask us to reset
+                two-factor on <span className="break-all">{email}</span>.
+                We&apos;ll make sure it&apos;s really you first, usually by
+                email.
+              </p>
+              <textarea
+                aria-label="What happened?"
+                maxLength={1000}
+                value={helpMessage}
+                onChange={(event) => setHelpMessage(event.target.value)}
+                placeholder="What happened? (e.g. my phone broke and I didn't save the codes)"
+                className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+              />
+              {error ? (
+                <p className="text-sm text-destructive">{error}</p>
+              ) : null}
+              <Button type="submit" disabled={submitting}>
+                {submitting ? "Sending…" : "Ask for a reset"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setAskingHelp(false)
+                  setError(null)
+                }}
+              >
+                Back
+              </Button>
+            </form>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   if (resolver && usingBackup) {
     return (
       <div className="flex min-h-svh items-center justify-center px-6">
@@ -141,6 +249,7 @@ export default function LoginPage() {
             >
               Use my authenticator app instead
             </Button>
+            {cantGetIn}
           </form>
         </div>
       </div>
@@ -191,6 +300,7 @@ export default function LoginPage() {
           >
             Lost your phone? Use a backup code
           </button>
+          <div className="mt-2">{cantGetIn}</div>
         </div>
       </div>
     )

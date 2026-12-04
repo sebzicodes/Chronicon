@@ -38,6 +38,10 @@ Sign up (`/start`) goes to `/welcome` before the dashboard, which asks for usern
 
 **Access:** owner only (read/create/update/delete); rules reject unknown keys.
 
+## `recovery` and `supportRequests` (2FA recovery)
+
+`recovery/{uid}`: backup-code hashes (`salt`, `hashes`, `createdAt`; the server adds `attempts` / `lockUntil`). Owner reads and replaces the set; redeeming is server-only (`app/api/recover`). `supportRequests/{uid}`: "Can't get in?" requests (`uid`, `email`, `message`, `status` open/approved/dismissed, `createdAt`, `resolvedAt`), **server-only** (no client rules, so denied by default), read and resolved by admins through `app/api/admin/support`. See `documentation/two-factor.md`.
+
 ## `handles`
 
 Public lookup from uid to username and profile picture (`handles/{uid}`: `username`, optional `photo`), so everyone appears to others as **@username** across the app (`components/person.tsx` `PersonName` / `PersonAvatar`, `hooks/use-handle.ts`, one shared live listener per uid). Real names (`users.displayName`) are only shown to the user themselves. Names stored alongside other data (friendship `names`, chat `names`, inbox `fromName`, collective `memberNames`, post `fromName`, party `playerName`…) are only a fallback for accounts without a username; new writes store `@username` (`publicNameFor`). Written in the same batch as the username claim (`saveProfileDetails`); accounts from before it existed get theirs written by the header on their next visit (`backfillHandle`, which also re-lists a public profile under its @username).
