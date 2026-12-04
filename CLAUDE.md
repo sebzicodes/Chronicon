@@ -65,6 +65,7 @@ app/                  Next.js App Router
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
+  players/[uid]/page.tsx  Someone else's profile: only their public info (directory listing); private profiles show just the name you know them by; Add friend, message if friends
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
   dungeons/[id]/page.tsx  Dungeon lobby: accordion sections in labelled groups (DM: The world = Story, Lore, Items, Maps · Who lives here = NPCs, Backstories, Creatures · then the Lobby card at the bottom = who's joined + their characters, Copy invite link, Invite friends, Begin the Adventure; the DM has no "Your character" section; players: The story = Story so far, What you know, Maps · You = Your character, What you have; headers show counts, open state remembered per dungeon, Expand/Collapse all), ?created={section}/{id} opens that section and outlines what was just made
@@ -77,6 +78,7 @@ components/
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
+  profile-link.tsx          Wraps an avatar/name so tapping opens /players/{uid} (friends list, Players list, search; inbox has View profile)
   user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
   city-input.tsx            City field with a dropdown of matching cities as you type (Open-Meteo geocoding, free, no key; only the typed text is sent); used on /welcome and /profile
   player-directory.tsx      Players list: all public profiles, City + Experience filters (shown only when your own profile is public)

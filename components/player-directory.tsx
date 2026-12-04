@@ -6,6 +6,7 @@ import { collection, getDocs, limit, orderBy, query } from "firebase/firestore"
 
 import { Field, selectClass } from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
+import { ProfileLink } from "@/components/profile-link"
 import { UserAvatar } from "@/components/user-avatar"
 import { ProfileMeta } from "@/components/user-search"
 import { db } from "@/lib/firebase"
@@ -157,16 +158,18 @@ export function PlayerDirectory({
         <ul className="flex flex-col divide-y divide-border">
           {shown.map((entry) => (
             <li key={entry.uid} className="flex items-center gap-3 py-3">
-              <UserAvatar name={entry.displayName} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{entry.displayName}</p>
-                <ProfileMeta entry={entry} />
-                {entry.bio ? (
-                  <p className="line-clamp-1 text-xs text-muted-foreground">
-                    {entry.bio}
-                  </p>
-                ) : null}
-              </div>
+              <ProfileLink uid={entry.uid} className="flex-1">
+                <UserAvatar name={entry.displayName} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{entry.displayName}</p>
+                  <ProfileMeta entry={entry} />
+                  {entry.bio ? (
+                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                      {entry.bio}
+                    </p>
+                  ) : null}
+                </div>
+              </ProfileLink>
               {action ? action(entry) : null}
             </li>
           ))}
