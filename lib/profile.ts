@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore"
 
 import { db } from "@/lib/firebase"
+import { readLinks } from "@/lib/links"
 
 /**
  * Who can find a profile. Private: nobody can search for you (people can
@@ -82,90 +83,13 @@ export function experienceLabel(value: Experience | null) {
   return EXPERIENCE_LEVELS.find((level) => level.id === value)?.label ?? null
 }
 
-/** Social platforms a profile can link to. */
-export type SocialPlatform =
-  "discord" | "instagram" | "x" | "twitch" | "youtube" | "tiktok" | "website"
-
-export const SOCIAL_PLATFORMS: {
-  id: SocialPlatform
-  label: string
-  placeholder: string
-  /** Builds a profile URL from a handle; null = not linkable (Discord). */
-  url: ((handle: string) => string) | null
-}[] = [
-  { id: "discord", label: "Discord", placeholder: "username", url: null },
-  {
-    id: "instagram",
-    label: "Instagram",
-    placeholder: "@handle",
-    url: (h) => `https://instagram.com/${h}`,
-  },
-  {
-    id: "x",
-    label: "X",
-    placeholder: "@handle",
-    url: (h) => `https://x.com/${h}`,
-  },
-  {
-    id: "twitch",
-    label: "Twitch",
-    placeholder: "channel",
-    url: (h) => `https://twitch.tv/${h}`,
-  },
-  {
-    id: "youtube",
-    label: "YouTube",
-    placeholder: "@channel",
-    url: (h) => `https://youtube.com/@${h}`,
-  },
-  {
-    id: "tiktok",
-    label: "TikTok",
-    placeholder: "@handle",
-    url: (h) => `https://tiktok.com/@${h}`,
-  },
-  {
-    id: "website",
-    label: "Website",
-    placeholder: "https://…",
-    url: (h) => (/^https?:\/\//i.test(h) ? h : `https://${h}`),
-  },
-]
-
-export const LINK_MAX = 100
-
-export type SocialLinks = Partial<Record<SocialPlatform, string>>
-
-/** Trimmed, "@" dropped (except websites), empty ones left out. */
-export function cleanLinks(links: SocialLinks): SocialLinks {
-  const clean: SocialLinks = {}
-  for (const { id } of SOCIAL_PLATFORMS) {
-    const raw = links[id]?.trim()
-    if (!raw) continue
-    clean[id] = (id === "website" ? raw : raw.replace(/^@/, "")).slice(
-      0,
-      LINK_MAX
-    )
-  }
-  return clean
-}
-
-export function readLinks(value: unknown): SocialLinks {
-  if (!value || typeof value !== "object") return {}
-  const links: SocialLinks = {}
-  for (const { id } of SOCIAL_PLATFORMS) {
-    const v = (value as Record<string, unknown>)[id]
-    if (typeof v === "string" && v) links[id] = v
-  }
-  return links
-}
-
-/** Where a link goes: a URL for linkable platforms, else null. */
-export function linkHref(platform: SocialPlatform, handle: string) {
-  if (platform !== "website" && /^https?:\/\//i.test(handle)) return handle
-  const info = SOCIAL_PLATFORMS.find((p) => p.id === platform)!
-  return info.url ? info.url(handle) : null
-}
+/**
+ * Profile links: a list of URLs (any site; lib/links.ts recognises the site
+ * for the icon and account name). Profiles saved before kept a
+ * platform → handle map, which readLinks converts.
+ */
+export type SocialLinks = string[]
+export { readLinks } from "@/lib/links"
 
 /**
  * A user's profile, stored at `users/{uid}`. Limits are mirrored in
@@ -339,7 +263,7 @@ export async function syncDirectory(
     username: profile.username ?? "",
     experience: profile.experience ?? null,
     city: profile.city ?? "",
-    links: profile.links ?? {},
+    links: profile.links ?? [],
     bio: profile.bio,
     tags: profile.tags,
     updatedAt: serverTimestamp(),
@@ -385,7 +309,7 @@ export async function saveProfileDetails(
     visibility: next.visibility,
     bio: next.bio ?? previous?.bio ?? "",
     tags: next.tags ?? previous?.tags ?? [],
-    links: next.links ?? previous?.links ?? {},
+    links: next.links ?? previous?.links ?? [],
   }
   // update, not a merging set: a merge would keep links that were removed
   // (nested maps merge key by key).

@@ -28,7 +28,7 @@ One profile per user, doc id = their `uid`. Created at sign up (`app/start/page.
 | `username` | `string` | Unique handle, lowercase `[a-z0-9_]`, 3–20 chars. Must be claimed by this user in `usernames/{username}` (rules check it with `getAfter`), so it's written in one batch with the claim by `saveProfileDetails()` in `lib/profile.ts`. Missing/empty = not chosen yet: the dashboard sends the user to `/welcome`. |
 | `experience` | `string \| null` | D&D experience: `new`, `beginner`, `experienced`, `veteran` (`EXPERIENCE_LEVELS`). |
 | `city` | `string` | Free text, 0–60 chars. Optional. |
-| `links` | `map` | Social links, platform → handle or URL (`discord`, `instagram`, `x`, `twitch`, `youtube`, `tiktok`, `website`; ≤7 keys, each ≤100 chars client-side). Saved with an update (not a merge) so removed links go away. Copied to `directory`. |
+| `links` | `string[]` | Profile links: up to 10 URLs, any site (Edit profile → Add link). `lib/links.ts` recognises the site from the address for the icon and account name (instagram.com/gabe → Instagram, @gabe; unknown sites show their domain). Older profiles stored a platform → handle map; `readLinks` turns those into URLs, and rules accept either. Saved with an update (not a merge). Copied to `directory`. |
 | `bio` | `string` | 0–500 chars. |
 | `tags` | `string[]` | Up to 10, each ≤30 chars (per-tag length checked client-side only). Entered comma-separated, de-duplicated case-insensitively. |
 | `visibility` | `string` | Profile privacy: `private` (default, also when missing) or `public`. Set on `/profile` (Profile privacy card). Public = searchable, via `directory` below. |
