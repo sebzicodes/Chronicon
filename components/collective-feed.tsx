@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { textareaClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
 import { Button } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
 import { useCollectivePosts } from "@/hooks/use-collectives"
 import {
   deletePost,
@@ -88,9 +88,13 @@ export function CollectiveFeed({
             <li key={p.id} className="flex flex-col gap-2 py-4">
               <div className="flex items-center justify-between gap-2">
                 <ProfileLink uid={p.from}>
-                  <UserAvatar name={p.fromName} className="size-8 text-xs" />
+                  <PersonAvatar
+                    uid={p.from}
+                    fallback={p.fromName}
+                    className="size-8 text-xs"
+                  />
                   <span className="truncate text-sm font-medium">
-                    {p.fromName}
+                    <PersonName uid={p.from} fallback={p.fromName} />
                   </span>
                 </ProfileLink>
                 <span className="shrink-0 text-xs text-muted-foreground">

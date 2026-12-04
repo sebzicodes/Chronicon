@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { useMyCollectives, usePublicCollectives } from "@/hooks/use-collectives"
 import { useProfile } from "@/hooks/use-profile"
 import { createCollective, type Collective } from "@/lib/collectives"
-import { nameFor } from "@/lib/profile"
+import { publicNameFor } from "@/lib/profile"
 
 /** Collectives dashboard: the ones you're in, and Create a collective. */
 export default function CollectivesPage() {
@@ -54,7 +54,7 @@ function Collectives({ user }: { user: User }) {
             onCancel={() => setCreating(false)}
             onSubmit={async (fields) => {
               const id = await createCollective(
-                { uid: user.uid, name: nameFor(user, profile ?? undefined) },
+                { uid: user.uid, name: publicNameFor(user, profile) },
                 fields
               )
               router.push(`/collectives/${id}`)

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import type { User } from "firebase/auth"
 
+import { PersonName } from "@/components/person"
 import { selectClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
 import { Button } from "@/components/ui/button"
@@ -127,7 +128,7 @@ export function CollectiveDungeons({
                   <p>
                     <span className="text-muted-foreground">DM: </span>
                     <ProfileLink uid={d.master} className="inline-flex">
-                      {d.masterName}
+                      <PersonName uid={d.master} fallback={d.masterName} />
                     </ProfileLink>
                   </p>
                   <div>
@@ -139,7 +140,7 @@ export function CollectiveDungeons({
                         {d.party.map((p) => (
                           <li key={p.uid}>
                             <ProfileLink uid={p.uid} className="inline-flex">
-                              {p.playerName}
+                              <PersonName uid={p.uid} fallback={p.playerName} />
                             </ProfileLink>
                             {p.character ? (
                               <span className="text-muted-foreground">

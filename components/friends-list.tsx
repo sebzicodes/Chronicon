@@ -4,10 +4,10 @@ import Link from "next/link"
 import { useState } from "react"
 import type { User } from "firebase/auth"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { ComposeMessage } from "@/components/compose-message"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ProfileLink } from "@/components/profile-link"
-import { UserAvatar } from "@/components/user-avatar"
 import { useFriendships } from "@/hooks/use-friendships"
 import { acceptFriend, removeFriend, type Friendship } from "@/lib/friends"
 
@@ -181,8 +181,10 @@ function Row({
   const content = (
     <div className="flex items-center gap-3">
       <ProfileLink uid={friend.uid} className="flex-1">
-        <UserAvatar name={friend.name} />
-        <p className="min-w-0 truncate font-medium">{friend.name}</p>
+        <PersonAvatar uid={friend.uid} fallback={friend.name} />
+        <p className="min-w-0 truncate font-medium">
+          <PersonName uid={friend.uid} fallback={friend.name} />
+        </p>
       </ProfileLink>
       <div className="flex shrink-0 gap-1">{children}</div>
     </div>

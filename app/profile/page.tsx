@@ -72,25 +72,23 @@ function ProfileDashboard({ user }: { user: User }) {
     <>
       <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
         {/* Profile picture: initials until photo uploads exist. */}
-        <UserAvatar name={name} className="size-24 text-3xl" />
+        <UserAvatar
+          name={profile?.username || name}
+          className="size-24 text-3xl"
+        />
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight break-words">
-            {name}
+            {profile?.username ? `@${profile.username}` : name}
           </h1>
+          <p className="mt-1 text-sm">
+            {name}{" "}
+            <span className="text-xs text-muted-foreground">
+              (only you see your name; everyone else sees your @username)
+            </span>
+          </p>
           {profile ? (
             <div className="mt-1">
-              <ProfileMeta
-                entry={{
-                  uid: user.uid,
-                  displayName: name,
-                  username: profile.username,
-                  experience: profile.experience,
-                  city: profile.city,
-                  links: {},
-                  bio: "",
-                  tags: [],
-                }}
-              />
+              <ProfileMeta entry={profile} />
             </div>
           ) : null}
           <p className="mt-1 text-sm break-all text-muted-foreground">
@@ -245,7 +243,10 @@ function ProfileForm({
     >
       <div className="flex flex-col gap-1.5">
         <label htmlFor="displayName" className="text-sm font-medium">
-          Name
+          Name{" "}
+          <span className="font-normal text-muted-foreground">
+            (only you see it)
+          </span>
         </label>
         <input
           id="displayName"

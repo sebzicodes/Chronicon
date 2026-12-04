@@ -11,6 +11,7 @@ import { ProfileLink } from "@/components/profile-link"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
 import { useChatMessages, useChats } from "@/hooks/use-chats"
+import { usePublicName } from "@/hooks/use-handle"
 import { useFriendships } from "@/hooks/use-friendships"
 import { useProfile } from "@/hooks/use-profile"
 import {
@@ -19,7 +20,7 @@ import {
   markChatRead,
   sendChatMessage,
 } from "@/lib/chat"
-import { nameFor } from "@/lib/profile"
+import { publicNameFor } from "@/lib/profile"
 import { cn } from "@/lib/utils"
 
 /** One conversation with a friend: messages live, composer at the bottom. */
@@ -35,7 +36,7 @@ function Thread({ user }: { user: User }) {
   const { uid } = useParams<{ uid: string }>()
   const id = chatId(user.uid, uid)
   const { profile } = useProfile(user.uid)
-  const me = { uid: user.uid, name: nameFor(user, profile ?? undefined) }
+  const me = { uid: user.uid, name: publicNameFor(user, profile) }
   const friendships = useFriendships(user.uid)
   const friendship = friendships?.friendships.find((f) => f.uid === uid)
   const chat = useChats(user.uid)?.chats.find((c) => c.id === id)
@@ -44,7 +45,7 @@ function Thread({ user }: { user: User }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
-  const name = friendship?.name ?? chat?.name ?? "…"
+  const name = usePublicName(uid, friendship?.name ?? chat?.name ?? "…")
   const isFriend = friendship?.status === "accepted"
 
   // Keep the newest message in view.
@@ -80,7 +81,7 @@ function Thread({ user }: { user: User }) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ProfileLink uid={uid} className="self-start">
-        <UserAvatar name={name} />
+        <UserAvatar name={name.replace(/^@/, "")} />
         <span className="font-heading text-xl font-semibold">{name}</span>
       </ProfileLink>
 

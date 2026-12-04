@@ -519,6 +519,19 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
+    // Handles (lib/profile.ts): public uid → username, so the app shows
+    // everyone by @username (real names stay private). Anyone signed in reads;
+    // you write only your own, and only the username your profile holds.
+    match /handles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username'])
+        && request.resource.data.username
+          == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '');
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     // Inboxes (lib/inbox.ts): anyone signed in can send, signed with their
     // own uid; only the owner reads, marks read or deletes. A dungeon invite
     // can only come from that dungeon's master.

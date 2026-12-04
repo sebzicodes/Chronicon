@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useRef } from "react"
 import type { User } from "firebase/auth"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -13,7 +14,8 @@ import { UserAvatar } from "@/components/user-avatar"
 import { useChats } from "@/hooks/use-chats"
 import { useInbox } from "@/hooks/use-inbox"
 import { useProfile } from "@/hooks/use-profile"
-import { nameFor } from "@/lib/profile"
+import { useHandle } from "@/hooks/use-handle"
+import { backfillHandle, nameFor } from "@/lib/profile"
 
 /**
  * Header for the signed-in app. The wordmark goes to the main dashboard, an
@@ -30,6 +32,14 @@ export function AppHeader({
   // Read the profile so a name change shows in the avatar straight away.
   const { profile } = useProfile(user.uid)
   const name = nameFor(user, profile ?? undefined)
+  // Accounts from before handles existed get theirs written once.
+  const handle = useHandle(user.uid)
+  const backfilled = useRef(false)
+  useEffect(() => {
+    if (handle !== null || !profile?.username || backfilled.current) return
+    backfilled.current = true
+    backfillHandle(user.uid, profile).catch(() => {})
+  }, [handle, profile, user.uid])
   const unread = useInbox(user.uid)?.messages.filter((m) => !m.read).length ?? 0
   const unreadChats =
     useChats(user.uid)?.chats.filter((c) => c.unread).length ?? 0
@@ -78,7 +88,7 @@ export function AppHeader({
             aria-label={`Your profile (${name})`}
             className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <UserAvatar name={name} />
+            <UserAvatar name={profile?.username || name} />
           </Link>
         </div>
       </div>

@@ -4,10 +4,10 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore"
 
+import { PersonAvatar, PersonName } from "@/components/person"
 import { Field, selectClass } from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
 import { ProfileLink } from "@/components/profile-link"
-import { UserAvatar } from "@/components/user-avatar"
 import { ProfileMeta } from "@/components/user-search"
 import { db } from "@/lib/firebase"
 import {
@@ -159,9 +159,11 @@ export function PlayerDirectory({
           {shown.map((entry) => (
             <li key={entry.uid} className="flex items-center gap-3 py-3">
               <ProfileLink uid={entry.uid} className="flex-1">
-                <UserAvatar name={entry.displayName} />
+                <PersonAvatar uid={entry.uid} fallback={entry.displayName} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{entry.displayName}</p>
+                  <p className="truncate font-medium">
+                    <PersonName uid={entry.uid} fallback={entry.displayName} />
+                  </p>
                   <ProfileMeta entry={entry} />
                   {entry.bio ? (
                     <p className="line-clamp-1 text-xs text-muted-foreground">
