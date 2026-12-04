@@ -1,7 +1,14 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react"
 import {
   sendEmailVerification,
   signOut,
@@ -236,6 +243,29 @@ function VerifyEmail({
 }
 
 /** Step 2: QR code (or key) for the app, then its first code. */
+function noopSubscribe() {
+  return () => {}
+}
+
+/** Phones and tablets: the QR code can't be scanned from the same screen. */
+function isPhone() {
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  )
+}
+
+/** "ABCD EFGH IJKL…" so a typed key is easier to check. */
+function groupKey(key: string) {
+  return key.replace(/(.{4})/g, "$1 ").trim()
+}
+
+/**
+ * Step 2. On a phone: one button that opens the authenticator (Passwords on
+ * iPhone) already filled in, with Copy key as the fallback and the QR code
+ * tucked away for setting up on another device. On a computer: the QR code
+ * first. Then the first code, which submits itself at 6 digits.
+ */
 function EnrollAuthenticator({
   user,
   onDone,
@@ -243,13 +273,17 @@ function EnrollAuthenticator({
   user: User
   onDone: () => void
 }) {
+  const phone = useSyncExternalStore(noopSubscribe, isPhone, () => false)
   const [secret, setSecret] = useState<TotpSecret | null>(null)
   const [qr, setQr] = useState<string | null>(null)
   const [otpUrl, setOtpUrl] = useState<string | null>(null)
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [showQr, setShowQr] = useState(false)
+  const [copied, setCopied] = useState(false)
   const started = useRef(false)
+  const lastTried = useRef("")
 
   useEffect(() => {
     if (started.current) return
@@ -264,9 +298,10 @@ function EnrollAuthenticator({
       .catch((err) => setError(twoFactorErrorMessage(err)))
   }, [user])
 
-  async function confirm(event: FormEvent) {
-    event.preventDefault()
-    if (!secret) return
+  async function confirm(event?: FormEvent) {
+    event?.preventDefault()
+    if (!secret || busy || code.length !== 6) return
+    lastTried.current = code
     setBusy(true)
     setError(null)
     try {
@@ -279,47 +314,127 @@ function EnrollAuthenticator({
     }
   }
 
+  // Six digits typed or pasted: check them straight away (once per code).
+  useEffect(() => {
+    if (code.length === 6 && code !== lastTried.current) void confirm()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code])
+
+  async function copyKey() {
+    if (!secret) return
+    try {
+      await navigator.clipboard.writeText(secret.secretKey)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt("Copy this setup key:", secret.secretKey)
+    }
+  }
+
+  const qrImage = qr ? (
+    // eslint-disable-next-line @next/next/no-img-element -- a data URL, not a remote image
+    <img
+      src={qr}
+      alt="QR code to add Chronicon to your authenticator app"
+      width={200}
+      height={200}
+      className="self-center rounded-lg bg-white p-2"
+    />
+  ) : null
+
+  const keyFallback = secret ? (
+    <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3 text-sm">
+      <p className="text-muted-foreground">
+        Typing it in instead? In your app choose <b>Enter a setup key</b>{" "}
+        (time-based), name it <b>Chronicon</b>, and paste this key:
+      </p>
+      <code className="rounded-md bg-muted px-3 py-2 font-mono text-sm break-all">
+        {groupKey(secret.secretKey)}
+      </code>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-start"
+        onClick={copyKey}
+      >
+        {copied ? "Key copied!" : "Copy setup key"}
+      </Button>
+    </div>
+  ) : null
+
   return (
     <form onSubmit={confirm} className="flex flex-col gap-4">
-      <h2 className="font-semibold">Set up your authenticator app</h2>
-      <p className="text-sm text-muted-foreground">
-        You&apos;ll scan the QR code below with an authenticator: your
-        phone&apos;s built-in Passwords app on iPhone, or a free app like Google
-        Authenticator. Then type the 6-digit code it shows.
-      </p>
-      <AuthenticatorHelp mode="setup" />
+      <h2 className="font-semibold">Add Chronicon to your authenticator</h2>
 
       {!secret && !error ? (
         <p className="text-sm text-muted-foreground">Preparing…</p>
       ) : null}
-      {qr ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a data URL, not a remote image
-        <img
-          src={qr}
-          alt="QR code to add Chronicon to your authenticator app"
-          width={220}
-          height={220}
-          className="self-center rounded-lg bg-white p-2"
-        />
-      ) : null}
-      {secret ? (
-        <div className="flex flex-col gap-1 text-sm">
-          <p className="text-muted-foreground">Key (if you can&apos;t scan):</p>
-          <code className="rounded-md bg-muted px-3 py-2 font-mono text-sm break-all select-all">
-            {secret.secretKey}
-          </code>
+
+      {secret && phone ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            <b className="text-foreground">1.</b> Tap the button. On iPhone it
+            opens <b>Passwords</b> (built in): pick your Chronicon login and
+            save. On Android it opens your authenticator app (get{" "}
+            <a
+              href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline"
+            >
+              Google Authenticator
+            </a>{" "}
+            first if you have none).
+          </p>
           {otpUrl ? (
-            <a href={otpUrl} className="self-start text-primary underline">
-              On this phone? Open in your authenticator app
+            <a
+              href={otpUrl}
+              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Add to my authenticator
             </a>
           ) : null}
-        </div>
+          {keyFallback}
+          <button
+            type="button"
+            onClick={() => setShowQr(!showQr)}
+            className="self-start text-sm text-primary underline-offset-4 hover:underline"
+          >
+            {showQr
+              ? "Hide QR code"
+              : "Setting up on another device? Show QR code"}
+          </button>
+          {showQr ? qrImage : null}
+        </>
+      ) : null}
+
+      {secret && !phone ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            <b className="text-foreground">1.</b> Point your phone&apos;s{" "}
+            <b>Camera</b> at this code. On iPhone, tap{" "}
+            <b>Add verification code</b> (it saves to Passwords, built in). On
+            Android, scan it from your authenticator app (<b>+</b> →{" "}
+            <b>Scan a QR code</b>).
+          </p>
+          {qrImage}
+          {otpUrl ? (
+            <a
+              href={otpUrl}
+              className="self-center text-sm text-primary underline"
+            >
+              Or add it to this computer&apos;s authenticator (Mac: Passwords)
+            </a>
+          ) : null}
+          {keyFallback}
+        </>
       ) : null}
 
       {secret ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="totp-code" className="text-sm font-medium">
-            Code from the app
+          <label htmlFor="totp-code" className="text-sm">
+            <b>2.</b> Type the 6-digit code it now shows for Chronicon:
           </label>
           <TotpCodeInput value={code} onChange={setCode} autoFocus={false} />
         </div>
@@ -330,6 +445,8 @@ function EnrollAuthenticator({
           {busy ? "Turning it on…" : "Turn on two-factor"}
         </Button>
       ) : null}
+
+      <AuthenticatorHelp mode="setup" collapsed title="Need more help?" />
     </form>
   )
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
   signInWithEmailAndPassword,
   type MultiFactorResolver,
@@ -32,6 +32,13 @@ export default function LoginPage() {
   // Set once the password is right and the account needs its 2FA code.
   const [resolver, setResolver] = useState<MultiFactorResolver | null>(null)
   const [code, setCode] = useState("")
+  const lastTried = useRef("")
+  // Six digits typed, pasted or autofilled: sign in straight away.
+  useEffect(() => {
+    if (resolver && code.length === 6 && code !== lastTried.current)
+      void onCode()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, resolver])
   // Lost phone: sign in with a backup code instead.
   const [usingBackup, setUsingBackup] = useState(false)
   const [backupCode, setBackupCode] = useState("")
@@ -56,9 +63,10 @@ export default function LoginPage() {
     }
   }
 
-  async function onCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!resolver) return
+  async function onCode(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
+    if (!resolver || submitting || code.length !== 6) return
+    lastTried.current = code
     setError(null)
     setSubmitting(true)
     try {
