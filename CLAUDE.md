@@ -28,6 +28,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 - **Theming**: `next-themes` via `components/theme-provider.tsx` (dark mode toggle already wired up — press `d` to toggle on the current placeholder page).
 - **Backend**: **Firebase**, wired up via the client SDK in `lib/firebase.ts`.
   - **Server secrets**: `FIREBASE_SERVICE_ACCOUNT` (the service account JSON) in `.env.local` and Vercel env, for server routes using `firebase-admin` (`lib/server/firebase-admin.ts`). Never commit it.
+  - **Rules gate:** `signedIn()` in `firestore.rules` requires a verified email AND a two-factor sign-in (dev test account exempt), so unfinished sign-ups can't save or read anything.
   - **Auth**: email/password plus **required two-factor authentication with an authenticator app** (with backup codes for a lost phone) (TOTP via Firebase Auth multi-factor; needs the Identity Platform upgrade; see `documentation/two-factor.md`). `hooks/use-auth.ts` exposes the current user client-side; `/start` signs up, `/login` signs in, `/dashboard` is gated on being signed in.
   - **Database**: **Firestore** (not Realtime Database) — see `documentation/firestore-schema.md` for the collection-by-collection schema, kept in sync with `firestore.rules`.
   - The Firebase web config (`apiKey`, etc.) is hardcoded directly in `lib/firebase.ts`, not env vars — it's a public project identifier, not a secret; access is controlled by Firestore security rules, not by hiding this config.
