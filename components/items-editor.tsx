@@ -7,7 +7,11 @@ import { ItemCatalogPicker } from "@/components/item-catalog-picker"
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Tag } from "@/components/form-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { VisibilityPicker, VisibilityTag } from "@/components/visibility"
+import {
+  PublicWordsWarning,
+  VisibilityPicker,
+  VisibilityTag,
+} from "@/components/visibility"
 import {
   EMPTY_ITEM_FORM,
   ITEM_CATEGORIES,
@@ -361,6 +365,12 @@ export function ItemsEditor({
             value={form.visibility}
             onChange={(visibility) => set("visibility", visibility)}
             extraNote={visibilityNote}
+          />
+          <PublicWordsWarning
+            visibility={form.visibility}
+            text={[form.name, form.description, form.effects, form.lore].join(
+              "\n"
+            )}
           />
         </div>
 

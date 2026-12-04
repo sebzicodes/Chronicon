@@ -165,6 +165,8 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
             <VisibilityControl
               value={item.visibility}
               shareUrl={`/libraries/items/${id}`}
+              docPath={`items/${id}`}
+              withRating
               onChange={(visibility) =>
                 updateDoc(doc(db, "items", id), { visibility })
               }
@@ -181,7 +183,7 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
           uid={user.uid}
           owner={item.owner}
           collectionName="items"
-          fields={pickItemFields(item)}
+          fields={{ ...pickItemFields(item), rating: item.rating }}
           hrefBase="/libraries/items"
         />
       )}

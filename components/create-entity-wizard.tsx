@@ -17,7 +17,7 @@ import {
   textareaClass,
 } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
-import { VisibilityPicker } from "@/components/visibility"
+import { PublicWordsWarning, VisibilityPicker } from "@/components/visibility"
 import { Button } from "@/components/ui/button"
 import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
 import {
@@ -34,6 +34,8 @@ import { auth, db } from "@/lib/firebase"
 import { keepDungeon } from "@/lib/dungeon-draft"
 import { withTimeout } from "@/lib/save"
 import { SRD_ATTRIBUTION, SYSTEMS, type SystemId } from "@/lib/systems"
+import { extractText } from "@/lib/moderation/extract"
+import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
 import {
   suggestName,
@@ -112,6 +114,8 @@ export function CreateEntityWizard({
   const [visibility, setVisibility] = useState<Visibility>(
     editing?.visibility ?? "private"
   )
+  // Library entries only (a dungeon's copies follow the dungeon's rating).
+  const [rating, setRating] = useState<Rating>(editing?.rating ?? "general")
   const [details, setDetails] = useState<Record<string, string>>(
     editing?.details ?? {}
   )
@@ -270,7 +274,8 @@ export function CreateEntityWizard({
         await withTimeout(
           updateDoc(
             doc(db, "dungeons", dungeonId, info.collection, editing.id),
-            entity
+            // Unlisted until checked again (lib/moderation).
+            { ...entity, listed: false }
           )
         )
         await withTimeout(keepDungeon(dungeonId))
@@ -281,7 +286,11 @@ export function CreateEntityWizard({
       }
       if (editing) {
         await withTimeout(
-          updateDoc(doc(db, info.collection, editing.id), entity)
+          updateDoc(doc(db, info.collection, editing.id), {
+            ...entity,
+            rating,
+            listed: false,
+          })
         )
         // Keep the copy in any dungeon this character is played in current.
         if (kind === "character") {
@@ -304,6 +313,7 @@ export function CreateEntityWizard({
       await withTimeout(
         setDoc(ref, {
           ...entity,
+          rating,
           owner: user.uid,
           createdAt: serverTimestamp(),
         })
@@ -429,7 +439,20 @@ export function CreateEntityWizard({
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">Who can see this</p>
-            <VisibilityPicker value={visibility} onChange={setVisibility} />
+            <VisibilityPicker
+              value={visibility}
+              onChange={setVisibility}
+              rating={editing && dungeonId ? undefined : rating}
+              onRatingChange={setRating}
+            />
+            <PublicWordsWarning
+              visibility={visibility}
+              text={extractText("characters", {
+                name,
+                details,
+                sheet: builder.toSheet(sheetDraft, kind),
+              })}
+            />
           </div>
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
             <h2 className="font-heading text-xl font-semibold">

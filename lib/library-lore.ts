@@ -5,6 +5,7 @@
 // `dungeons/{id}/lore`. Mirrored in firestore.rules.
 
 import { readLoreEntry, type LoreEntry } from "@/lib/dungeon-lore"
+import { readRating, type Rating } from "@/lib/moderation/publishing"
 
 /** The kinds the library has pages for. */
 export type LibraryLoreKind = "lore" | "backstory"
@@ -42,11 +43,15 @@ export function isLibraryLoreKind(value: unknown): value is LibraryLoreKind {
   return value === "lore" || value === "backstory"
 }
 
-export type LibraryLoreEntry = LoreEntry & { owner: string }
+export type LibraryLoreEntry = LoreEntry & { owner: string; rating: Rating }
 
 export function readLibraryLore(
   id: string,
   data: Record<string, unknown>
 ): LibraryLoreEntry {
-  return { ...readLoreEntry(id, data), owner: String(data.owner ?? "") }
+  return {
+    ...readLoreEntry(id, data),
+    owner: String(data.owner ?? ""),
+    rating: readRating(data.rating),
+  }
 }

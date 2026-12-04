@@ -42,6 +42,7 @@ The project is very early — most of the above is still unbuilt (see "Current s
 ```
 app/                  Next.js App Router
   api/cron/cleanup-unfinished/route.ts  Daily (vercel.json cron, CRON_SECRET): deletes unfinished sign-ins >2 days old made after the rules gate, with no profile (?dryRun=1 lists them)
+  api/moderation/publish/route.ts  The only way content gets `listed` (shown publicly): checks the doc server-side (lib/server/publish.ts), rate-limited, see documentation/moderation.md
   api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
   api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
   admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
@@ -91,6 +92,7 @@ app/                  Next.js App Router
   globals.css         Tailwind + shadcn CSS variables
 components/
   theme-provider.tsx        next-themes wrapper
+  publish-watcher.tsx       PublishWatcher (in the header: sends your Public docs that aren't listed to the publish route) + useDungeonEntryPublisher (lobby, DM)
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, Messaging Lounge + inbox icons, avatar → /profile (a gear → /settings while on your own profile or Settings)
   user-avatar.tsx           Avatar: profile picture (src) or initials in a circle
@@ -146,7 +148,8 @@ components/
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
-  moderation/         Content safeguards (documentation/moderation.md): words.ts (every word list), filter.ts (checkText → flagged/restricted/watch/clean, alwaysCleanError), extract.ts (every user-facing string in a doc); tests in filter.test.ts (npm test)
+  server/publish.ts   Server side of the listed gate (shared with scripts/backfill-moderation.ts): load doc, decide(), write listed + moderation; rate limit, account standing
+  moderation/         Content safeguards (documentation/moderation.md): words.ts (every word list), filter.ts (checkText → flagged/restricted/watch/clean, alwaysCleanError), extract.ts (every user-facing string in a doc, fingerprintText), publishing.ts (listed gate: ratings, PUBLISHABLE kinds, decide()), client.ts (requestPublish, contentHash); tests in *.test.ts (npm test), rules tests in tests/rules (npm run test:rules)
   dungeon-options.ts  Dungeon type option list for the wizard
   dungeon-templates/  Ready-made dungeons, one per world type × rule system (strict.ts, creative.ts): story, equipment, magic/tech, catalog items, NPCs, creatures, lore, backstories; maps.ts = each template's story maps (world, regions, every town/area; system/galaxy for sci-fi)
   create-from-template.ts  Writes a whole template dungeon (doc + items/npcs/creatures/lore) in one go
@@ -236,6 +239,7 @@ Real, working pieces so far:
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
 - **Items & gear**: every item has a **kind** (Item, Equipment, Technology, Artifact; Technology not in medieval worlds), all built the same way, plus a category from that kind and a rarity (Broken, Poor, Standard, Rare, Legendary, Mythical: grey → red → green → orange → purple → white), shown as a colored label and a glow on its card. A built-in catalog has items per world type × category, fewer at each rarity (6/5/4/3/2/1). Items live in dungeons (wizard + dashboard) and in the Items library (Libraries → Items). See `documentation/items.md`.
 - **Lore and Backstories libraries** (`/libraries/lore`, `/libraries/backstories`): reusable entries (title + text + privacy) written once and copied into any dungeon you run ("Add to a dungeon" on the entry's page puts a private copy in that dungeon's Lore or Backstories). Both live in the top-level `lore` collection, told apart by `kind`; see `documentation/firestore-schema.md`.
+- **Content safeguards (listed gate)**: Public content only shows publicly once the server has checked it and set `listed: true` (clients can't; any content edit must write `listed: false`; queries for others' public content must include `where("listed", "==", true)`). General/Mature rating, Mature can't be Public. See `documentation/moderation.md` before adding a shareable type or an edit path.
 - **Privacy**: everything people create (dungeons, dungeon items, library items, lore, characters, NPCs, creatures) has a Private / Link / Public setting (`lib/visibility.ts`; default private). Link = anyone with the URL can view; Public = also listable for future discovery. Owners change it on the item's page and get a Copy link button; others get a read-only view. See the Privacy section of `documentation/firestore-schema.md`.
 - **Dungeon creation**: "Create dungeon" on the Dungeons dashboard goes to a full-screen 9-step wizard at `/dungeons/new` (`components/create-dungeon-wizard.tsx`): name → type (medieval, post-apocalyptic, modern day, future civ, Type II civ; "create new" disabled) → rule system (strict, creative; "create your own system" disabled) → world story (DM only) → what the players know → items (structured: name, category, rarity, description, durability, strength, optional effects/lore; added one at a time into a list, or picked from the built-in catalog for the world type) → equipment → technology/magic (label depends on type) → sharing (privacy). It writes one `dungeons` doc and lands the DM on that dungeon's dashboard (`app/dungeons/[id]/page.tsx`): editable details, an Items panel, a copyable invite link (`/dungeons/[id]/join` adds the visitor to `players`), the party's characters, and DM-only NPC and creature lists. See `documentation/firestore-schema.md` and `firestore.rules`.
 

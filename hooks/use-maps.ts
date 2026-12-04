@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import {
+  and,
   collection,
+  or,
   onSnapshot,
   query,
   where,
@@ -73,7 +75,17 @@ export function useDungeonMaps(
     if (view === "master") return maps
     return view === "revealed"
       ? query(maps, where("revealed", "==", true))
-      : query(maps, where("visibility", "in", ["link", "public"]))
+      : // Link ones, or Public ones once listed (firestore.rules isShared).
+        query(
+          maps,
+          or(
+            where("visibility", "==", "link"),
+            and(
+              where("visibility", "==", "public"),
+              where("listed", "==", true)
+            )
+          )
+        )
   })
 }
 
@@ -91,6 +103,7 @@ export function usePublicMaps(
       ? query(
           collection(db, "maps"),
           where("visibility", "==", "public"),
+          where("listed", "==", true),
           where("world", "==", world)
         )
       : null

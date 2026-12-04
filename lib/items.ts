@@ -6,6 +6,7 @@
 import type { Timestamp } from "firebase/firestore"
 
 import { readRarity, type Rarity } from "@/lib/rarity"
+import { readRating, type Rating } from "@/lib/moderation/publishing"
 import { readVisibility, type Visibility } from "@/lib/visibility"
 
 /**
@@ -311,6 +312,8 @@ export function pickItemFields(
 /** An item in the user's Items library (top-level `items` collection). */
 export type LibraryItem = Item & {
   owner: string
+  /** General / Mature (lib/moderation/publishing.ts). */
+  rating: Rating
   createdAt: Timestamp | null
 }
 
@@ -336,6 +339,7 @@ export function toLibraryItem(
     }),
     id,
     owner: data.owner,
+    rating: readRating(data.rating),
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
 }

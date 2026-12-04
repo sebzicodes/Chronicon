@@ -13,6 +13,7 @@ import {
   type CreativeThreatSheet,
 } from "@/lib/narrative"
 import { isSystemId, type SystemId } from "@/lib/systems"
+import { readRating, type Rating } from "@/lib/moderation/publishing"
 import { readVisibility, type Visibility } from "@/lib/visibility"
 import { isWorldId, worldNames, type WorldId } from "@/lib/worlds"
 
@@ -83,6 +84,8 @@ export type LibraryEntity = {
   details: Record<string, string>
   /** Who can see it (lib/visibility.ts). */
   visibility: Visibility
+  /** General / Mature (lib/moderation/publishing.ts). */
+  rating: Rating
   createdAt: Timestamp | null
 }
 
@@ -110,6 +113,7 @@ export function toLibraryEntity(
     sheet: (data.sheet ?? {}) as Sheet,
     details: readDetails(data.details),
     visibility: readVisibility(data.visibility),
+    rating: readRating(data.rating),
     createdAt: (data.createdAt as Timestamp | undefined) ?? null,
   }
 }

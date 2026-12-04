@@ -135,6 +135,8 @@ function EntityDetail({
           <VisibilityControl
             value={entity.visibility}
             shareUrl={`/libraries/${info.collection}/${id}`}
+            docPath={`${info.collection}/${id}`}
+            withRating
             onChange={(visibility) =>
               updateDoc(doc(db, info.collection, id), { visibility })
             }
@@ -166,6 +168,7 @@ function EntityDetail({
           owner={entity.owner}
           collectionName={info.collection}
           fields={{
+            rating: entity.rating,
             system: entity.system,
             name: entity.name,
             sheet: entity.sheet,

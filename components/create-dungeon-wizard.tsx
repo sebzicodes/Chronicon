@@ -14,6 +14,7 @@ import { ItemsEditor } from "@/components/items-editor"
 import {
   DUNGEON_VISIBILITY_NOTE,
   ITEM_VISIBILITY_NOTE,
+  PublicWordsWarning,
   VisibilityPicker,
 } from "@/components/visibility"
 import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
@@ -29,6 +30,7 @@ import {
 import { pickItemFields, type Item } from "@/lib/items"
 import { writeNotes } from "@/lib/dungeon-notes"
 import { withTimeout } from "@/lib/save"
+import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
 import {
   SRD_ATTRIBUTION,
@@ -47,6 +49,7 @@ type Draft = {
   equipment: string
   powerSystem: string
   visibility: Visibility
+  rating: Rating
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -59,6 +62,7 @@ const EMPTY_DRAFT: Draft = {
   equipment: "",
   powerSystem: "",
   visibility: "private",
+  rating: "general",
 }
 
 const STEPS = [
@@ -212,6 +216,7 @@ export function CreateDungeonWizard({
           playerIntro: draft.playerIntro.trim(),
           equipment: draft.equipment.trim(),
           visibility: draft.visibility,
+          rating: draft.rating,
           master: user.uid,
           players: [],
           createdAt: serverTimestamp(),
@@ -366,11 +371,25 @@ export function CreateDungeonWizard({
           ) : null}
         </div>
       ) : step === "sharing" ? (
-        <VisibilityPicker
-          value={draft.visibility}
-          onChange={(visibility) => update("visibility", visibility)}
-          extraNote={DUNGEON_VISIBILITY_NOTE}
-        />
+        <div className="flex flex-col gap-2">
+          <VisibilityPicker
+            value={draft.visibility}
+            onChange={(visibility) => update("visibility", visibility)}
+            extraNote={DUNGEON_VISIBILITY_NOTE}
+            rating={draft.rating}
+            onRatingChange={(rating) => update("rating", rating)}
+          />
+          <PublicWordsWarning
+            visibility={draft.visibility}
+            text={[
+              draft.name,
+              draft.playerIntro,
+              draft.equipment,
+              draft.worldStory,
+              draft.powerSystem,
+            ].join("\n")}
+          />
+        </div>
       ) : step === "items" ? (
         <ItemsEditor
           items={draft.items}

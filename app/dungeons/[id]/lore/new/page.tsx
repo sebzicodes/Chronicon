@@ -158,7 +158,10 @@ function LoreForm() {
       let savedId: string
       if (editId) {
         await withTimeout(
-          updateDoc(doc(db, "dungeons", dungeonId, "lore", editId), fields)
+          updateDoc(doc(db, "dungeons", dungeonId, "lore", editId), {
+            ...fields,
+            listed: false,
+          })
         )
         savedId = editId
       } else {

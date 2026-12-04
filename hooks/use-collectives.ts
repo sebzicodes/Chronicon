@@ -88,7 +88,11 @@ export function usePublicCollectives(uid: string) {
   useEffect(() => {
     // The `where` is what lets firestore.rules allow listing.
     return onSnapshot(
-      query(collection(db, "collectives"), where("privacy", "==", "public")),
+      query(
+        collection(db, "collectives"),
+        where("privacy", "==", "public"),
+        where("listed", "==", true)
+      ),
       (snapshot) =>
         setState({
           uid,
@@ -188,7 +192,8 @@ export function useProfileCollectives(uid: string, me: string) {
       query(
         collection(db, "collectives"),
         where("members", "array-contains", uid),
-        where("privacy", "==", "public")
+        where("privacy", "==", "public"),
+        where("listed", "==", true)
       ),
       (snapshot) =>
         set({

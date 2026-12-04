@@ -66,8 +66,11 @@ function collect(value: unknown, skip: Set<string>, out: string[]) {
   } else if (value && typeof value === "object") {
     // Firestore Timestamps, references etc. hold no user text.
     if ("toMillis" in value || "path" in value) return
-    for (const [key, v] of Object.entries(value)) {
-      if (!skip.has(key)) collect(v, skip, out)
+    // Sorted, so the browser and the server read the same text (and get the
+    // same fingerprint) whatever order the SDK returns map keys in.
+    for (const key of Object.keys(value).sort()) {
+      if (!skip.has(key))
+        collect((value as Record<string, unknown>)[key], skip, out)
     }
   }
 }
@@ -78,4 +81,17 @@ export function extractText(kind: ContentKind, doc: Record<string, unknown>) {
   const out: string[] = []
   collect(doc, skip, out)
   return out.join("\n")
+}
+
+/**
+ * What a publish check covers: the text plus the rating. The publish route
+ * stores a SHA-256 of this as `moderation.contentHash`; the browser computes
+ * the same to know when its public content needs checking again.
+ */
+export function fingerprintText(
+  kind: ContentKind,
+  doc: Record<string, unknown>
+) {
+  const rating = doc.rating === "mature" ? "mature" : "general"
+  return `${extractText(kind, doc)}\n#rating:${rating}`
 }

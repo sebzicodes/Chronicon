@@ -45,6 +45,7 @@ import { OptionList } from "@/components/form-fields"
 import { useRequireAuth } from "@/hooks/use-require-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
 import { useOpenSections } from "@/hooks/use-open-sections"
+import { useDungeonEntryPublisher } from "@/components/publish-watcher"
 import { db } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 import { dungeonTypeById, powerSystemLabel } from "@/lib/dungeon-options"
@@ -163,6 +164,7 @@ function DungeonLobby() {
         updateDoc(doc(db, "dungeons", id), {
           worldStory: deleteField(),
           powerSystem: deleteField(),
+          listed: false,
         })
       )
       .catch(() => {})
@@ -214,6 +216,9 @@ function DungeonLobby() {
       }
     )
   }, [user, id])
+
+  // While the DM is here, their Public entries get checked and listed.
+  useDungeonEntryPublisher(id, !!user && dungeon?.master === user.uid)
 
   if (loading || !user) {
     return (
@@ -273,6 +278,9 @@ function DungeonLobby() {
         powerSystem: draft.powerSystem.trim(),
       })
       await updateDoc(doc(db, "dungeons", id), {
+        // An edit unlists a public dungeon until it's checked again
+        // (lib/moderation; the header's publish watcher re-checks it).
+        listed: false,
         name,
         playerIntro: draft.playerIntro.trim(),
         equipment: draft.equipment.trim(),
@@ -423,6 +431,8 @@ function DungeonLobby() {
                       value={readVisibility(dungeon.visibility)}
                       shareUrl={`/dungeons/${id}`}
                       extraNote={DUNGEON_VISIBILITY_NOTE}
+                      docPath={`dungeons/${id}`}
+                      withRating
                       onChange={(visibility) =>
                         updateDoc(doc(db, "dungeons", id), {
                           visibility,
@@ -892,7 +902,10 @@ function ChooseSystem({ dungeonId }: { dungeonId: string }) {
     setSaving(true)
     setError(null)
     try {
-      await updateDoc(doc(db, "dungeons", dungeonId), { system: pick })
+      await updateDoc(doc(db, "dungeons", dungeonId), {
+        system: pick,
+        listed: false,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.")
       setSaving(false)

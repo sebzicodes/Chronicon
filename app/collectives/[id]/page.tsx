@@ -11,6 +11,7 @@ import { CollectiveDungeons } from "@/components/collective-dungeons"
 import { CollectiveFeed } from "@/components/collective-feed"
 import { CollectiveForm } from "@/components/collective-form"
 import { CollectiveParty, JoinCollective } from "@/components/collective-party"
+import { ListedStatus } from "@/components/visibility"
 import { Button } from "@/components/ui/button"
 import { useCollective } from "@/hooks/use-collectives"
 import { useProfile } from "@/hooks/use-profile"
@@ -111,6 +112,10 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
               onSelect={(id) =>
                 setCollectivePrivacy(collective.id, id as CollectivePrivacy)
               }
+            />
+            <ListedStatus
+              docPath={`collectives/${collective.id}`}
+              visibility={collective.privacy}
             />
           </section>
           <div className="flex gap-2">

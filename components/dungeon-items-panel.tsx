@@ -68,7 +68,11 @@ export function DungeonItemsPanel({
 
   async function onSave(item: ItemFields, id: string | undefined) {
     if (id) {
-      await updateDoc(doc(db, "dungeons", dungeonId, "items", id), item)
+      // Unlisted until it's checked again (lib/moderation).
+      await updateDoc(doc(db, "dungeons", dungeonId, "items", id), {
+        ...item,
+        listed: false,
+      })
     } else {
       await addDoc(collection(db, "dungeons", dungeonId, "items"), {
         ...item,
