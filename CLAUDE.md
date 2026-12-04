@@ -60,7 +60,7 @@ app/                  Next.js App Router
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
-  friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), player search with Add friend; chat, share placeholders
+  friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   inbox/page.tsx      Inbox: messages, friend requests (accept/decline), dungeon invites (join), reply, delete; opened from the envelope in the header
   profile/page.tsx    Profile (opened from the avatar, top right): initials avatar, name, bio, tags, profile privacy (private/public), sign out
   dungeons/new/page.tsx   Full-screen dungeon creation wizard (auth-gated)
@@ -74,7 +74,8 @@ components/
   app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, avatar → /profile
   user-avatar.tsx           Initials-in-a-circle avatar (stand-in for profile pictures)
-  user-search.tsx           Name search over public profiles (directory), with an optional per-result action
+  user-search.tsx           Name / @username search over public profiles (directory), with an optional per-result action; ProfileMeta line (@username · experience · city)
+  player-directory.tsx      Players list: all public profiles, City + Experience filters (shown only when your own profile is public)
   friends-list.tsx          Friends + pending requests, with Message/Remove or a custom per-friend action
   compose-message.tsx       Small "write a message" box that sends to someone's inbox
   section-card.tsx          Link tile for a section, or a dashed "Coming soon" placeholder without href
@@ -158,7 +159,7 @@ Real, working pieces so far:
 - **Auth**: `/start` (sign up: name, email, password) and `/login` (sign in), both email/password via Firebase Auth. Sign up saves the name to the Auth profile and creates the `users/{uid}` profile doc, then `/welcome` asks for username, D&D experience, city and profile privacy before the dashboard.
 - **Navigation structure** (from the user's sketch): Welcome → Sign up / Sign in → **Dashboard**, which links to three section dashboards: **Dungeons** (`/dungeons`: create, join, templates), **Libraries** (`/libraries`: lore, backstories, characters, NPCs, creatures, items) and **Friends** (`/friends`: friends list, search, chat, share). **Profile** (`/profile`: sign out, profile picture, bio, tags) is reached from the initials avatar in the top-right corner of every signed-in page, not from a dashboard tile. The user plans to flesh out each section one at a time; most items are "Coming soon" placeholders for now.
 - **Dashboard** (`/dashboard`): "Welcome"/"Welcome back" greeting (new vs. returning is read from Firebase `user.metadata`), the three section tiles, and "On the horizon" cards for the unbuilt features.
-- **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests and dungeon invites. Friends are found with Search on the Friends page (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
+- **Inbox and friends**: every account has an inbox (`/inbox`, envelope icon with unread count in the header) for messages, friend requests and dungeon invites. Friends are found on the Friends page: players with a public profile see a Players list of every other public profile (filter by city and experience), and anyone can Search by name or @username (public profiles only), added with a friend request, and listed on the Friends page where you can message or remove them.
 - **Profile** (`/profile`): initials avatar (photo uploads not built), name, @username, experience, city, email, join date, editable name/username/experience/city/bio/tags (usernames are unique, claimed in `usernames/`), **profile privacy** (Private by default; Public lists you in the `directory` so others can find you with Search on the Friends page), sign out.
 - **Rule systems** (see `documentation/game-systems.md`, **read its legal section before adding rules content**): every dungeon, character, NPC and creature is built on **Strict** (5E SRD 5.2, CC BY 4.0, attribution required) or **Creative** (Chronicon's original 2d6 moves system in the PbtA tradition), and only matching-system entities can be used in a dungeon (enforced in `firestore.rules`).
 - **Character / NPC / creature creation**: Libraries → "Create character, NPC or creature" (or a specific library) → full-screen wizard: game system → what you're making → world type → build. The system decides the mechanics (slots, fields); the world type renames everything era-appropriately, adds world-specific detail questions and suggests names (`lib/worlds.ts`). Players pick a compatible character on a joined dungeon's dashboard; DMs add compatible NPCs/creatures on theirs.
