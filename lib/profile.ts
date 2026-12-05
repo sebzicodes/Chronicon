@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore"
 
 import type { AgeBand } from "@/lib/age"
+import { TERMS_VERSION } from "@/lib/legal"
 import { callApi } from "@/lib/api"
 import { db } from "@/lib/firebase"
 import { alwaysCleanError } from "@/lib/moderation/filter"
@@ -311,6 +312,8 @@ export async function saveProfileDetails(
     tags: next.tags ?? previous?.tags ?? [],
     links: next.links ?? previous?.links ?? [],
     ageBand: next.ageBand ?? previous?.ageBand ?? null,
+    // Accepted on sign-up (/start): recorded when the profile is created.
+    ...(previous ? {} : { termsVersion: TERMS_VERSION }),
   }
   // update, not a merging set: a merge would keep links that were removed
   // (nested maps merge key by key).

@@ -81,6 +81,7 @@ app/                  Next.js App Router
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
   browse/page.tsx     Browse hub: one tile per public listing (dungeons, characters, NPCs, creatures, items, maps, lore, backstories); Dashboard tile, Libraries "Browse public"
   browse/[category]/page.tsx  One public listing (lib/public-listings.ts): everyone's Public entries, newest first, search + filters (world, rules, item kind, rarity; ?world= ?system= ?kind= ?rarity= preset them), creator @username, tap opens the entry's own page
+  terms/, privacy/, community-guidelines/  Public policy pages (drafts; documentation/policies.md), linked from the landing footer and accepted at sign-up
   licenses/page.tsx   Public attribution page (SRD 5.2 CC BY, creative-mode note), linked from the landing footer
   friends/page.tsx    Friends dashboard: friends list (message, remove, accept/decline requests), Players list of every public profile filtered by city / experience (only for public profiles), search by name or @username with Add friend; chat, share placeholders
   collectives/page.tsx       Collectives dashboard: yours, Discover (public ones), Create a collective (with privacy)
@@ -137,6 +138,7 @@ components/
   report-button.tsx         Report (reason + note → /api/reports) on others' public things, profiles, photos, posts, chat messages
   block-button.tsx          Block / Unblock (profiles, chats) + BlockedList (Settings)
   underage.tsx              "Chronicon is for ages 13 and up" (welcome, and sign-up on a device that turned someone away)
+  legal-page.tsx            Layout for the policy pages + Contact (the legal contact, or a note until there is one)
   reveal.tsx                RevealButton (DM's Reveal / Hide), RevealTag, NewRevealTag (players)
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
@@ -207,6 +209,7 @@ lib/
   age.ts              13+ only: ageOn (date of birth → age), ageBandFor (13-17 / 18+, the only thing stored), under-13 device flag
   daily-limits.ts     countToday: bumps dailyCounts/{uid}_{name} in the same batch as a friend request / message to a non-friend (rules enforce 50 / 20 a day)
   app-check.ts        Firebase App Check (reCAPTCHA v3), off until NEXT_PUBLIC_RECAPTCHA_SITE_KEY is set; appCheckHeaders for our routes
+  legal.ts            TERMS_VERSION (recorded on new profiles), LEGAL_UPDATED, LEGAL_CONTACT_EMAIL / DMCA_AGENT (empty until the owner sets them)
   admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)
