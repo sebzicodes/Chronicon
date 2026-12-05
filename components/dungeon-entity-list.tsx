@@ -31,7 +31,7 @@ import { catalogSourceId, entityCatalog } from "@/lib/npc-catalog"
 import { db } from "@/lib/firebase"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
 import { cn } from "@/lib/utils"
-import { byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
+import { WORLDS, byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
 
 type Entry = {
   id: string
@@ -84,8 +84,10 @@ export function DungeonEntityList({
   const compatible = library?.items.filter((e) => e.system === system) ?? []
   const [pick, setPick] = useState("")
   const [adding, setAdding] = useState(false)
-  // Built-in NPCs / beasts, named for this dungeon's world.
-  const catalog = system ? entityCatalog(kind, system, world ?? "medieval") : []
+  // Built-in NPCs / beasts, named for the chosen world (this dungeon's by
+  // default; any world can be picked, only the rule system has to match).
+  const [catalogWorld, setCatalogWorld] = useState<WorldId>(world ?? "medieval")
+  const catalog = system ? entityCatalog(kind, system, catalogWorld) : []
   const [catalogPick, setCatalogPick] = useState("")
 
   useEffect(() => {
@@ -191,7 +193,7 @@ export function DungeonEntityList({
         )}
         {system ? (
           <Link
-            href={`/libraries/${info.collection}/new?system=${system}${world ? `&world=${world}` : ""}&dungeon=${dungeonId}`}
+            href={`/libraries/${info.collection}/new?system=${system}&dungeon=${dungeonId}`}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             New {singular}
@@ -229,12 +231,28 @@ export function DungeonEntityList({
       ) : null}
 
       {catalog.length > 0 ? (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="World for ready-made entries"
+            value={catalogWorld}
+            onChange={(e) => {
+              setCatalogWorld(e.target.value as WorldId)
+              setCatalogPick("")
+            }}
+            className={cn(selectClass, "w-auto")}
+          >
+            {WORLDS.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.label}
+                {w.id === world ? " (this dungeon)" : ""}
+              </option>
+            ))}
+          </select>
           <select
             aria-label={`Add a ready-made ${singular}`}
             value={catalogPick}
             onChange={(e) => setCatalogPick(e.target.value)}
-            className={selectClass}
+            className={cn(selectClass, "w-auto min-w-0 flex-1 basis-48")}
           >
             <option value="">
               Ready-made {info.pluralLower} ({catalog.length})…

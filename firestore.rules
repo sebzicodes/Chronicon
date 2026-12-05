@@ -275,9 +275,6 @@ service cloud.firestore {
           && validVisibility(request.resource.data)
           && validReveal(request.resource.data)
           && entryModeration()
-          // Technology is man-made tech: not in medieval worlds.
-          && (request.resource.data.get('kind', 'item') != 'technology'
-            || dungeon(dungeonId).get('type', '') != 'medieval')
           && validItemTags(request.resource.data)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
@@ -296,8 +293,8 @@ service cloud.firestore {
 
       // Maps (lib/map-actions.ts): copies from the library, the built-in
       // templates or public maps. The master sees and edits all; anyone who
-      // can see the dungeon sees revealed (link/public) ones. A map's world
-      // must be the dungeon's.
+      // can see the dungeon sees revealed (link/public) ones. Maps from any
+      // world type can be added (only the rule system restricts a dungeon).
       match /maps/{mapId} {
         allow read: if isMasterOf(dungeonId)
           || (resource.data.revealed == true && isPlayerOf(dungeonId))
@@ -310,8 +307,7 @@ service cloud.firestore {
               'moderation', 'createdAt'])
           && validMapFields(request.resource.data)
           && validReveal(request.resource.data)
-          && entryModeration()
-          && request.resource.data.world == dungeon(dungeonId).get('type', '');
+          && entryModeration();
       }
 
       // The DM's private notes (lib/dungeon-notes.ts): world story and

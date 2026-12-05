@@ -13,7 +13,8 @@ import { readVisibility, type Visibility } from "@/lib/visibility"
  * What kind of thing it is. All four are built the same way (same fields,
  * catalog, rarity); the kind decides the categories and a few labels.
  * - equipment: anything you equip (weapons, armor, clothing, accessories)
- * - technology: man-made tech; not in medieval worlds
+ * - technology: man-made tech (any world: a DM can bring it into a medieval
+ *   dungeon on purpose)
  * - artifact: relics and rare things that matter to the story (lore required)
  * - item: everything else (consumables, tools, materials, treasure)
  * Ids are stored; mirrored in firestore.rules.
@@ -125,11 +126,12 @@ export function itemKindInfo(kind: ItemKind) {
   return ITEM_KINDS.find((k) => k.id === kind)!
 }
 
-/** Technology is man-made tech: not in medieval worlds. */
-export function kindsForWorld(world: string | undefined): ItemKind[] {
-  return ITEM_KINDS.map((k) => k.id).filter(
-    (k) => k !== "technology" || world !== "medieval"
-  )
+/**
+ * Item kinds a dungeon can hold. Every kind, in every world: items have no
+ * rule system, so a DM can add anything from any world type.
+ */
+export function kindsForWorld(): ItemKind[] {
+  return ITEM_KINDS.map((k) => k.id)
 }
 
 /** Per-kind wording for the shared fields. */

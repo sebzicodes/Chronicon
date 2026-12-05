@@ -254,7 +254,7 @@ export function YourCharacter({
             </div>
           ) : null}
           <Link
-            href={`/libraries/characters/new?system=${system}${world ? `&world=${world}` : ""}&dungeon=${dungeonId}`}
+            href={`/libraries/characters/new?system=${system}&dungeon=${dungeonId}`}
             className={buttonVariants({
               variant: "outline",
               size: "sm",

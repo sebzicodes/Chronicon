@@ -20,7 +20,7 @@ import {
   setLibraryMapVisibility,
 } from "@/lib/map-actions"
 import { toGameMap, type LibraryMap } from "@/lib/maps"
-import { worldLabel } from "@/lib/worlds"
+import { byWorldFit, worldLabel } from "@/lib/worlds"
 
 /**
  * One library map, full size: legend, description, privacy + Copy link,
@@ -87,7 +87,7 @@ function MapPage({ user }: { user: User }) {
         </div>
       </section>
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="sec-section overflow-hidden rounded-xl border border-border">
         <MapView map={map} />
       </div>
 
@@ -100,7 +100,7 @@ function MapPage({ user }: { user: User }) {
 
       {isOwner ? (
         <>
-          <section className="rounded-xl border border-border bg-card p-5">
+          <section className="sec-section sec-top accent-sky rounded-xl border border-border bg-card p-5">
             <VisibilityControl
               value={map.visibility}
               onChange={(next) => setLibraryMapVisibility(map.id, next)}
@@ -136,32 +136,31 @@ function MapPage({ user }: { user: User }) {
 function AddToDungeon({ user, map }: { user: User; map: LibraryMap }) {
   const dungeons = useDungeonRefs(user.uid, "master")
   const [added, setAdded] = useState<Record<string, string>>({})
-  const matching = dungeons?.items.filter((d) => d.world === map.world)
+  // Any dungeon you run: same world first, others labeled with their world.
+  const matching = dungeons ? byWorldFit(dungeons.items, map.world) : undefined
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+    <section className="sec-section sec-top flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
       <div>
         <h2 className="text-sm font-semibold">Add to a dungeon</h2>
         <p className="text-sm text-muted-foreground">
-          Dungeons you run with the {worldLabel(map.world).toLowerCase()} world
-          type. Each gets its own copy.
+          Any dungeon you run, whatever its world type. Each gets its own copy.
         </p>
       </div>
       {!matching ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : matching.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          You don&apos;t run a {worldLabel(map.world).toLowerCase()} dungeon
-          yet.
+          You don&apos;t run any dungeons yet.
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
-          {matching.map((d) => (
+          {matching.map(({ item: d, label }) => (
             <li
               key={d.id}
               className="flex items-center justify-between gap-3 py-2"
             >
-              <span className="truncate text-sm font-medium">{d.name}</span>
+              <span className="truncate text-sm font-medium">{label}</span>
               <Button
                 size="sm"
                 variant="outline"

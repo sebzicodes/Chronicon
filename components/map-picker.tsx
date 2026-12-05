@@ -2,10 +2,11 @@
 
 import { useState } from "react"
 
+import { selectClass } from "@/components/form-fields"
 import { MapCard } from "@/components/map-card"
 import { Button } from "@/components/ui/button"
 import { useLibraryMaps, usePublicMaps } from "@/hooks/use-maps"
-import type { DungeonTypeId } from "@/lib/dungeon-options"
+import { DUNGEON_TYPES, type DungeonTypeId } from "@/lib/dungeon-options"
 import { catalogMapsFor } from "@/lib/map-catalog"
 import type { MapFields } from "@/lib/maps"
 import { cn } from "@/lib/utils"
@@ -17,24 +18,29 @@ type Choice = { id: string; map: MapFields; sourceId: string; note?: string }
 
 /**
  * Lists maps to copy from one source (the user's library, the built-in
- * templates, or other people's public maps) for one world type, with an
- * Add button each. `onPick` does the copy.
+ * templates, or other people's public maps), with an Add button each.
+ * Opens on `world`; a World choice switches to any other world type's maps.
+ * `onPick` does the copy.
  */
 export function MapPicker({
   uid,
-  world,
+  world: initialWorld,
+  worldNote,
   sources,
   onPick,
   onClose,
 }: {
   uid: string
   world: DungeonTypeId
+  /** Shown after the starting world in the World choice, e.g. "this dungeon". */
+  worldNote?: string
   /** Tabs to offer, first one open. */
   sources: MapSource[]
   onPick: (map: MapFields, sourceId: string) => Promise<unknown>
   onClose: () => void
 }) {
   const [source, setSource] = useState<MapSource>(sources[0])
+  const [world, setWorld] = useState<DungeonTypeId>(initialWorld)
   const [added, setAdded] = useState<
     Record<string, "adding" | "added" | "failed">
   >({})
@@ -118,6 +124,24 @@ export function MapPicker({
         <Button type="button" size="sm" variant="ghost" onClick={onClose}>
           Done
         </Button>
+      </div>
+      <div className="flex items-center gap-2">
+        <label htmlFor="map-picker-world" className="text-sm font-medium">
+          World
+        </label>
+        <select
+          id="map-picker-world"
+          value={world}
+          onChange={(event) => setWorld(event.target.value as DungeonTypeId)}
+          className={cn(selectClass, "w-auto min-w-0 flex-1")}
+        >
+          {DUNGEON_TYPES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+              {t.id === initialWorld && worldNote ? ` (${worldNote})` : ""}
+            </option>
+          ))}
+        </select>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {choices === null ? (
