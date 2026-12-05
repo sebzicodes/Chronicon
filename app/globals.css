@@ -211,9 +211,14 @@
  * and `--sec-ink` (readable on cards, lighter in dark mode). Without an
  * accent class the helpers fall back to the brand orange.
  */
-:where(.sec-card, .sec-section, .sec-group) {
+/* Defaults live on the root so an accent class on a wrapper (a list) reaches
+   every card inside it. */
+:root {
   --sec: var(--primary);
   --sec-ink: var(--primary);
+}
+.dark {
+  --sec-ink: oklch(0.75 0.16 45);
 }
 .accent-ember {
   --sec: oklch(0.66 0.18 42);
@@ -271,9 +276,6 @@
 .dark .accent-rose {
   --sec-ink: oklch(0.8 0.13 10);
 }
-.dark :where(.sec-card, .sec-section, .sec-group):not([class*="accent-"]) {
-  --sec-ink: oklch(0.75 0.16 45);
-}
 
 /* Tinted icon square. */
 .sec-icon {
@@ -320,7 +322,8 @@ a.sec-card:hover {
     0 1px 2px oklch(0 0 0 / 5%),
     0 10px 24px -12px color-mix(in oklch, var(--sec) 45%, transparent);
 }
-.sec-section[data-open="true"] > h2 > button {
+.sec-section[data-open="true"] > h2 > button,
+.sec-section[data-open="true"] > button {
   background: color-mix(in oklch, var(--sec) 7%, transparent);
 }
 .sec-section[data-open="true"] > div {

@@ -22,6 +22,7 @@ import { db } from "@/lib/firebase"
 import { publicCategory } from "@/lib/public-listings"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
 /** A library list: /libraries/characters, /libraries/npcs, /libraries/creatures. */
@@ -144,7 +145,9 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
             : `No ${info.pluralLower} built on that system.`}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul
+          className={`grid gap-3 sm:grid-cols-2 accent-${CONTENT_ACCENTS[info.collection]}`}
+        >
           {shown.map((entity) => {
             const isSaved = entity.id === savedId
             const isOpen = openId === entity.id
@@ -157,10 +160,10 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
                     ? (el) => el?.scrollIntoView({ block: "nearest" })
                     : undefined
                 }
+                data-open={isOpen}
                 className={cn(
-                  "rounded-xl border border-border bg-card transition-colors",
-                  isSaved && "border-primary ring-2 ring-primary/30",
-                  isOpen && "border-primary/60"
+                  "sec-section rounded-xl border border-border bg-card transition-colors",
+                  isSaved && "border-primary ring-2 ring-primary/30"
                 )}
               >
                 <button

@@ -16,6 +16,7 @@ import { db } from "@/lib/firebase"
 import { withTimeout } from "@/lib/save"
 import { SYSTEMS, isSystemId, systemTag, type SystemId } from "@/lib/systems"
 import { WORLDS, isWorldId, worldLabel, type WorldId } from "@/lib/worlds"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
 /**
@@ -127,7 +128,9 @@ function Templates({ user, info }: { user: User; info: EntityKindInfo }) {
           Pick the rules and a world to see the {info.pluralLower}.
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul
+          className={`flex flex-col gap-3 accent-${CONTENT_ACCENTS[info.collection]}`}
+        >
           {templates.map((t) => (
             <TemplateCard key={t.id} user={user} info={info} template={t} />
           ))}
@@ -178,7 +181,7 @@ function TemplateCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <li className="sec-section sec-top flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
       <div className="min-w-0">
         <p className="font-medium break-words">{template.name}</p>
         <p className="text-sm text-muted-foreground">{template.summary}</p>

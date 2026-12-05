@@ -21,6 +21,7 @@ import {
   type EntityKindInfo,
   type LibraryEntity,
 } from "@/lib/entities"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { db } from "@/lib/firebase"
 import { systemById, systemTag } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
@@ -106,7 +107,9 @@ function EntityDetail({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <article className="flex flex-col gap-6 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <article
+        className={`sec-section sec-top flex flex-col gap-6 rounded-xl border border-border bg-card p-5 sm:p-6 accent-${CONTENT_ACCENTS[info.collection]}`}
+      >
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="font-heading text-2xl font-semibold">
@@ -208,7 +211,7 @@ function CompatibleDungeons({
   const systemLabel = systemById(entity.system)?.label
 
   return (
-    <aside className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
+    <aside className="sec-section sec-top flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
       <h2 className="font-heading text-lg font-semibold">
         Compatible dungeons
       </h2>
