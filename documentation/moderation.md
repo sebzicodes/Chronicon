@@ -189,3 +189,56 @@ Settings lists everyone you've blocked.
 Chronicon inbox, plus a Discord message once `DISCORD_WEBHOOK_URL` is set in
 Vercel (Discord: Server Settings → Integrations → Webhooks → New Webhook →
 Copy Webhook URL). Sent for child's-safety reports.
+
+## Admin console
+
+`/admin/moderation` (Settings → Admin → Moderation), gated by the
+`admin: true` custom claim on the server (`requireAdmin` in
+`lib/server/route-auth.ts`) and in the page. Set it with
+`node --env-file=.env.local scripts/set-admin-claim.ts <uid>` (`--remove`
+to take it away), then sign out and back in. Set on the three accounts in
+`lib/admins.ts` on 2026-12-04.
+
+- **Queue**: everything with open reports plus content the word filter
+  flagged (slurs), a child's safety first, then most reporters. Shows the
+  text (or the held profile picture, blurred until hovered), who made it,
+  report reasons and notes, and its current state.
+- **Watch**: listed things with watch-list words (`moderation.watched`),
+  low priority.
+- **Audit log**: every action with who, what, when and why (`auditLog`).
+
+Actions (`lib/server/moderation-admin.ts` `runAdminAction`):
+
+| Action | Effect |
+| --- | --- |
+| Approve | Relists content (clears the hold), restores held posts/messages/photos, puts a profile back in the directory; resolves its reports |
+| Keep unlisted | Resolves the reports; it stays hidden and held |
+| Remove | Content: status `removed` (never relisted). Posts/messages/photos: gone. The owner gets a message and a **strike** |
+| Warn user | A message in their inbox |
+| Suspend user | `accountStatus.suspended`: they can sign in, but can't publish, message, invite, friend-request or post (rules + publish route); out of the directory |
+| Child abuse material | See below |
+
+**Strikes**: 3 (`accountStatus.strikes`) and the account can't publish.
+
+## Child sexual abuse material (CSAM)
+
+US law (18 U.S.C. § 2258A) requires reporting apparent CSAM to NCMEC's
+CyberTipline. Don't just delete it.
+
+1. In the queue, press **Child abuse material** on the item. This copies
+   the item (held and live versions) into `evidence/{path}`
+   (`preserve: true`, server-only, never deleted by the app), removes it
+   from view, suspends the account and logs the action.
+2. **Don't download, screenshot, copy or forward it**, and don't show it to
+   anyone. Look only as much as you need to decide.
+3. Report it at **report.cybertip.org** (or 1-800-843-5678) within 24 hours
+   if you can. Include the account's user id and email (Firebase console →
+   Authentication), the date and time, the item's path, and what kind of
+   content it is. NCMEC will tell you what else they need.
+4. Keep the evidence for **at least one year** (the legal minimum for
+   preservation) and don't delete the account until NCMEC or law
+   enforcement says you can. Note the CyberTipline report number in the
+   audit log's "why" (run another action, e.g. Keep unlisted, with the
+   number).
+5. If law enforcement asks for the evidence, it's in Firestore at
+   `evidence/` (Firebase console). Don't hand it to anyone else.

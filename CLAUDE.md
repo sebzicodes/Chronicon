@@ -50,6 +50,8 @@ app/                  Next.js App Router
   api/blocks/route.ts   Block / unblock someone (server-written; rules enforce it)
   api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
   api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
+  admin/moderation/page.tsx  Moderators (admin custom claim): queue (child safety first), watch list, audit log; Approve / Keep unlisted / Remove (strike) / Warn / Suspend / Child abuse material
+  api/admin/moderation/route.ts  Moderators only: GET queue/watch/audit, POST actions (lib/server/moderation-admin.ts)
   admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
   api/recover/route.ts  Server route (firebase-admin): redeem a 2FA backup code (password + code), remove the lost authenticator
   layout.tsx          Root layout: fonts, ThemeProvider, page metadata
@@ -160,7 +162,8 @@ lib/
   server/blocks.ts        setBlocked (blocks doc, ends friendship, directory hiddenFrom), blockedBy
   server/notify.ts        notifyModerators: admin inbox note + Discord webhook (DISCORD_WEBHOOK_URL, off until set)
   server/limits.ts        takeSlot: per-account rate-limit counters (rateLimits/{uid}_{name})
-  server/route-auth.ts    requireUser (ID token → uid + admin), json, readBody for API routes
+  server/moderation-admin.ts  Admin console: moderationQueue, watchList, auditLog, runAdminAction (strikes, suspensions, CSAM evidence)
+  server/route-auth.ts    requireUser (ID token → uid + admin), requireAdmin (admin custom claim), json, readBody for API routes
   api.ts              callApi (signed-in calls to our routes), ensureNamesChecked
   server/publish.ts   Server side of the listed gate (shared with scripts/backfill-moderation.ts): load doc, decide(), write listed + moderation; rate limit, account standing
   moderation/         Content safeguards (documentation/moderation.md): words.ts (every word list), filter.ts (checkText → flagged/restricted/watch/clean, alwaysCleanError), extract.ts (every user-facing string in a doc, fingerprintText), publishing.ts (listed gate: ratings, PUBLISHABLE kinds, decide()), client.ts (requestPublish, contentHash); tests in *.test.ts (npm test), rules tests in tests/rules (npm run test:rules)

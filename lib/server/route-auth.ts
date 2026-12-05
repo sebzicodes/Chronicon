@@ -25,6 +25,19 @@ export async function requireUser(request: Request) {
   return { admin, uid: decoded.uid, token: decoded }
 }
 
+/**
+ * Like requireUser, but only for moderators: the `admin: true` custom claim
+ * on their account (scripts/set-admin-claim.ts). Sign out and back in after
+ * it's set, so the token carries it.
+ */
+export async function requireAdmin(request: Request) {
+  const auth = await requireUser(request)
+  if ("error" in auth) return auth
+  if (auth.token.admin !== true)
+    return { error: json(403, { error: "Moderators only." }) }
+  return auth
+}
+
 /** The JSON body, or null. */
 export async function readBody(request: Request) {
   return (await request.json().catch(() => null)) as Record<

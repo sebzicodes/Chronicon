@@ -111,6 +111,8 @@ async function checkAndWrite(target: Target, makePublic: boolean) {
       status: decision.status,
       reasons: decision.reasons,
       watch: decision.watch,
+      // Queryable flag for the admin console's Watch tab.
+      watched: decision.listed && decision.watch.length > 0,
       contentHash: hash,
       hold: previous?.hold === true,
       checkedAt: FieldValue.serverTimestamp(),

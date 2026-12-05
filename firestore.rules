@@ -666,6 +666,7 @@ service cloud.firestore {
         && request.resource.data.read is bool;
       allow create: if signedIn()
         && !eitherBlocked(uid, request.auth.uid)
+        && notSuspended()
         && request.resource.data.keys().hasOnly(
           ['type', 'fromUid', 'fromName', 'text', 'dungeonId', 'dungeonName',
             'collectiveId', 'collectiveName', 'read', 'createdAt'])
@@ -702,6 +703,13 @@ service cloud.firestore {
       return blocked(a, b) || blocked(b, a);
     }
 
+    // Suspended accounts (accountStatus/{uid}, set in the admin console) can
+    // still sign in and read, but can't message, invite or post.
+    function notSuspended() {
+      let ref = /databases/$(database)/documents/accountStatus/$(request.auth.uid);
+      return !exists(ref) || get(ref).data.get('suspended', false) == false;
+    }
+
     // A collective's name and description, as stamped by the server.
     function collectiveTextChecked(data) {
       return namesChecked(data)
@@ -724,7 +732,8 @@ service cloud.firestore {
         && pairId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
         && request.resource.data.status == 'pending'
         && request.resource.data.names is map
-        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1])
+        && notSuspended();
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.auth.uid != resource.data.requester
@@ -784,6 +793,7 @@ service cloud.firestore {
       // Invite: any member adds people to `invited`.
       function inviting() {
         return changed().hasOnly(['invited'])
+          && notSuspended()
           && me() in before().members
           && after().invited.hasAll(before().get('invited', []));
       }
@@ -849,6 +859,7 @@ service cloud.firestore {
               && collective().get('listed', false) == true));
         allow create: if signedIn()
           && request.auth.uid in collective().members
+          && notSuspended()
           && request.resource.data.keys().hasOnly(['from', 'fromName', 'text', 'createdAt'])
           && request.resource.data.from == request.auth.uid
           && request.resource.data.fromName is string
@@ -921,7 +932,8 @@ service cloud.firestore {
         && request.resource.data.lastFrom == request.auth.uid
         && validChat(request.resource.data)
         && areFriends()
-        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1])
+        && notSuspended();
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members
@@ -945,7 +957,8 @@ service cloud.firestore {
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 2000
           && get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'accepted'
-          && !eitherBlocked(chatId.split('_')[0], chatId.split('_')[1]);
+          && !eitherBlocked(chatId.split('_')[0], chatId.split('_')[1])
+          && notSuspended();
       }
     }
 

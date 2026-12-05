@@ -3,6 +3,7 @@
 import assert from "node:assert/strict"
 import { after, before, describe, it } from "node:test"
 
+import { clearEmulator } from "./emulator.ts"
 import { deleteApp, initializeApp, type App } from "firebase-admin/app"
 import { getFirestore, type Firestore } from "firebase-admin/firestore"
 
@@ -11,7 +12,8 @@ import { fileReport } from "../../lib/server/reports.ts"
 let app: App
 let db: Firestore
 
-before(() => {
+before(async () => {
+  await clearEmulator()
   app = initializeApp({ projectId: "demo-chronicon" }, "reports-test")
   db = getFirestore(app)
 })

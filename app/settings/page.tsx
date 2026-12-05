@@ -120,6 +120,21 @@ function Settings({ user }: { user: User }) {
       {isAdmin(user.uid) ? (
         <Card title="Admin">
           <Link
+            href="/admin/moderation"
+            className="group flex items-center justify-between gap-2 text-sm"
+          >
+            <span>
+              <span className="font-medium">Moderation</span>
+              <span className="block text-xs text-muted-foreground">
+                Reported and flagged things, the watch list and the audit log.
+              </span>
+            </span>
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+            />
+          </Link>
+          <Link
             href="/admin/support"
             className="group flex items-center justify-between gap-2 text-sm"
           >

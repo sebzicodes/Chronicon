@@ -4,17 +4,15 @@
 // New Webhook → Copy URL; add it to Vercel's environment variables). Off
 // until then. Never throws: an alert failing mustn't fail the request.
 
-import { FieldValue } from "firebase-admin/firestore"
+import { FieldValue, type Firestore } from "firebase-admin/firestore"
 
 import { ADMIN_UIDS } from "../admins.ts"
-import { getAdmin } from "./firebase-admin.ts"
 
-export async function notifyModerators(text: string) {
-  const admin = getAdmin()
-  if (admin) {
+export async function notifyModerators(db: Firestore, text: string) {
+  {
     await Promise.all(
       ADMIN_UIDS.map((uid) =>
-        admin.db
+        db
           .collection(`users/${uid}/inbox`)
           .add({
             type: "message",
