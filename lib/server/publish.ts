@@ -13,7 +13,7 @@ import {
   type Firestore,
 } from "firebase-admin/firestore"
 
-import { HOUR, takeSlot } from "./limits.ts"
+import { DAY, HOUR, takeSlot } from "./limits.ts"
 import { fingerprintText, type ContentKind } from "../moderation/extract.ts"
 import {
   DUNGEON_ENTRY_COLLECTIONS,
@@ -90,7 +90,19 @@ async function resolve(
 }
 
 /** Checks one doc and writes the result. */
-async function checkAndWrite(target: Target, makePublic: boolean) {
+/** Returned instead of a decision when the daily new-listing limit is hit. */
+const LIMITED = "limited" as const
+
+/**
+ * Checks one doc and writes the result. `allowNewListing` (the route's
+ * daily limit) is asked only the first time something would be listed;
+ * when it says no, nothing is written, so it's tried again later.
+ */
+async function checkAndWrite(
+  target: Target,
+  makePublic: boolean,
+  allowNewListing?: () => Promise<boolean>
+) {
   const { data } = target
   const text = fingerprintText(target.kind, data)
   const hash = sha256(text)
@@ -105,6 +117,15 @@ async function checkAndWrite(target: Target, makePublic: boolean) {
     hold: previous?.hold === true,
     removed: previous?.status === "removed",
   })
+  const firstListedAt = (data.moderation as Record<string, unknown> | undefined)
+    ?.firstListedAt
+  if (
+    decision.listed &&
+    !firstListedAt &&
+    allowNewListing &&
+    !(await allowNewListing())
+  )
+    return LIMITED
   await target.ref.update({
     listed: decision.listed,
     moderation: {
@@ -116,6 +137,10 @@ async function checkAndWrite(target: Target, makePublic: boolean) {
       contentHash: hash,
       hold: previous?.hold === true,
       checkedAt: FieldValue.serverTimestamp(),
+      // When it was first listed (the daily limit counts new listings).
+      firstListedAt:
+        firstListedAt ??
+        (decision.listed ? FieldValue.serverTimestamp() : null),
     },
     ...(makePublic && decision.listed
       ? { [target.visibilityField]: "public" }
@@ -132,14 +157,33 @@ async function checkAndWrite(target: Target, makePublic: boolean) {
 export async function publishDocument(
   db: Firestore,
   request: PublishRequest,
-  { uid, asAdmin = false }: { uid?: string; asAdmin?: boolean }
+  {
+    uid,
+    asAdmin = false,
+    allowNewListing,
+  }: {
+    uid?: string
+    asAdmin?: boolean
+    /** Daily limit on new public things (the route passes it). */
+    allowNewListing?: () => Promise<boolean>
+  }
 ): Promise<PublishOutcome> {
   const target = await resolve(db, request.kind, request.id)
   if (!target) return { ok: false, status: 404, error: "That doesn't exist." }
   if (!asAdmin && target.ownerUid !== uid)
     return { ok: false, status: 403, error: "Only its owner can publish it." }
 
-  const decision = await checkAndWrite(target, request.makePublic === true)
+  const decision = await checkAndWrite(
+    target,
+    request.makePublic === true,
+    allowNewListing
+  )
+  if (decision === LIMITED)
+    return {
+      ok: false,
+      status: 429,
+      error: `You've made ${NEW_PUBLIC_PER_DAY} things public today. It'll go public when you come back tomorrow.`,
+    }
 
   let hiddenEntries = 0
   if (request.kind === "dungeons") {
@@ -159,11 +203,19 @@ export async function publishDocument(
           },
           false
         )
-        if (!result.listed) hiddenEntries++
+        if (result === LIMITED || !result.listed) hiddenEntries++
       }
     }
   }
   return { ok: true, decision, hiddenEntries }
+}
+
+/** New public things (first listings) one account may make per day. */
+export const NEW_PUBLIC_PER_DAY = 20
+
+/** Counts a first listing against the daily limit. */
+export function takeNewPublicSlot(db: Firestore, uid: string) {
+  return takeSlot(db, uid, "new-public", NEW_PUBLIC_PER_DAY, DAY)
 }
 
 /** How many publishes one account may run per hour. */

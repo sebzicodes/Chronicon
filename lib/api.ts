@@ -3,6 +3,7 @@
 // Calls Chronicon's own server routes as the signed-in user (ID token in the
 // Authorization header). Throws an Error with the route's message.
 
+import { appCheckHeaders } from "@/lib/app-check"
 import { auth } from "@/lib/firebase"
 
 export async function callApi<T = Record<string, unknown>>(
@@ -16,6 +17,7 @@ export async function callApi<T = Record<string, unknown>>(
     headers: {
       Authorization: `Bearer ${await user.getIdToken()}`,
       "Content-Type": "application/json",
+      ...(await appCheckHeaders()),
     },
     body: JSON.stringify(body ?? {}),
   })

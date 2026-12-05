@@ -2,7 +2,12 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, useSyncExternalStore, type FormEvent } from "react"
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react"
 import { FirebaseError } from "firebase/app"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 
@@ -11,6 +16,7 @@ import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { Underage } from "@/components/underage"
 import { wasUnderage } from "@/lib/age"
+import { startAppCheck } from "@/lib/app-check"
 import { auth } from "@/lib/firebase"
 import { NAME_MAX } from "@/lib/profile"
 
@@ -22,6 +28,8 @@ function noop() {
 }
 
 export default function SignUpPage() {
+  // Firebase App Check (off until configured; lib/app-check.ts).
+  useEffect(startAppCheck, [])
   const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")

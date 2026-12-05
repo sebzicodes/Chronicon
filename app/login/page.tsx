@@ -13,6 +13,7 @@ import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { AuthenticatorShortcut } from "@/components/authenticator-shortcut"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
 import { TotpCodeInput } from "@/components/totp-code-input"
+import { startAppCheck } from "@/lib/app-check"
 import { auth } from "@/lib/firebase"
 import { redeemBackupCode } from "@/lib/backup-codes"
 import {
@@ -26,6 +27,8 @@ const inputClass =
 
 // useSearchParams needs a Suspense boundary.
 export default function LoginPage() {
+  // Firebase App Check (off until configured; lib/app-check.ts).
+  useEffect(startAppCheck, [])
   return (
     <Suspense>
       <Login />

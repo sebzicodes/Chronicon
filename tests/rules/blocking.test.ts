@@ -47,6 +47,11 @@ const message = {
 
 describe("blocking (firestore.rules)", () => {
   it("stops a blocked person messaging, either way round", async () => {
+    // Friends, so no daily limit applies.
+    await seed("friendships/alice_bob", {
+      members: ["alice", "bob"],
+      status: "accepted",
+    })
     await assertSucceeds(
       setDoc(doc(as("bob"), "users/alice/inbox/m1"), message)
     )

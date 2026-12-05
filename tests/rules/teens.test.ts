@@ -8,7 +8,14 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing"
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore"
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore"
 
 let env: RulesTestEnvironment
 
@@ -87,9 +94,15 @@ describe("teen protections (firestore.rules)", () => {
       ageBand: "13-17",
       openMessages: true,
     })
-    await assertSucceeds(
-      setDoc(doc(as("adult"), "users/teen/inbox/m"), message("adult"))
-    )
+    // Not friends: counted against the daily limit too.
+    const db = as("adult")
+    const batch = writeBatch(db)
+    batch.set(doc(db, "dailyCounts/adult_stranger-messages"), {
+      windowStart: serverTimestamp(),
+      count: 1,
+    })
+    batch.set(doc(db, "users/teen/inbox/m"), message("adult"))
+    await assertSucceeds(batch.commit())
   })
 
   it("never shows Mature content to teens, even by link", async () => {
