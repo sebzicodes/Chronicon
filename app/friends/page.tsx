@@ -55,7 +55,7 @@ const sections = [
  */
 export default function FriendsPage() {
   return (
-    <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
+    <AppPage back={{ href: "/dashboard", label: "Dashboard" }} accent="teal">
       {(user) => <Friends user={user} />}
     </AppPage>
   )
@@ -76,6 +76,7 @@ function Friends({ user }: { user: User }) {
   return (
     <>
       <PageTitle
+        icon={UserGroupIcon}
         title="Friends"
         description="Your party, your table, your people."
       />

@@ -1,5 +1,6 @@
 "use client"
 
+import { BubbleChatIcon } from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import type { User } from "firebase/auth"
 
@@ -32,7 +33,7 @@ function when(ms: number | undefined) {
  */
 export default function ChatPage() {
   return (
-    <AppPage back={{ href: "/friends", label: "Friends" }}>
+    <AppPage back={{ href: "/friends", label: "Friends" }} accent="sky">
       {(user) => <Chats user={user} />}
     </AppPage>
   )
@@ -61,6 +62,7 @@ function Chats({ user }: { user: User }) {
   return (
     <>
       <PageTitle
+        icon={BubbleChatIcon}
         title="Messaging Lounge"
         description="Talk with your party between sessions."
       />
@@ -82,12 +84,12 @@ function Chats({ user }: { user: User }) {
           to start talking.
         </p>
       ) : (
-        <ul className="sec-section flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="slot-list">
           {rows.map(({ uid, name, chat }) => (
             <li key={uid}>
               <Link
                 href={`/chat/${uid}`}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
+                className="flex items-center gap-3 px-4 py-3"
               >
                 <PersonAvatar uid={uid} fallback={name} />
                 <div className="min-w-0 flex-1">

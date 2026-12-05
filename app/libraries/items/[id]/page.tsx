@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils"
 export default function LibraryItemPage() {
   const { id } = useParams<{ id: string }>()
   return (
-    <AppPage back={{ href: "/libraries/items", label: "Items" }}>
+    <AppPage back={{ href: "/libraries/items", label: "Items" }} accent="gold">
       {(user) => <ItemDetail key={id} user={user} id={id} />}
     </AppPage>
   )

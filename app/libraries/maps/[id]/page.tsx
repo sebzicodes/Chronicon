@@ -29,7 +29,7 @@ import { byWorldFit, worldLabel } from "@/lib/worlds"
  */
 export default function LibraryMapPage() {
   return (
-    <AppPage back={{ href: "/libraries/maps", label: "Maps" }}>
+    <AppPage back={{ href: "/libraries/maps", label: "Maps" }} accent="sky">
       {(user) => <MapPage user={user} />}
     </AppPage>
   )
@@ -154,7 +154,7 @@ function AddToDungeon({ user, map }: { user: User; map: LibraryMap }) {
           You don&apos;t run any dungeons yet.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {matching.map(({ item: d, label }) => (
             <li
               key={d.id}

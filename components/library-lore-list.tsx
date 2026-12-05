@@ -6,6 +6,7 @@ import { useState } from "react"
 import type { User } from "firebase/auth"
 import { deleteDoc, doc } from "firebase/firestore"
 
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
 import { PlayerMadeSection } from "@/components/public-listing"
@@ -61,9 +62,13 @@ export function LibraryLoreList({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle title={info.title} description={description} />
+        <PageTitle
+          title={info.title}
+          description={description}
+          icon={kind === "lore" ? BROWSE_ICONS.lore : BROWSE_ICONS.backstories}
+        />
         <Link href={`${href}/new`} className={buttonVariants()}>
-          New {info.singular}
+          Create {info.singular}
         </Link>
       </div>
 

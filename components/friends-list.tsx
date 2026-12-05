@@ -163,7 +163,7 @@ function Group({
           {title}
         </p>
       ) : null}
-      <ul className="flex flex-col divide-y divide-border">{children}</ul>
+      <ul className="slot-list">{children}</ul>
     </div>
   )
 }

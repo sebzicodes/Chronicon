@@ -64,7 +64,7 @@ export function PartyList({ dungeonId }: { dungeonId: string }) {
   if (!members || members.length === 0) return null
 
   return (
-    <ul className="flex flex-col divide-y divide-border border-t border-border">
+    <ul className="slot-list">
       {members.map((m) => (
         <li key={m.uid} className="flex flex-col gap-3 py-3">
           <button

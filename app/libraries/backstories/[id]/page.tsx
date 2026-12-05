@@ -9,7 +9,10 @@ import { LibraryLoreDetail } from "@/components/library-lore-detail"
 export default function BackstoryPage() {
   const { id } = useParams<{ id: string }>()
   return (
-    <AppPage back={{ href: "/libraries/backstories", label: "Backstories" }}>
+    <AppPage
+      back={{ href: "/libraries/backstories", label: "Backstories" }}
+      accent="rose"
+    >
       {(user) => (
         <LibraryLoreDetail key={id} user={user} kind="backstory" id={id} />
       )}

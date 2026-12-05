@@ -182,7 +182,7 @@ function LoreForm() {
     }
   }
 
-  const title = editId ? `Edit ${info.singular}` : `New ${info.singular}`
+  const title = editId ? `Edit ${info.singular}` : `Create ${info.singular}`
 
   return (
     <WizardFrame

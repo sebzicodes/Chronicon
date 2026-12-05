@@ -34,7 +34,7 @@ import {
  */
 export default function PlayerProfilePage() {
   return (
-    <AppPage back={{ href: "/friends", label: "Friends" }}>
+    <AppPage back={{ href: "/friends", label: "Friends" }} accent="teal">
       {(user) => <PlayerProfile user={user} />}
     </AppPage>
   )

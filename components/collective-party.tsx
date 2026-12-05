@@ -72,7 +72,7 @@ export function CollectiveParty({
         <InviteFriends user={user} me={me} collective={collective} />
       ) : null}
 
-      <ul className="flex flex-col divide-y divide-border">
+      <ul className="slot-list">
         {members.map((uid) => {
           const name = collective.memberNames[uid] || "Adventurer"
           return (

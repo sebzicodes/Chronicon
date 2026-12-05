@@ -9,16 +9,17 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
   ArrowRight01Icon,
-  Scroll01Icon,
+  Castle01Icon,
   DiceIcon,
-  MonsterIcon,
   Globe02Icon,
   Layout01Icon,
   Link01Icon,
+  MaskTheaterIcon,
+  MonsterIcon,
   PackageIcon,
   Route01Icon,
+  Scroll01Icon,
   UserGroupIcon,
-  MaskTheaterIcon,
 } from "@hugeicons/core-free-icons"
 
 import { AppPage, PageTitle } from "@/components/app-page"
@@ -72,7 +73,7 @@ function dungeonIdFrom(input: string) {
  */
 export default function DungeonsPage() {
   return (
-    <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
+    <AppPage back={{ href: "/dashboard", label: "Dashboard" }} accent="ember">
       {(user) => (
         <Suspense>
           <DungeonsDashboard user={user} />
@@ -144,6 +145,7 @@ function DungeonsDashboard({ user }: { user: User }) {
   return (
     <>
       <PageTitle
+        icon={Castle01Icon}
         title="Dungeons"
         description="Build worlds as a DM, or join one as a player."
       />

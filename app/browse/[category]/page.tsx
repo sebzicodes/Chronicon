@@ -4,9 +4,9 @@ import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import type { User } from "firebase/auth"
-import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AppPage, PageTitle } from "@/components/app-page"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { BROWSE_ICONS } from "@/components/browse-icons"
 import { PublicListing } from "@/components/public-listing"
 import { buttonVariants } from "@/components/ui/button"
@@ -27,7 +27,10 @@ export default function BrowseCategoryPage() {
   const category = publicCategory(id)
 
   return (
-    <AppPage back={{ href: "/browse", label: "Browse" }}>
+    <AppPage
+      back={{ href: "/browse", label: "Browse" }}
+      accent={category ? CONTENT_ACCENTS[category.id] : undefined}
+    >
       {(user) =>
         category ? (
           <Suspense>
@@ -51,18 +54,11 @@ function Listing({ user, category }: { user: User; category: PublicCategory }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-            <HugeiconsIcon
-              icon={BROWSE_ICONS[category.id]}
-              className="size-5"
-            />
-          </div>
-          <PageTitle
-            title={`Public ${category.title.toLowerCase()}`}
-            description={category.body}
-          />
-        </div>
+        <PageTitle
+          title={`Public ${category.title.toLowerCase()}`}
+          description={category.body}
+          icon={BROWSE_ICONS[category.id]}
+        />
         <Link
           href={category.libraryHref}
           className={buttonVariants({ variant: "outline" })}

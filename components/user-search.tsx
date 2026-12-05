@@ -100,7 +100,7 @@ export function UserSearch({
           No public profiles match &ldquo;{text.trim()}&rdquo;.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {current.map((entry) => (
             <li key={entry.uid} className="flex items-center gap-3 py-3">
               <ProfileLink uid={entry.uid} className="flex-1">

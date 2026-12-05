@@ -18,7 +18,8 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 
-import { AppPage, PageTitle } from "@/components/app-page"
+import { AppPage } from "@/components/app-page"
+import { DashboardArt } from "@/components/dashboard-art"
 import { SectionCard } from "@/components/section-card"
 import { useProfile } from "@/hooks/use-profile"
 import { nameFor } from "@/lib/profile"
@@ -57,21 +58,25 @@ const sections = [
 const comingSoon = [
   {
     title: "Session logs",
+    accent: "sky",
     body: "Talk through the session and get a running record of every decision.",
     icon: Mic01Icon,
   },
   {
     title: "Stat tracking",
+    accent: "moss",
     body: "Follow your character's journey from level 1 to legend.",
     icon: ChartLineData01Icon,
   },
   {
     title: "Interactive map",
+    accent: "gold",
     body: "DMs see the whole board. Players see only what they've discovered.",
     icon: MapPinIcon,
   },
   {
     title: "Dice roller",
+    accent: "arcane",
     body: "Roll right where you're already tracking the story.",
     icon: DiceFaces05Icon,
     exploring: true,
@@ -117,18 +122,25 @@ function Dashboard({ user }: { user: User }) {
   const name = nameFor(user, profile ?? undefined)
   return (
     <>
-      <PageTitle
-        title={
-          newAccount
-            ? `Welcome to Chronicon, ${name}.`
-            : `Welcome back, ${name}.`
-        }
-        description={
-          newAccount
-            ? "Your chronicle starts here. Every campaign needs a world — begin by forging your first dungeon."
-            : "Pick up where the story left off."
-        }
-      />
+      <section className="sec-section relative isolate overflow-hidden rounded-2xl border border-border">
+        <DashboardArt className="absolute inset-0 -z-20 size-full" />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-linear-to-r from-background via-background/85 to-background/0 sm:via-background/70"
+        />
+        <div className="max-w-md px-5 py-8 sm:px-8 sm:py-12">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">
+            {newAccount
+              ? `Welcome to Chronicon, ${name}.`
+              : `Welcome back, ${name}.`}
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {newAccount
+              ? "Your chronicle starts here. Every campaign needs a world — begin by forging your first dungeon."
+              : "Pick up where the story left off."}
+          </p>
+        </div>
+      </section>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {sections.map((section) => (
@@ -169,13 +181,12 @@ function Dashboard({ user }: { user: User }) {
           {comingSoon.map((item) => (
             <div
               key={item.title}
-              className="rounded-xl border border-dashed border-border p-5 opacity-75"
+              className={`rounded-xl border border-dashed border-border p-5 opacity-80 accent-${item.accent}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <HugeiconsIcon
-                  icon={item.icon}
-                  className="size-5 text-muted-foreground"
-                />
+                <span className="sec-icon flex size-9 items-center justify-center rounded-lg">
+                  <HugeiconsIcon icon={item.icon} className="size-5" />
+                </span>
                 <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                   {"exploring" in item ? "Exploring" : "Coming soon"}
                 </span>

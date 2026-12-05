@@ -18,7 +18,7 @@ import { publicNameFor } from "@/lib/profile"
 /** Collectives dashboard: the ones you're in, and Create a collective. */
 export default function CollectivesPage() {
   return (
-    <AppPage back={{ href: "/friends", label: "Friends" }}>
+    <AppPage back={{ href: "/friends", label: "Friends" }} accent="teal">
       {(user) => <Collectives user={user} />}
     </AppPage>
   )
@@ -35,6 +35,7 @@ function Collectives({ user }: { user: User }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle
+          icon={UserGroup03Icon}
           title="Collectives"
           description="Groups with their own page: your gaming group, your guild, your weekly table."
         />

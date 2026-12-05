@@ -196,7 +196,7 @@ export function DungeonEntityList({
             href={`/libraries/${info.collection}/new?system=${system}&dungeon=${dungeonId}`}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            New {singular}
+            Create {singular}
           </Link>
         ) : null}
       </div>
@@ -276,7 +276,7 @@ export function DungeonEntityList({
       ) : entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {entries.map((entry) => {
             const hasSheet = entry.system && entry.sheet
             const isOpen = open === entry.id
@@ -289,7 +289,7 @@ export function DungeonEntityList({
                   highlight.is(entry.id) && "ring-2 ring-primary"
                 )}
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <button
                     type="button"
                     disabled={!hasSheet}
@@ -313,7 +313,7 @@ export function DungeonEntityList({
                       <VisibilityTag value={entry.visibility} />
                     </div>
                   </button>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  <div className="flex flex-wrap gap-1 sm:shrink-0 sm:justify-end">
                     <RevealButton
                       dungeonId={dungeonId}
                       sub={info.collection as "npcs" | "creatures"}

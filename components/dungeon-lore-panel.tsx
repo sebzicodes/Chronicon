@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
 /**
  * A dungeon's lore or backstories (`dungeons/{id}/lore`, one kind), master
  * only. Tap an entry to read it in full, change who can see it, edit or
- * delete it. "New" opens the full-screen form, which comes back here.
+ * delete it. "Create" opens the full-screen form, which comes back here.
  */
 export function DungeonLorePanel({
   dungeonId,
@@ -104,7 +104,7 @@ export function DungeonLorePanel({
           href={`${base}?kind=${kind}`}
           className={buttonVariants({ variant: "outline", size: "sm" })}
         >
-          New {info.singular}
+          Create {info.singular}
         </Link>
       </div>
 
@@ -115,7 +115,7 @@ export function DungeonLorePanel({
       ) : entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">{info.empty}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {entries.map((entry) => {
             const isOpen = open === entry.id
             return (
