@@ -1,4 +1,5 @@
 import { DAY, takeSlot } from "@/lib/server/limits"
+import { openQueueSize } from "@/lib/server/moderation-admin"
 import { notifyModerators } from "@/lib/server/notify"
 import {
   fileReport,
@@ -48,7 +49,14 @@ export async function POST(request: Request) {
   if (!result.ok) return json(result.status, { error: result.error })
   if (result.minorSafety)
     await notifyModerators(
+      auth.admin.db,
       `🚨 Minor-safety report on ${path}. It's hidden until you review it at /admin/moderation.`
+    )
+  // Once, as the queue goes over 10.
+  else if (result.hidden && (await openQueueSize(auth.admin.db)) === 11)
+    await notifyModerators(
+      auth.admin.db,
+      "The moderation queue has more than 10 things waiting: /admin/moderation."
     )
   return json(200, { hidden: result.hidden })
 }

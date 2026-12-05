@@ -107,3 +107,18 @@ describe("reports (firestore.rules)", () => {
     await assertFails(setDoc(doc(as("bob"), "reports/carol_items~x"), report))
   })
 })
+
+describe("suspension (firestore.rules)", () => {
+  it("stops a suspended account messaging", async () => {
+    await seed("accountStatus/bob", { suspended: true })
+    await assertFails(
+      setDoc(doc(as("bob"), "users/alice/inbox/m"), {
+        type: "message",
+        fromUid: "bob",
+        fromName: "@bob",
+        text: "hi",
+        read: false,
+      })
+    )
+  })
+})
