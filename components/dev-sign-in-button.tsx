@@ -80,6 +80,8 @@ export function DevSignInButton() {
         experience: "experienced" as const,
         city: "Austin, TX",
         visibility: "private" as const,
+        // An adult, so the welcome step's age question doesn't come up.
+        ageBand: "18+" as const,
       }
       await saveProfileDetails(user.uid, null, {
         ...details,

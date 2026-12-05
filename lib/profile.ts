@@ -9,6 +9,7 @@ import {
   type Timestamp,
 } from "firebase/firestore"
 
+import type { AgeBand } from "@/lib/age"
 import { callApi } from "@/lib/api"
 import { db } from "@/lib/firebase"
 import { alwaysCleanError } from "@/lib/moderation/filter"
@@ -108,6 +109,12 @@ export type Profile = {
   bio: string
   tags: string[]
   visibility: ProfileVisibility
+  /** 13-17 or 18+ (lib/age.ts); null until asked. Never the date itself. */
+  ageBand: AgeBand | null
+  /** Teens: listed in the Players list too (off by default). */
+  directoryOptIn: boolean
+  /** Teens: anyone can message / invite them, not just friends. */
+  openMessages: boolean
   createdAt: Timestamp | null
 }
 
@@ -284,7 +291,7 @@ export async function saveProfileDetails(
     Profile,
     "displayName" | "username" | "experience" | "city" | "visibility"
   > &
-    Partial<Pick<Profile, "bio" | "tags" | "links">>
+    Partial<Pick<Profile, "bio" | "tags" | "links" | "ageBand">>
 ) {
   const oldUsername = previous?.username ?? ""
   // Claiming a username happens on the server (checked for format, words
@@ -303,6 +310,7 @@ export async function saveProfileDetails(
     bio: next.bio ?? previous?.bio ?? "",
     tags: next.tags ?? previous?.tags ?? [],
     links: next.links ?? previous?.links ?? [],
+    ageBand: next.ageBand ?? previous?.ageBand ?? null,
   }
   // update, not a merging set: a merge would keep links that were removed
   // (nested maps merge key by key).

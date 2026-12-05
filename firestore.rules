@@ -109,9 +109,17 @@ service cloud.firestore {
         && data.get('listed', false) == true;
     }
 
-    // Link: anyone with the link. Public: only once it's listed.
+    // Teen accounts (lib/age.ts: users/{uid}.ageBand "13-17").
+    function isTeen(uid) {
+      let ref = /databases/$(database)/documents/users/$(uid);
+      return exists(ref) && get(ref).data.get('ageBand', '') == '13-17';
+    }
+
+    // Link: anyone with the link. Public: only once it's listed. Mature
+    // content is never shown to teens, even by link.
     function isShared(data) {
-      return data.get('visibility', 'private') == 'link' || isPublicListed(data);
+      return (data.get('visibility', 'private') == 'link' || isPublicListed(data))
+        && (data.get('rating', 'general') != 'mature' || !isTeen(request.auth.uid));
     }
 
     // General / Mature (optional, general when missing). Mature content can't
@@ -235,6 +243,8 @@ service cloud.firestore {
         && request.auth.uid != resource.data.master
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'draft'])
         && request.resource.data.get('draft', false) == false
+        // Teens can't join Mature dungeons.
+        && (resource.data.get('rating', 'general') != 'mature' || !isTeen(request.auth.uid))
         && request.resource.data.players.toSet()
           == resource.data.get('players', []).toSet().union([request.auth.uid].toSet());
 
@@ -575,7 +585,13 @@ service cloud.firestore {
       function validProfile() {
         let data = request.resource.data;
         return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
-            'username', 'experience', 'city', 'links'])
+            'username', 'experience', 'city', 'links', 'ageBand', 'directoryOptIn',
+            'openMessages'])
+          // Only the band is stored, never the date of birth (lib/age.ts).
+          && (!('ageBand' in data) || data.ageBand == null
+            || data.ageBand in ['13-17', '18+'])
+          && (!('directoryOptIn' in data) || data.directoryOptIn is bool)
+          && (!('openMessages' in data) || data.openMessages is bool)
           // Links: a list of up to 10 URLs (older profiles: a platform map).
           && (!('links' in data)
             || (data.links is list && data.links.size() <= 10)
@@ -603,7 +619,10 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid && validProfile();
       allow update: if signedIn() && request.auth.uid == uid && validProfile()
         && request.resource.data.get('createdAt', null)
-          == resource.data.get('createdAt', null);
+          == resource.data.get('createdAt', null)
+        // The age band is set once.
+        && (resource.data.get('ageBand', null) == null
+          || request.resource.data.get('ageBand', null) == resource.data.ageBand);
     }
 
     // Usernames (lib/profile.ts): one doc per claimed username, holding the
@@ -667,6 +686,11 @@ service cloud.firestore {
       allow create: if signedIn()
         && !eitherBlocked(uid, request.auth.uid)
         && notSuspended()
+        // Teens: only friends message or invite them (friend requests are
+        // fine), unless they switched on openMessages.
+        && (request.resource.data.type == 'friend-request'
+          || !friendsOnly(uid)
+          || areFriendsWith(uid, request.auth.uid))
         && request.resource.data.keys().hasOnly(
           ['type', 'fromUid', 'fromName', 'text', 'dungeonId', 'dungeonName',
             'collectiveId', 'collectiveName', 'read', 'createdAt'])
@@ -708,6 +732,15 @@ service cloud.firestore {
     function notSuspended() {
       let ref = /databases/$(database)/documents/accountStatus/$(request.auth.uid);
       return !exists(ref) || get(ref).data.get('suspended', false) == false;
+    }
+
+    function friendsOnly(uid) {
+      let ref = /databases/$(database)/documents/users/$(uid);
+      return isTeen(uid) && get(ref).data.get('openMessages', false) != true;
+    }
+    function areFriendsWith(a, b) {
+      let ref = /databases/$(database)/documents/friendships/$(a < b ? a + '_' + b : b + '_' + a);
+      return exists(ref) && get(ref).data.status == 'accepted';
     }
 
     // A collective's name and description, as stamped by the server.

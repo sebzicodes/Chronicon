@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
-import type { User } from "firebase/auth"
+import { deleteUser, signOut, type User } from "firebase/auth"
 
 import { Field, inputClass, OptionList } from "@/components/form-fields"
 import { CityInput } from "@/components/city-input"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/use-profile"
+import { ageBandFor, ageOn, markUnderage } from "@/lib/age"
+import { Underage } from "@/components/underage"
+import { deleteAccountData } from "@/lib/delete-account"
+import { auth } from "@/lib/firebase"
 import { useRequireAuth } from "@/hooks/use-require-auth"
 import {
   CITY_MAX,
@@ -66,15 +70,39 @@ function WelcomeForm({
   )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Asked once (also of accounts made before it existed); only the band is
+  // kept (lib/age.ts).
+  const [dob, setDob] = useState("")
+  const needsAge = !profile?.ageBand
+  const [underage, setUnderage] = useState(false)
+
+  async function turnAway() {
+    // US COPPA: nothing is kept for anyone under 13.
+    markUnderage()
+    setUnderage(true)
+    try {
+      if (profile) await deleteAccountData(user.uid)
+      await deleteUser(user)
+    } catch {
+      await signOut(auth).catch(() => {})
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const handle = normalizeUsername(username)
+    const age = needsAge ? ageOn(dob) : null
     const problem =
+      (needsAge && age === null ? "Enter your date of birth." : null) ??
       validateUsername(handle) ??
       (experience ? null : "Pick your experience with D&D.")
     if (problem) {
       setError(problem)
+      return
+    }
+    const ageBand = needsAge ? ageBandFor(age!) : profile!.ageBand
+    if (!ageBand) {
+      await turnAway()
       return
     }
     setSaving(true)
@@ -86,6 +114,7 @@ function WelcomeForm({
         experience,
         city: city.trim(),
         visibility,
+        ageBand,
       })
       // New and beginner players get the tutorial first.
       router.replace(
@@ -99,6 +128,8 @@ function WelcomeForm({
     }
   }
 
+  if (underage) return <Underage />
+
   return (
     <div className="flex min-h-svh justify-center px-4 py-10 sm:items-center sm:px-6">
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
@@ -111,6 +142,23 @@ function WelcomeForm({
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-6">
+          {needsAge ? (
+            <Field
+              label="Date of birth"
+              htmlFor="dob"
+              hint="Chronicon is for ages 13 and up. We only keep whether you're under or over 18, never the date."
+            >
+              <input
+                id="dob"
+                type="date"
+                required
+                value={dob}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDob(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          ) : null}
           <Field
             label="Username"
             htmlFor="username"

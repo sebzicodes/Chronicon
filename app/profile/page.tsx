@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import { multiFactor, signOut, updateProfile, type User } from "firebase/auth"
-import { doc, serverTimestamp, setDoc } from "firebase/firestore"
+import { doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
 
@@ -427,8 +427,63 @@ function PrivacyCard({
         selected={current}
         onSelect={(id) => choose(id as ProfileVisibility)}
       />
+      {profile?.ageBand === "13-17" ? (
+        <TeenSettings user={user} profile={profile} onError={setError} />
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </section>
+  )
+}
+
+/**
+ * Under 18 (lib/age.ts): out of the Players list and messageable only by
+ * friends unless they switch these on. Their city is never shown publicly
+ * either way. See documentation/moderation.md, "Teen protections".
+ */
+function TeenSettings({
+  user,
+  profile,
+  onError,
+}: {
+  user: User
+  profile: Profile
+  onError: (message: string | null) => void
+}) {
+  async function set(field: "directoryOptIn" | "openMessages", value: boolean) {
+    onError(null)
+    try {
+      await updateDoc(doc(db, "users", user.uid), { [field]: value })
+      if (field === "directoryOptIn")
+        await syncDirectory(user.uid, { visibility: profile.visibility })
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Couldn't save.")
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <p className="text-xs text-muted-foreground">
+        Because you&apos;re under 18, your city is never shown to others, and
+        these are off unless you turn them on:
+      </p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={profile.directoryOptIn}
+          onChange={(e) => set("directoryOptIn", e.target.checked)}
+          className="size-4"
+        />
+        Show me in the Players list (needs a public profile)
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={profile.openMessages}
+          onChange={(e) => set("openMessages", e.target.checked)}
+          className="size-4"
+        />
+        Let anyone message or invite me (not just friends)
+      </label>
+    </div>
   )
 }
 

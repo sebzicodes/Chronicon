@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { doc, onSnapshot, type Timestamp } from "firebase/firestore"
 
+import { readAgeBand } from "@/lib/age"
 import { db } from "@/lib/firebase"
 import {
   readExperience,
@@ -44,6 +45,9 @@ export function useProfile(uid: string) {
                 bio: (data.bio as string) ?? "",
                 tags: (data.tags as string[]) ?? [],
                 visibility: readProfileVisibility(data.visibility),
+                ageBand: readAgeBand(data.ageBand),
+                directoryOptIn: data.directoryOptIn === true,
+                openMessages: data.openMessages === true,
                 createdAt: (data.createdAt as Timestamp | undefined) ?? null,
               }
             : null,

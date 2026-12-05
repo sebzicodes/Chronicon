@@ -242,3 +242,24 @@ CyberTipline. Don't just delete it.
    number).
 5. If law enforcement asks for the evidence, it's in Firestore at
    `evidence/` (Firebase console). Don't hand it to anyone else.
+
+## Teen protections
+
+Chronicon is **13+** (US COPPA). `/welcome` asks for a date of birth once
+(accounts made before it existed are sent back to answer it). Only the band
+is stored (`users/{uid}.ageBand`: `13-17` or `18+`, `lib/age.ts`), never
+the date, and it can't be changed afterwards (rules). Under 13: any profile
+data is deleted (`deleteAccountData`), the sign-in is deleted, nothing is
+kept, and sign-up shows "Chronicon is for ages 13 and up" on that device
+from then on (`localStorage chronicon.underage`, `components/underage.tsx`).
+
+For **13–17** accounts:
+
+- City is never shown publicly (the directory listing leaves it out).
+- Out of the Players list and search unless they switch on "Show me in the
+  Players list" (`directoryOptIn`) on their profile (and are public).
+- Only friends can message or invite them (friend requests are fine),
+  unless they switch on "Let anyone message or invite me" (`openMessages`).
+  Enforced in the inbox rules (`friendsOnly`, `areFriendsWith`).
+- Mature content is never shown to them, even by Link (`isShared` checks
+  `isTeen`), and they can't join a Mature dungeon.
