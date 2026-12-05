@@ -48,7 +48,7 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  --background: oklch(0.972 0.005 75);
   --foreground: oklch(0.148 0.004 228.8);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.148 0.004 228.8);
@@ -63,8 +63,8 @@
   --accent: oklch(0.553 0.195 38.402);
   --accent-foreground: oklch(0.98 0.016 73.684);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.925 0.005 214.3);
-  --input: oklch(0.925 0.005 214.3);
+  --border: oklch(0.9 0.006 75);
+  --input: oklch(0.9 0.006 75);
   --ring: oklch(0.723 0.014 214.4);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
@@ -83,9 +83,9 @@
 }
 
 .dark {
-  --background: oklch(0.148 0.004 228.8);
+  --background: oklch(0.13 0.004 228.8);
   --foreground: oklch(0.987 0.002 197.1);
-  --card: oklch(0.218 0.008 223.9);
+  --card: oklch(0.21 0.008 223.9);
   --card-foreground: oklch(0.987 0.002 197.1);
   --popover: oklch(0.218 0.008 223.9);
   --popover-foreground: oklch(0.987 0.002 197.1);
@@ -204,4 +204,147 @@
 .dark .rarity-mythical.rarity-tag {
   border-color: oklch(1 0 0 / 70%);
   box-shadow: 0 0 6px oklch(1 0 0 / 40%);
+}
+
+/*
+ * Section accents (lib/accents.ts). `accent-{name}` sets `--sec` (the hue)
+ * and `--sec-ink` (readable on cards, lighter in dark mode). Without an
+ * accent class the helpers fall back to the brand orange.
+ */
+:where(.sec-card, .sec-section, .sec-group) {
+  --sec: var(--primary);
+  --sec-ink: var(--primary);
+}
+.accent-ember {
+  --sec: oklch(0.66 0.18 42);
+  --sec-ink: oklch(0.55 0.17 40);
+}
+.accent-gold {
+  --sec: oklch(0.78 0.15 82);
+  --sec-ink: oklch(0.56 0.12 75);
+}
+.accent-moss {
+  --sec: oklch(0.68 0.15 145);
+  --sec-ink: oklch(0.5 0.13 145);
+}
+.accent-teal {
+  --sec: oklch(0.7 0.11 190);
+  --sec-ink: oklch(0.5 0.09 195);
+}
+.accent-sky {
+  --sec: oklch(0.66 0.14 245);
+  --sec-ink: oklch(0.5 0.15 250);
+}
+.accent-indigo {
+  --sec: oklch(0.6 0.17 275);
+  --sec-ink: oklch(0.48 0.18 275);
+}
+.accent-arcane {
+  --sec: oklch(0.62 0.2 310);
+  --sec-ink: oklch(0.5 0.2 310);
+}
+.accent-rose {
+  --sec: oklch(0.66 0.18 10);
+  --sec-ink: oklch(0.54 0.18 12);
+}
+.dark .accent-ember {
+  --sec-ink: oklch(0.78 0.14 50);
+}
+.dark .accent-gold {
+  --sec-ink: oklch(0.85 0.13 85);
+}
+.dark .accent-moss {
+  --sec-ink: oklch(0.8 0.14 145);
+}
+.dark .accent-teal {
+  --sec-ink: oklch(0.82 0.1 190);
+}
+.dark .accent-sky {
+  --sec-ink: oklch(0.8 0.11 245);
+}
+.dark .accent-indigo {
+  --sec-ink: oklch(0.78 0.12 275);
+}
+.dark .accent-arcane {
+  --sec-ink: oklch(0.8 0.14 310);
+}
+.dark .accent-rose {
+  --sec-ink: oklch(0.8 0.13 10);
+}
+.dark :where(.sec-card, .sec-section, .sec-group):not([class*="accent-"]) {
+  --sec-ink: oklch(0.75 0.16 45);
+}
+
+/* Tinted icon square. */
+.sec-icon {
+  background: color-mix(in oklch, var(--sec) 16%, transparent);
+  color: var(--sec-ink);
+}
+/* Solid accent strip (top of a tile, side of a group heading). */
+.sec-bar {
+  background: var(--sec);
+}
+
+/* Cards lifted off the page, with an accent glow on hover. */
+.sec-card,
+.sec-section {
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 5%),
+    0 4px 12px -6px oklch(0 0 0 / 10%);
+}
+.dark .sec-card,
+.dark .sec-section {
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 40%),
+    0 6px 16px -8px oklch(0 0 0 / 60%);
+}
+a.sec-card {
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+a.sec-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklch, var(--sec) 50%, var(--border));
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 5%),
+    0 12px 28px -10px color-mix(in oklch, var(--sec) 55%, transparent);
+}
+
+/* An open lobby section: accent edge and a tinted header. */
+.sec-section[data-open="true"] {
+  border-color: color-mix(in oklch, var(--sec) 45%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--sec),
+    0 1px 2px oklch(0 0 0 / 5%),
+    0 10px 24px -12px color-mix(in oklch, var(--sec) 45%, transparent);
+}
+.sec-section[data-open="true"] > h2 > button {
+  background: color-mix(in oklch, var(--sec) 7%, transparent);
+}
+.sec-section[data-open="true"] > div {
+  border-color: color-mix(in oklch, var(--sec) 30%, var(--border));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.sec-card,
+  a.sec-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* A panel with an accent stripe along its top edge (follows the corners). */
+.sec-section.sec-top {
+  box-shadow:
+    inset 0 3px 0 var(--sec),
+    0 1px 2px oklch(0 0 0 / 5%),
+    0 4px 12px -6px oklch(0 0 0 / 10%);
+}
+.dark .sec-section.sec-top {
+  box-shadow:
+    inset 0 3px 0 var(--sec),
+    0 1px 2px oklch(0 0 0 / 40%),
+    0 6px 16px -8px oklch(0 0 0 / 60%);
 }

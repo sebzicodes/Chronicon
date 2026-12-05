@@ -44,7 +44,7 @@ function Collectives({ user }: { user: User }) {
       </div>
 
       {creating ? (
-        <section className="rounded-xl border border-border bg-card p-6">
+        <section className="sec-section sec-top rounded-xl border border-border bg-card p-6">
           <h2 className="mb-4 font-heading text-lg font-semibold">
             New collective
           </h2>
@@ -116,10 +116,12 @@ function CollectiveGrid({
         <li key={c.id}>
           <Link
             href={`/collectives/${c.id}`}
-            className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:bg-muted"
+            className="sec-card sec-section sec-top accent-teal flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5"
           >
             <div className="flex items-center gap-2">
-              <HugeiconsIcon icon={UserGroup03Icon} className="size-5" />
+              <span className="sec-icon flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <HugeiconsIcon icon={UserGroup03Icon} className="size-4" />
+              </span>
               <p className="font-heading font-semibold">{c.name}</p>
             </div>
             {c.description ? (

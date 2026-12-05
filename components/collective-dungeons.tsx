@@ -50,7 +50,7 @@ export function CollectiveDungeons({
   }, [dungeons, isMember, user.uid, collective.id, me])
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-ember flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <div>
         <h2 className="font-heading text-lg font-semibold">Dungeons</h2>
         <p className="text-sm text-muted-foreground">

@@ -113,7 +113,7 @@ function ProfileDashboard({ user }: { user: User }) {
           onDone={() => setEditing(false)}
         />
       ) : (
-        <section className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground">
+        <section className="sec-section sec-top flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground">
           <div>
             <h2 className="text-sm font-semibold">Bio</h2>
             {profile?.bio ? (
@@ -240,7 +240,7 @@ function ProfileForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground"
+      className="sec-section sec-top flex flex-col gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground"
     >
       <div className="flex flex-col gap-1.5">
         <label htmlFor="displayName" className="text-sm font-medium">
@@ -414,7 +414,7 @@ function PrivacyCard({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-indigo flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <div>
         <h2 className="text-sm font-semibold">Profile privacy</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -501,7 +501,7 @@ function TwoFactorCard({ user }: { user: User }) {
   const exempt = isTwoFactorExempt(user)
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-moss flex flex-col gap-3 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <div>
         <h2 className="text-sm font-semibold">Two-factor authentication</h2>
         <p className="mt-1 text-sm text-muted-foreground">

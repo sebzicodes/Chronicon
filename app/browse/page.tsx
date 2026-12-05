@@ -3,6 +3,7 @@
 import { AppPage, PageTitle } from "@/components/app-page"
 import { BROWSE_ICONS } from "@/components/browse-icons"
 import { SectionCard } from "@/components/section-card"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { PUBLIC_CATEGORIES } from "@/lib/public-listings"
 
 /**
@@ -26,6 +27,7 @@ export default function BrowsePage() {
                 title={c.title}
                 body={c.body}
                 href={`/browse/${c.id}`}
+                accent={CONTENT_ACCENTS[c.id]}
               />
             ))}
           </section>

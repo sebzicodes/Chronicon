@@ -12,7 +12,7 @@ export function ProfileCollectives({ uid, me }: { uid: string; me: string }) {
   const list = useProfileCollectives(uid, me)
   if (!list || list.length === 0) return null
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-teal flex flex-col gap-3 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <h2 className="text-sm font-semibold">Collectives</h2>
       <ul className="flex flex-wrap gap-2">
         {list.map(({ collective, mutual }) => (

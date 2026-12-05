@@ -64,7 +64,7 @@ function Chats({ user }: { user: User }) {
         title="Messaging Lounge"
         description="Talk with your party between sessions."
       />
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="sec-section sec-top accent-sky rounded-xl border border-border bg-card p-4">
         <NotificationsToggle uid={user.uid} />
       </section>
       {chats?.error ? (
@@ -82,7 +82,7 @@ function Chats({ user }: { user: User }) {
           to start talking.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="sec-section flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
           {rows.map(({ uid, name, chat }) => (
             <li key={uid}>
               <Link

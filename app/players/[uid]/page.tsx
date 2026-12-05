@@ -115,7 +115,7 @@ function PlayerProfile({ user }: { user: User }) {
       </section>
 
       {entry ? (
-        <section className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground">
+        <section className="sec-section sec-top flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground">
           <div>
             <h2 className="text-sm font-semibold">Bio</h2>
             <p className="mt-2 text-sm whitespace-pre-wrap">
@@ -159,7 +159,7 @@ function PlayerProfile({ user }: { user: User }) {
       <ProfileCollectives uid={uid} me={user.uid} />
 
       {friendship?.status === "accepted" ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
+        <section className="sec-section sec-top accent-sky flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
           <h2 className="text-sm font-semibold">Send a message</h2>
           <ComposeMessage from={me} to={{ uid, name }} onDone={() => {}} />
         </section>

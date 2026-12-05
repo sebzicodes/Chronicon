@@ -3,6 +3,7 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
+import { accentClass, type Accent } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
 /**
@@ -18,6 +19,7 @@ export function AccordionSection({
   count,
   open,
   onToggle,
+  accent,
   children,
 }: {
   id: string
@@ -29,13 +31,19 @@ export function AccordionSection({
   count?: number | null
   open: boolean
   onToggle: () => void
+  /** Section color (lib/accents.ts); brand orange when omitted. */
+  accent?: Accent
   children: React.ReactNode
 }) {
   const bodyId = `${id}-body`
   return (
     <section
       id={id}
-      className="scroll-mt-6 rounded-xl border border-border bg-card text-card-foreground"
+      data-open={open}
+      className={cn(
+        "sec-section scroll-mt-6 rounded-xl border border-border bg-card text-card-foreground transition-shadow",
+        accentClass(accent)
+      )}
     >
       <h2>
         <button
@@ -43,9 +51,12 @@ export function AccordionSection({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={onToggle}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-5"
+          className={cn(
+            "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-5",
+            open ? "rounded-t-xl" : "rounded-xl"
+          )}
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <span className="sec-icon flex size-8 shrink-0 items-center justify-center rounded-lg">
             <HugeiconsIcon icon={icon} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">

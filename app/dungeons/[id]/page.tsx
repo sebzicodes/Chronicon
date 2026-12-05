@@ -493,6 +493,7 @@ function DungeonLobby() {
                 >
                   <AccordionSection
                     {...section("story")}
+                    accent="ember"
                     icon={BookOpen01Icon}
                     title="Story"
                     summary={`What the players know · World story · Gear for sale · ${powerLabel}`}
@@ -530,6 +531,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("lore")}
+                    accent="arcane"
                     icon={Scroll01Icon}
                     title="Lore"
                     summary="History, places, legends and rumors"
@@ -544,6 +546,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("items")}
+                    accent="gold"
                     icon={Package01Icon}
                     title="Items & gear"
                     summary="Items, equipment, technology and artifacts"
@@ -553,6 +556,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("maps")}
+                    accent="sky"
                     icon={MapsIcon}
                     title="Maps"
                     summary="The world, its regions and every place to explore"
@@ -579,6 +583,7 @@ function DungeonLobby() {
                 >
                   <AccordionSection
                     {...section("npcs")}
+                    accent="teal"
                     icon={MaskTheaterIcon}
                     title="NPCs"
                     summary="The people who live here"
@@ -597,6 +602,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("backstory")}
+                    accent="rose"
                     icon={QuillWrite01Icon}
                     title="Backstories"
                     summary="Who the people of this world were before the story"
@@ -611,6 +617,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("creatures")}
+                    accent="moss"
                     icon={MonsterIcon}
                     title="Creatures"
                     summary="What lurks in the dark"
@@ -634,6 +641,7 @@ function DungeonLobby() {
                 <SectionGroup title="The story">
                   <AccordionSection
                     {...section("story")}
+                    accent="ember"
                     icon={BookOpen01Icon}
                     title="The story so far"
                     summary="What your characters know as they arrive"
@@ -652,6 +660,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("know")}
+                    accent="arcane"
                     icon={Scroll01Icon}
                     title="What you know"
                     summary="Lore, people and creatures your characters have learned of"
@@ -664,6 +673,7 @@ function DungeonLobby() {
                   </AccordionSection>
                   <AccordionSection
                     {...section("maps")}
+                    accent="sky"
                     icon={MapsIcon}
                     title="Maps"
                     summary="The maps your DM has shared"
@@ -680,6 +690,7 @@ function DungeonLobby() {
                   {isPlayer ? (
                     <AccordionSection
                       {...section("your-character")}
+                      accent="indigo"
                       icon={Sword01Icon}
                       title="Your character"
                       summary="Who you're playing in this dungeon"
@@ -696,6 +707,7 @@ function DungeonLobby() {
                   ) : null}
                   <AccordionSection
                     {...section("have")}
+                    accent="gold"
                     icon={Package01Icon}
                     title="What you have"
                     summary="Gear in this world and items you've been given"
@@ -767,11 +779,19 @@ function SectionGroup({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="px-1">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          {title}
-        </h2>
-        {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      <div className="sec-group flex items-stretch gap-3 px-1">
+        <span aria-hidden className="sec-bar w-1 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-3">
+            <h2 className="font-heading text-sm font-semibold tracking-wider uppercase">
+              {title}
+            </h2>
+            <span aria-hidden className="h-px flex-1 bg-border" />
+          </div>
+          {note ? (
+            <p className="text-xs text-muted-foreground">{note}</p>
+          ) : null}
+        </div>
       </div>
       {children}
     </div>
@@ -820,11 +840,11 @@ function Lobby({
   return (
     <section
       id="lobby"
-      className="flex scroll-mt-6 flex-col gap-5 rounded-xl border border-primary/40 bg-primary/5 p-5 sm:p-6"
+      className="sec-section flex scroll-mt-6 flex-col gap-5 rounded-xl border border-primary/40 bg-primary/5 p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+          <div className="sec-icon flex size-9 items-center justify-center rounded-lg">
             <HugeiconsIcon icon={UserGroupIcon} className="size-5" />
           </div>
           <div>

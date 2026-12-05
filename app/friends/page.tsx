@@ -33,12 +33,14 @@ const sections = [
     body: "Talk with your party between sessions.",
     icon: BubbleChatIcon,
     href: "/chat",
+    accent: "sky",
   },
   {
     title: "Collectives",
     body: "Groups with their own page: your gaming group, guild or weekly table.",
     icon: UserGroup03Icon,
     href: "/collectives",
+    accent: "teal",
   },
   {
     title: "Share",
@@ -77,9 +79,9 @@ function Friends({ user }: { user: User }) {
         title="Friends"
         description="Your party, your table, your people."
       />
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <section className="sec-section accent-teal flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+          <div className="sec-icon flex size-9 items-center justify-center rounded-lg">
             <HugeiconsIcon icon={UserGroupIcon} className="size-5" />
           </div>
           <div>
@@ -97,9 +99,9 @@ function Friends({ user }: { user: User }) {
         </div>
         <FriendsList user={user} name={name} />
       </section>
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <section className="sec-section accent-sky flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+          <div className="sec-icon flex size-9 items-center justify-center rounded-lg">
             <HugeiconsIcon icon={UserMultipleIcon} className="size-5" />
           </div>
           <div>
@@ -117,9 +119,9 @@ function Friends({ user }: { user: User }) {
           <PlayerDirectoryLocked />
         )}
       </section>
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <section className="sec-section accent-indigo flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+          <div className="sec-icon flex size-9 items-center justify-center rounded-lg">
             <HugeiconsIcon icon={Search01Icon} className="size-5" />
           </div>
           <div>
