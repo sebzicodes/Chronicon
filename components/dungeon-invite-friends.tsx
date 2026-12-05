@@ -6,6 +6,7 @@ import type { User } from "firebase/auth"
 
 import { FriendsList } from "@/components/friends-list"
 import { Button } from "@/components/ui/button"
+import { ensureNamesChecked } from "@/lib/api"
 import { useProfile } from "@/hooks/use-profile"
 import { sendToInbox } from "@/lib/inbox"
 import { publicNameFor } from "@/lib/profile"
@@ -41,6 +42,9 @@ export function DungeonInviteFriends({
   async function invite(friend: { uid: string; name: string }) {
     setSent((prev) => ({ ...prev, [friend.uid]: "sending" }))
     try {
+      // Invites carry the dungeon's name: the server checks it first
+      // (firestore.rules require its stamp).
+      await ensureNamesChecked("dungeons", dungeonId)
       await sendToInbox({ uid: user.uid, name }, friend.uid, {
         type: "dungeon-invite",
         text: `${name} invited you to play in ${dungeonName}.`,

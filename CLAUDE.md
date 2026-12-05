@@ -43,6 +43,9 @@ The project is very early — most of the above is still unbuilt (see "Current s
 app/                  Next.js App Router
   api/cron/cleanup-unfinished/route.ts  Daily (vercel.json cron, CRON_SECRET): deletes unfinished sign-ins >2 days old made after the rules gate, with no profile (?dryRun=1 lists them)
   api/moderation/publish/route.ts  The only way content gets `listed` (shown publicly): checks the doc server-side (lib/server/publish.ts), rate-limited, see documentation/moderation.md
+  api/moderation/check-names/route.ts  Stamps checkedNames on a dungeon/character/collective after the always-clean check (invites and party joins need it)
+  api/profile/username/route.ts  The only way to claim a username (format, words, availability)
+  api/profile/directory/route.ts  Rebuilds your public directory listing server-side (clean bio/tags/links only)
   api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
   api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
   admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
@@ -148,6 +151,9 @@ components/
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
+  server/clean-fields.ts  Always-clean fields: checkNames (checkedNames stamp), claimUsername, syncDirectoryEntry (shared with scripts/backfill-names.ts)
+  server/route-auth.ts    requireUser (ID token → uid + admin), json, readBody for API routes
+  api.ts              callApi (signed-in calls to our routes), ensureNamesChecked
   server/publish.ts   Server side of the listed gate (shared with scripts/backfill-moderation.ts): load doc, decide(), write listed + moderation; rate limit, account standing
   moderation/         Content safeguards (documentation/moderation.md): words.ts (every word list), filter.ts (checkText → flagged/restricted/watch/clean, alwaysCleanError), extract.ts (every user-facing string in a doc, fingerprintText), publishing.ts (listed gate: ratings, PUBLISHABLE kinds, decide()), client.ts (requestPublish, contentHash); tests in *.test.ts (npm test), rules tests in tests/rules (npm run test:rules)
   dungeon-options.ts  Dungeon type option list for the wizard

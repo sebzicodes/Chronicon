@@ -20,6 +20,8 @@ import {
 import { useWizardHistory, WizardFrame } from "@/components/wizard-frame"
 import type { OwnedEntity } from "@/hooks/use-library"
 import { addEntityToDungeon, setPartyCharacter } from "@/lib/entity-actions"
+import { ensureNamesChecked } from "@/lib/api"
+import { alwaysCleanError } from "@/lib/moderation/filter"
 import { auth, db } from "@/lib/firebase"
 import {
   DUNGEON_TYPES,
@@ -154,6 +156,9 @@ export function CreateDungeonWizard({
   function validateStep(): string | null {
     if (step === "name" && !draft.name.trim())
       return "Give your dungeon a name."
+    // Dungeon names show up in invites: always clean (lib/moderation).
+    if (step === "name" && alwaysCleanError(draft.name))
+      return "That name contains words that aren't allowed here. Please choose another."
     if (step === "type" && !draft.type) return "Pick a type of dungeon."
     if (step === "system" && !draft.system) return "Pick a rule system."
     if (step === "items" && itemUnsaved)
@@ -231,6 +236,8 @@ export function CreateDungeonWizard({
           powerSystem: draft.powerSystem.trim(),
         })
       )
+      // Stamp the name as checked, so invites can carry it.
+      await ensureNamesChecked("dungeons", ref.id).catch(() => {})
 
       // Items live in a subcollection; write them all in one batch now that
       // the dungeon (and so its master) exists for the rules to check.

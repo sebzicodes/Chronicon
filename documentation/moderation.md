@@ -116,3 +116,31 @@ goes live.
 on the emulator with a throwaway `demo-chronicon` project). If an emulator
 is already running on port 8080:
 `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node --test tests/rules/*.test.ts`.
+
+## Always-clean fields
+
+Some text is seen by others whatever the privacy setting, so explicit words
+and slurs are refused outright (`alwaysCleanError`), in the forms and again
+on the server (`lib/server/clean-fields.ts`):
+
+- **Usernames**: claimed only through `POST /api/profile/username` (format,
+  words, availability; it also points `handles/{uid}` at the new name and
+  releases the old claim). Clients can't create `usernames/{name}`.
+- **Public profiles**: the directory is written only by
+  `POST /api/profile/directory`, which rebuilds the listing from
+  `users/{uid}` after checking the username, bio, tags and links (and
+  unlists the profile if they fail). Clients can only delete their own
+  listing. Teen accounts and suspended accounts are left out.
+- **Dungeon, character and collective names** (and a collective's
+  description): `POST /api/moderation/check-names { kind, id }` stamps
+  `checkedNames` (server-only) with the exact text it checked. The rules
+  require a matching stamp for dungeon invites (`dungeonName` must be the
+  real name), collective invites, invitees opening a collective, and party
+  joins (the character's name). `lib/api.ts` `ensureNamesChecked()` is
+  called after creating or renaming, before inviting, and inside
+  `setPartyCharacter()`.
+- Display names (private, shown only to you) are checked in the form.
+
+Backfill: `node --env-file=.env.local scripts/backfill-names.ts --dry-run`
+(then without) stamps existing names and rebuilds public listings; it
+reports usernames that would fail instead of changing them.

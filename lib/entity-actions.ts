@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore"
 
 import { ENTITY_KINDS, type EntityKind, type Sheet } from "@/lib/entities"
+import { ensureNamesChecked } from "@/lib/api"
 import { db } from "@/lib/firebase"
 import type { SystemId } from "@/lib/systems"
 import type { Visibility } from "@/lib/visibility"
@@ -81,11 +82,14 @@ export async function addEntityToDungeon(
  * Sets the signed-in user's character in a dungeon they've joined or run
  * (`dungeons/{id}/party/{uid}`). A snapshot, so the master can read it.
  */
-export function setPartyCharacter(
+export async function setPartyCharacter(
   user: User,
   character: EntityRef,
   dungeonId: string
 ) {
+  // Party names are seen by the whole table: the server checks the
+  // character's name first (firestore.rules require its stamp).
+  await ensureNamesChecked("characters", character.id)
   return setDoc(doc(db, "dungeons", dungeonId, "party", user.uid), {
     characterId: character.id,
     name: character.name,

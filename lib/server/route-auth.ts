@@ -1,0 +1,34 @@
+import "server-only"
+
+import { getAdmin } from "@/lib/server/firebase-admin"
+
+export function json(status: number, body: Record<string, unknown>) {
+  return Response.json(body, { status })
+}
+
+/**
+ * For API routes called by the signed-in app: firebase-admin plus the
+ * caller's uid from their ID token (Authorization: Bearer …), or the error
+ * response to return.
+ */
+export async function requireUser(request: Request) {
+  const admin = getAdmin()
+  if (!admin)
+    return {
+      error: json(503, { error: "This isn't switched on on this server." }),
+    }
+  const token = request.headers.get("authorization")?.replace(/^Bearer /, "")
+  const decoded = token
+    ? await admin.auth.verifyIdToken(token).catch(() => null)
+    : null
+  if (!decoded) return { error: json(401, { error: "Sign in first." }) }
+  return { admin, uid: decoded.uid, token: decoded }
+}
+
+/** The JSON body, or null. */
+export async function readBody(request: Request) {
+  return (await request.json().catch(() => null)) as Record<
+    string,
+    unknown
+  > | null
+}
