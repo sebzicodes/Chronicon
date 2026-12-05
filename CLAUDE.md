@@ -46,6 +46,8 @@ app/                  Next.js App Router
   api/moderation/check-names/route.ts  Stamps checkedNames on a dungeon/character/collective after the always-clean check (invites and party joins need it)
   api/profile/username/route.ts  The only way to claim a username (format, words, availability)
   api/profile/directory/route.ts  Rebuilds your public directory listing server-side (clean bio/tags/links only)
+  api/reports/route.ts  Report something (one per person per thing); hides it at 3 reporters or 1 minor-safety report
+  api/blocks/route.ts   Block / unblock someone (server-written; rules enforce it)
   api/support/route.ts  Server route: "Can't get in?" request (password checked) → supportRequests/{uid} + a note in each admin's inbox
   api/admin/support/route.ts  Admins only (ID token + lib/admins.ts): list open requests, approve (remove 2FA + backup codes) or dismiss
   admin/support/page.tsx  Admin page: Support requests (Settings → Admin)
@@ -130,6 +132,8 @@ components/
   public-listing.tsx        PublicListing (search + filters + cards with View / Save to my library, used by /browse/[category]) and PlayerMadeSection (the "Player-made …" listing at the bottom of every library page, others' public entries only)
   save-copy.tsx             On someone else's shared item/character/NPC/creature/lore/backstory page: who made it + "Save a copy to my library" (private copy)
   browse-icons.ts           Icon per Browse category
+  report-button.tsx         Report (reason + note → /api/reports) on others' public things, profiles, photos, posts, chat messages
+  block-button.tsx          Block / Unblock (profiles, chats) + BlockedList (Settings)
   reveal.tsx                RevealButton (DM's Reveal / Hide), RevealTag, NewRevealTag (players)
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
@@ -152,6 +156,10 @@ components/
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
   server/clean-fields.ts  Always-clean fields: checkNames (checkedNames stamp), claimUsername, syncDirectoryEntry (shared with scripts/backfill-names.ts)
+  server/reports.ts       fileReport + hideTarget (unlist + hold, move posts/messages/photos to heldContent, directoryHold)
+  server/blocks.ts        setBlocked (blocks doc, ends friendship, directory hiddenFrom), blockedBy
+  server/notify.ts        notifyModerators: admin inbox note + Discord webhook (DISCORD_WEBHOOK_URL, off until set)
+  server/limits.ts        takeSlot: per-account rate-limit counters (rateLimits/{uid}_{name})
   server/route-auth.ts    requireUser (ID token → uid + admin), json, readBody for API routes
   api.ts              callApi (signed-in calls to our routes), ensureNamesChecked
   server/publish.ts   Server side of the listed gate (shared with scripts/backfill-moderation.ts): load doc, decide(), write listed + moderation; rate limit, account standing

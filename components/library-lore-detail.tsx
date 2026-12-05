@@ -17,6 +17,7 @@ import {
 import { Tag, selectClass } from "@/components/form-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityControl } from "@/components/visibility"
+import { ReportButton } from "@/components/report-button"
 import { SaveCopy } from "@/components/save-copy"
 import { useDungeonRefs } from "@/hooks/use-library"
 import { LORE_KINDS } from "@/lib/dungeon-lore"
@@ -142,18 +143,21 @@ export function LibraryLoreDetail({
       {isOwner ? (
         <AddToDungeon user={user} entry={entry} />
       ) : (
-        <SaveCopy
-          uid={user.uid}
-          owner={entry.owner}
-          collectionName="lore"
-          fields={{
-            kind: entry.kind,
-            title: entry.title,
-            body: entry.body,
-            rating: entry.rating,
-          }}
-          hrefBase={href}
-        />
+        <div className="flex flex-col gap-2">
+          <SaveCopy
+            uid={user.uid}
+            owner={entry.owner}
+            collectionName="lore"
+            fields={{
+              kind: entry.kind,
+              title: entry.title,
+              body: entry.body,
+              rating: entry.rating,
+            }}
+            hrefBase={href}
+          />
+          <ReportButton kind="content" path={`lore/${id}`} />
+        </div>
       )}
     </div>
   )

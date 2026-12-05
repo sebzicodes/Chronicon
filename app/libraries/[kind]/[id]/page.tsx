@@ -10,6 +10,7 @@ import { AppPage } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
 import { VisibilityControl } from "@/components/visibility"
+import { ReportButton } from "@/components/report-button"
 import { SaveCopy } from "@/components/save-copy"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { UseInDungeon } from "@/components/use-in-dungeon"
@@ -163,20 +164,23 @@ function EntityDetail({
       {isOwner ? (
         <CompatibleDungeons user={user} info={info} entity={entity} />
       ) : (
-        <SaveCopy
-          uid={user.uid}
-          owner={entity.owner}
-          collectionName={info.collection}
-          fields={{
-            rating: entity.rating,
-            system: entity.system,
-            name: entity.name,
-            sheet: entity.sheet,
-            details: entity.details,
-            ...(entity.world ? { world: entity.world } : {}),
-          }}
-          hrefBase={`/libraries/${info.collection}`}
-        />
+        <div className="flex flex-col gap-2">
+          <SaveCopy
+            uid={user.uid}
+            owner={entity.owner}
+            collectionName={info.collection}
+            fields={{
+              rating: entity.rating,
+              system: entity.system,
+              name: entity.name,
+              sheet: entity.sheet,
+              details: entity.details,
+              ...(entity.world ? { world: entity.world } : {}),
+            }}
+            hrefBase={`/libraries/${info.collection}`}
+          />
+          <ReportButton kind="content" path={`${info.collection}/${id}`} />
+        </div>
       )}
     </div>
   )

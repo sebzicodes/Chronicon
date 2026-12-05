@@ -144,3 +144,48 @@ on the server (`lib/server/clean-fields.ts`):
 Backfill: `node --env-file=.env.local scripts/backfill-names.ts --dry-run`
 (then without) stamps existing names and rebuilds public listings; it
 reports usernames that would fail instead of changing them.
+
+## Reports
+
+A **Report** button (`components/report-button.tsx`) sits on everything
+someone else made and others can see: public items, characters/NPCs/
+creatures, maps, lore, shared dungeons, collectives and their posts,
+profiles and profile pictures, and chat messages (tap one of their messages).
+Reasons: sexual, hateful, harassment, spam, a child's safety, other, plus an
+optional note.
+
+`POST /api/reports` (`lib/server/reports.ts`, 30 a day per account) stores
+`reports/{reporter}_{path with ~}`: one per person per thing (reporting
+again updates it). Rules let clients create only their own report and never
+read or edit any. When **3 different people** have open reports on a thing,
+or **1** says "a child's safety", it's hidden:
+
+| Kind | Hidden by |
+| --- | --- |
+| Public content / dungeon entry | `listed: false`, `moderation.status: "flagged"`, `hold: true` (edits can't relist it) |
+| Profile | Removed from the directory, `accountStatus/{uid}.directoryHold` |
+| Profile picture | Taken off `handles/{uid}` (kept in `heldContent`), `accountStatus.photoHold` blocks a new one |
+| Collective post / chat message | Moved to `heldContent/{path}` |
+
+There's no image scanning: reports are the safety net for profile pictures
+(the only uploads). A child's-safety report also alerts the moderator
+(`notifyModerators`).
+
+## Blocking
+
+`POST /api/blocks { uid, block }` (`lib/server/blocks.ts`) writes
+`blocks/{blocker}_{blocked}` (server-only), ends their friendship, and adds
+them to the blocker's directory listing's `hiddenFrom`. The rules then
+refuse, in either direction: inbox messages, friend requests and invites,
+new chats and chat messages. The blocked person can't open the blocker's
+listing (`get` on `directory`). Directory **lists** can't be filtered per
+reader by rules, so the Players list and search skip listings whose
+`hiddenFrom` includes you. Block / Unblock is on profiles and in chats;
+Settings lists everyone you've blocked.
+
+## Alerts
+
+`lib/server/notify.ts` `notifyModerators(text)`: a note in each admin's
+Chronicon inbox, plus a Discord message once `DISCORD_WEBHOOK_URL` is set in
+Vercel (Discord: Server Settings → Integrations → Webhooks → New Webhook →
+Copy Webhook URL). Sent for child's-safety reports.

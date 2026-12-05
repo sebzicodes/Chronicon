@@ -13,6 +13,7 @@ import {
   type Firestore,
 } from "firebase-admin/firestore"
 
+import { HOUR, takeSlot } from "./limits.ts"
 import { fingerprintText, type ContentKind } from "../moderation/extract.ts"
 import {
   DUNGEON_ENTRY_COLLECTIONS,
@@ -170,21 +171,8 @@ export const PUBLISH_LIMIT_PER_HOUR = 30
  * Counts a publish against the hourly limit (rateLimits/{uid}_publish,
  * server-only). False when the limit is reached.
  */
-export async function takePublishSlot(db: Firestore, uid: string) {
-  const ref = db.doc(`rateLimits/${uid}_publish`)
-  return db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref)
-    const now = Date.now()
-    const windowStart = Number(snap.get("windowStart") ?? 0)
-    const count = Number(snap.get("count") ?? 0)
-    if (now - windowStart > 60 * 60 * 1000) {
-      tx.set(ref, { windowStart: now, count: 1 })
-      return true
-    }
-    if (count >= PUBLISH_LIMIT_PER_HOUR) return false
-    tx.update(ref, { count: count + 1 })
-    return true
-  })
+export function takePublishSlot(db: Firestore, uid: string) {
+  return takeSlot(db, uid, "publish", PUBLISH_LIMIT_PER_HOUR, HOUR)
 }
 
 /**

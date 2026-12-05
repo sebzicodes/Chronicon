@@ -7,6 +7,8 @@ import type { User } from "firebase/auth"
 import { doc, onSnapshot } from "firebase/firestore"
 
 import { AppPage } from "@/components/app-page"
+import { BlockButton } from "@/components/block-button"
+import { ReportButton } from "@/components/report-button"
 import { ComposeMessage } from "@/components/compose-message"
 import { ProfileCollectives } from "@/components/profile-collectives"
 import { Button } from "@/components/ui/button"
@@ -14,7 +16,7 @@ import { SocialLinksList } from "@/components/social-links"
 import { PersonAvatar } from "@/components/person"
 import { ProfileMeta } from "@/components/user-search"
 import { useFriendships } from "@/hooks/use-friendships"
-import { usePublicName } from "@/hooks/use-handle"
+import { usePublicName, usePhoto } from "@/hooks/use-handle"
 import { useProfile } from "@/hooks/use-profile"
 import { db } from "@/lib/firebase"
 import { requestFriend } from "@/lib/friends"
@@ -162,7 +164,39 @@ function PlayerProfile({ user }: { user: User }) {
           <ComposeMessage from={me} to={{ uid, name }} onDone={() => {}} />
         </section>
       ) : null}
+
+      <SafetyActions me={user.uid} uid={uid} name={name} />
     </>
+  )
+}
+
+/** Report their profile or photo, or block them (documentation/moderation.md). */
+function SafetyActions({
+  me,
+  uid,
+  name,
+}: {
+  me: string
+  uid: string
+  name: string
+}) {
+  const photo = usePhoto(uid)
+  return (
+    <section className="flex flex-col gap-1 border-t border-border pt-4">
+      <ReportButton
+        kind="profile"
+        path={`users/${uid}`}
+        label="Report this profile"
+      />
+      {photo ? (
+        <ReportButton
+          kind="photo"
+          path={`handles/${uid}`}
+          label="Report their profile picture"
+        />
+      ) : null}
+      <BlockButton me={me} uid={uid} name={name} />
+    </section>
   )
 }
 

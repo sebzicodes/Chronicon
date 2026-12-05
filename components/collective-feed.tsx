@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import { PersonAvatar, PersonName } from "@/components/person"
 import { textareaClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
+import { ReportButton } from "@/components/report-button"
 import { Button } from "@/components/ui/button"
 import { useCollectivePosts } from "@/hooks/use-collectives"
 import {
@@ -127,6 +128,12 @@ export function CollectiveFeed({
                 >
                   Delete
                 </Button>
+              ) : null}
+              {p.from !== me.uid ? (
+                <ReportButton
+                  kind="post"
+                  path={`collectives/${collective.id}/posts/${p.id}`}
+                />
               ) : null}
             </li>
           ))}

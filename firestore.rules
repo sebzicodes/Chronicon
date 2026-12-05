@@ -645,6 +645,10 @@ service cloud.firestore {
         && request.resource.data.username
           == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('username', '')
         // Profile picture (lib/profile-photo.ts): a small JPEG data URL.
+        // None while a reported one waits for a moderator (photoHold).
+        && (!('photo' in request.resource.data)
+          || !exists(/databases/$(database)/documents/accountStatus/$(uid))
+          || get(/databases/$(database)/documents/accountStatus/$(uid)).data.get('photoHold', false) == false)
         && (!('photo' in request.resource.data)
           || (request.resource.data.photo is string
             && request.resource.data.photo.size() <= 150000
@@ -661,6 +665,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read is bool;
       allow create: if signedIn()
+        && !eitherBlocked(uid, request.auth.uid)
         && request.resource.data.keys().hasOnly(
           ['type', 'fromUid', 'fromName', 'text', 'dungeonId', 'dungeonName',
             'collectiveId', 'collectiveName', 'read', 'createdAt'])
@@ -687,6 +692,16 @@ service cloud.firestore {
             && collectiveTextChecked(get(/databases/$(database)/documents/collectives/$(request.resource.data.collectiveId)).data)));
     }
 
+    // Blocking (lib/server/blocks.ts): blocks/{blocker}_{blocked}, written
+    // only by the server. A blocked person can't message, invite or
+    // friend-request the blocker, or open their profile.
+    function blocked(blocker, other) {
+      return exists(/databases/$(database)/documents/blocks/$(blocker + '_' + other));
+    }
+    function eitherBlocked(a, b) {
+      return blocked(a, b) || blocked(b, a);
+    }
+
     // A collective's name and description, as stamped by the server.
     function collectiveTextChecked(data) {
       return namesChecked(data)
@@ -708,7 +723,8 @@ service cloud.firestore {
         && request.resource.data.members[0] < request.resource.data.members[1]
         && pairId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
         && request.resource.data.status == 'pending'
-        && request.resource.data.names is map;
+        && request.resource.data.names is map
+        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1]);
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.auth.uid != resource.data.requester
@@ -904,15 +920,18 @@ service cloud.firestore {
         && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
         && request.resource.data.lastFrom == request.auth.uid
         && validChat(request.resource.data)
-        && areFriends();
+        && areFriends()
+        && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1]);
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members
         && validChat(request.resource.data)
         && (request.resource.data.lastFrom == resource.data.lastFrom
           || request.resource.data.lastFrom == request.auth.uid)
-        // Marking read is always allowed; anything else needs friendship.
-        && (areFriends()
+        // Marking read is always allowed; anything else needs friendship
+        // (and no block between them).
+        && ((areFriends()
+            && !eitherBlocked(resource.data.members[0], resource.data.members[1]))
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReadAt']));
 
       match /messages/{messageId} {
@@ -925,7 +944,8 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 2000
-          && get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'accepted';
+          && get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'accepted'
+          && !eitherBlocked(chatId.split('_')[0], chatId.split('_')[1]);
       }
     }
 
@@ -935,8 +955,38 @@ service cloud.firestore {
     // everything in it is listed. Anyone signed in reads and searches it;
     // users can remove their own listing.
     match /directory/{uid} {
-      allow read: if signedIn();
+      // Someone who's blocked them can't open their listing (searches skip
+      // it in the app: queries can't be filtered per reader).
+      allow get: if signedIn()
+        && !(request.auth.uid in resource.data.get('hiddenFrom', []));
+      allow list: if signedIn();
       allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Blocks: written only by the server (POST /api/blocks); you can see
+    // the ones you made.
+    match /blocks/{blockId} {
+      allow read: if signedIn() && resource.data.blocker == request.auth.uid;
+    }
+
+    // Reports (lib/server/reports.ts): the app files them through POST
+    // /api/reports (which also hides things at the thresholds). Clients may
+    // only ever create their own, one per thing; nobody but the server and
+    // the admin console reads or edits them.
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && reportId.matches(request.auth.uid + '_.+')
+        && request.resource.data.keys().hasOnly(
+          ['reporter', 'kind', 'path', 'reason', 'note', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.kind in
+          ['content', 'dungeon-entry', 'profile', 'photo', 'post', 'message']
+        && request.resource.data.reason in
+          ['sexual', 'hateful', 'harassment', 'spam', 'minor-safety', 'other']
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 300
+        && request.resource.data.get('note', '') is string
+        && request.resource.data.get('note', '').size() <= 500;
     }
 
     // Everything else is denied by default — Firestore rules are deny-first,

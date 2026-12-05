@@ -8,6 +8,8 @@ import type { User } from "firebase/auth"
 import { AppPage } from "@/components/app-page"
 import { textareaClass } from "@/components/form-fields"
 import { ProfileLink } from "@/components/profile-link"
+import { BlockButton } from "@/components/block-button"
+import { ReportButton } from "@/components/report-button"
 import { Button } from "@/components/ui/button"
 import { PersonAvatar } from "@/components/person"
 import { useChatMessages, useChats } from "@/hooks/use-chats"
@@ -60,6 +62,9 @@ function Thread({ user }: { user: User }) {
     if (unread) markChatRead(user.uid, id).catch(() => {})
   }, [unread, user.uid, id])
 
+  // Their message tapped to show Report under it.
+  const [selected, setSelected] = useState<string | null>(null)
+
   async function send(event?: FormEvent) {
     event?.preventDefault()
     if (!text.trim() || sending) return
@@ -80,10 +85,13 @@ function Thread({ user }: { user: User }) {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <ProfileLink uid={uid} className="self-start">
-        <PersonAvatar uid={uid} fallback={name} />
-        <span className="font-heading text-xl font-semibold">{name}</span>
-      </ProfileLink>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ProfileLink uid={uid} className="self-start">
+          <PersonAvatar uid={uid} fallback={name} />
+          <span className="font-heading text-xl font-semibold">{name}</span>
+        </ProfileLink>
+        <BlockButton me={user.uid} uid={uid} name={name} />
+      </div>
 
       <div className="flex flex-1 flex-col gap-2">
         {!messages ? (
@@ -120,15 +128,28 @@ function Thread({ user }: { user: User }) {
                   </p>
                 ) : null}
                 <p
+                  onClick={
+                    mine
+                      ? undefined
+                      : () => setSelected(selected === m.id ? null : m.id)
+                  }
                   className={cn(
                     "max-w-[80%] rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap",
                     mine
                       ? "rounded-br-sm bg-primary text-primary-foreground"
-                      : "rounded-bl-sm bg-muted"
+                      : "cursor-pointer rounded-bl-sm bg-muted"
                   )}
                 >
                   {m.text}
                 </p>
+                {!mine && selected === m.id ? (
+                  <ReportButton
+                    kind="message"
+                    path={`chats/${id}/messages/${m.id}`}
+                    label="Report this message"
+                    className="mt-1"
+                  />
+                ) : null}
               </div>
             )
           })
