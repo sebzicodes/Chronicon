@@ -60,7 +60,7 @@ app/                  Next.js App Router
   start/page.tsx      Sign up (email/password); one account per email: a used email gets "Sign in instead" (→ /login?email=)
   login/page.tsx      Sign in (email/password)
   security/setup/page.tsx  Required 2FA setup: verify email, then scan a QR code into an authenticator app and confirm a code, then save 10 backup codes; signed-in pages send accounts without 2FA here
-  welcome/page.tsx    After sign up and 2FA setup, before the dashboard (creates the profile): username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
+  welcome/page.tsx    After sign up and 2FA setup, before the dashboard (creates the profile): date of birth (13+ only; stores just the age band), username, D&D experience, city, profile privacy (dashboard redirects here while there's no username); New/Beginner players go on to /tutorial
   tutorial/page.tsx   Step-by-step walkthrough (WizardFrame): tabletop RPG basics (roles, dice, a scene, Strict vs Creative), then the app (dashboard, making a character, joining, running a game); linked from the dashboard
   dashboard/page.tsx  Main dashboard (hub): greeting, links to Dungeons / Libraries / Friends, "On the horizon" cards
   dungeons/page.tsx   Dungeons dashboard: Create, Join (paste invite link), Templates (Strict / Creative buttons open a list of that system's template for every world type; tapping one creates the whole dungeon and opens its lobby; ?templates=strict|creative), your + joined + public dungeons; ?use={collection}/{id} (library Play/Use) turns it into a picker and Create into "create a dungeon for X" (/dungeons/new?with=…, adds it on save)
@@ -136,6 +136,7 @@ components/
   browse-icons.ts           Icon per Browse category
   report-button.tsx         Report (reason + note → /api/reports) on others' public things, profiles, photos, posts, chat messages
   block-button.tsx          Block / Unblock (profiles, chats) + BlockedList (Settings)
+  underage.tsx              "Chronicon is for ages 13 and up" (welcome, and sign-up on a device that turned someone away)
   reveal.tsx                RevealButton (DM's Reveal / Hide), RevealTag, NewRevealTag (players)
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
@@ -203,6 +204,7 @@ lib/
   dev-seed.ts          Dev-only sample content written after each Dev sign in reset
   delete-account.ts    Deletes everything a user has (profile, username, handle, library, dungeons they run, their party spots, chats, friendships, collectives), as that user; also used by the dev reset
   authenticator-apps.ts  Authenticator apps the shortcut can open (Android package names via Chrome intent: links; iPhones have no dependable link, so AutoFill instead), remembered choice, code-from-clipboard
+  age.ts              13+ only: ageOn (date of birth → age), ageBandFor (13-17 / 18+, the only thing stored), under-13 device flag
   admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)

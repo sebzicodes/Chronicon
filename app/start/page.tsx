@@ -2,18 +2,24 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useState, useSyncExternalStore, type FormEvent } from "react"
 import { FirebaseError } from "firebase/app"
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
 import { AuthenticatorHelp } from "@/components/authenticator-help"
 import { DevSignInButton } from "@/components/dev-sign-in-button"
+import { Underage } from "@/components/underage"
+import { wasUnderage } from "@/lib/age"
 import { auth } from "@/lib/firebase"
 import { NAME_MAX } from "@/lib/profile"
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+
+function noop() {
+  return () => {}
+}
 
 export default function SignUpPage() {
   const router = useRouter()
@@ -58,6 +64,10 @@ export default function SignUpPage() {
       setSubmitting(false)
     }
   }
+
+  // Someone under 13 was turned away on this device (lib/age.ts).
+  const underage = useSyncExternalStore(noop, wasUnderage, () => false)
+  if (underage) return <Underage />
 
   return (
     <div className="flex min-h-svh items-center justify-center px-6">

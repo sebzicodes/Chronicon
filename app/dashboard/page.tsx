@@ -97,7 +97,9 @@ export default function DashboardPage() {
 function Dashboard({ user }: { user: User }) {
   const router = useRouter()
   const { loaded, profile, error } = useProfile(user.uid)
-  const needsDetails = loaded && !error && !profile?.username
+  // …or no age band yet (asked of everyone once, lib/age.ts).
+  const needsDetails =
+    loaded && !error && (!profile?.username || !profile?.ageBand)
 
   useEffect(() => {
     if (needsDetails) router.replace("/welcome")
