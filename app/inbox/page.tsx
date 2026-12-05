@@ -125,8 +125,8 @@ function MessageCard({
   return (
     <li
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground",
-        message.read ? "border-border" : "border-primary/60"
+        "sec-section flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground",
+        message.read ? "border-border" : "sec-top border-primary/60"
       )}
     >
       <button

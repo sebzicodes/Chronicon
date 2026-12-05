@@ -65,7 +65,7 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
     <>
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
+          <div className="sec-group sec-icon accent-teal flex size-12 items-center justify-center rounded-xl">
             <HugeiconsIcon icon={UserGroup03Icon} className="size-6" />
           </div>
           <div className="min-w-0">
@@ -99,7 +99,7 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
       <CollectiveDungeons user={user} me={me} collective={collective} />
 
       {editing ? (
-        <section className="rounded-xl border border-border bg-card p-6">
+        <section className="sec-section sec-top rounded-xl border border-border bg-card p-6">
           <CollectiveForm
             initial={collective}
             submitLabel="Save"
@@ -112,7 +112,7 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
         </section>
       ) : isOwner ? (
         <>
-          <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
+          <section className="sec-section sec-top flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
             <h2 className="text-sm font-semibold">Privacy</h2>
             <OptionList
               options={COLLECTIVE_PRIVACY}

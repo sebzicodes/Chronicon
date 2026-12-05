@@ -15,12 +15,14 @@ import Link from "next/link"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { buttonVariants } from "@/components/ui/button"
 import { SectionCard } from "@/components/section-card"
+import { CONTENT_ACCENTS, type Accent } from "@/lib/accents"
 
 type Library = {
   title: string
   body: string
   icon: typeof Scroll01Icon
   href?: string
+  accent?: Accent
 }
 
 const libraries: Library[] = [
@@ -29,42 +31,49 @@ const libraries: Library[] = [
     body: "Histories, legends and world facts you can reuse across dungeons.",
     icon: Scroll01Icon,
     href: "/libraries/lore",
+    accent: CONTENT_ACCENTS.lore,
   },
   {
     title: "Backstories",
     body: "Where your heroes came from, and what they're running from.",
     icon: QuillWrite01Icon,
     href: "/libraries/backstories",
+    accent: CONTENT_ACCENTS.backstories,
   },
   {
     title: "Characters",
     body: "Your player characters, ready to bring into any dungeon that runs the same rules.",
     icon: Sword01Icon,
     href: "/libraries/characters",
+    accent: CONTENT_ACCENTS.characters,
   },
   {
     title: "NPCs",
     body: "Shopkeepers, rivals and allies to drop into your worlds.",
     icon: MaskTheaterIcon,
     href: "/libraries/npcs",
+    accent: CONTENT_ACCENTS.npcs,
   },
   {
     title: "Creatures",
     body: "A bestiary of everything that lurks in the dark.",
     icon: MonsterIcon,
     href: "/libraries/creatures",
+    accent: CONTENT_ACCENTS.creatures,
   },
   {
     title: "Items & gear",
     body: "Items, equipment, technology and artifacts with their stats, rarity and lore.",
     icon: Package01Icon,
     href: "/libraries/items",
+    accent: CONTENT_ACCENTS.items,
   },
   {
     title: "Maps",
     body: "Cities, regions, worlds and star systems, ready to drop into a dungeon.",
     icon: MapsIcon,
     href: "/libraries/maps",
+    accent: CONTENT_ACCENTS.maps,
   },
 ]
 

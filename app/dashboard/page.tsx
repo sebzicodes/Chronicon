@@ -29,24 +29,28 @@ const sections = [
     body: "Create a dungeon, join one with an invite link, or start from a template.",
     href: "/dungeons",
     icon: Castle01Icon,
+    accent: "ember",
   },
   {
     title: "Libraries",
     body: "Your lore, backstories, characters, NPCs, creatures and items.",
     href: "/libraries",
     icon: LibraryIcon,
+    accent: "arcane",
   },
   {
     title: "Friends",
     body: "Find your party, chat, and share what you've made.",
     href: "/friends",
     icon: UserGroupIcon,
+    accent: "teal",
   },
   {
     title: "Browse",
     body: "Public dungeons, characters, items, maps and lore other people have made.",
     href: "/browse",
     icon: Compass01Icon,
+    accent: "gold",
   },
 ] as const
 
@@ -134,9 +138,11 @@ function Dashboard({ user }: { user: User }) {
 
       <Link
         href="/tutorial"
-        className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:bg-muted"
+        className="group sec-card accent-sky flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
       >
-        <HugeiconsIcon icon={HelpCircleIcon} className="size-5 shrink-0" />
+        <span className="sec-icon flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <HugeiconsIcon icon={HelpCircleIcon} className="size-5" />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">
             {profile?.experience === "new" || profile?.experience === "beginner"
@@ -163,7 +169,7 @@ function Dashboard({ user }: { user: User }) {
           {comingSoon.map((item) => (
             <div
               key={item.title}
-              className="rounded-xl border border-dashed border-border p-5"
+              className="rounded-xl border border-dashed border-border p-5 opacity-75"
             >
               <div className="flex items-center justify-between gap-2">
                 <HugeiconsIcon

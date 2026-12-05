@@ -50,7 +50,7 @@ export function CollectiveFeed({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-sky flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <h2 className="font-heading text-lg font-semibold">Feed</h2>
 
       {isMember ? (

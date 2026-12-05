@@ -46,6 +46,7 @@ import {
   systemTag,
   type SystemId,
 } from "@/lib/systems"
+import { accentClass, type Accent } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 import { worldLabel } from "@/lib/worlds"
 
@@ -160,7 +161,7 @@ function DungeonsDashboard({ user }: { user: User }) {
           templateMode ? "md:grid-cols-2" : "md:grid-cols-3"
         )}
       >
-        <div className="flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground">
+        <div className="sec-section sec-top accent-ember flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground">
           <ActionHeading icon={Add01Icon} title="Create" />
           <p className="mt-1 flex-1 text-sm text-muted-foreground">
             {using
@@ -179,7 +180,7 @@ function DungeonsDashboard({ user }: { user: User }) {
 
         <form
           onSubmit={onJoin}
-          className="flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground"
+          className="sec-section sec-top accent-teal flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground"
         >
           <ActionHeading icon={Link01Icon} title="Join" />
           <label
@@ -228,6 +229,7 @@ function DungeonsDashboard({ user }: { user: User }) {
         />
         <DungeonList
           title="Joined dungeons"
+          accent="indigo"
           audience="Player · friends and invite links"
           state={joined}
           membership="player"
@@ -239,6 +241,7 @@ function DungeonsDashboard({ user }: { user: User }) {
 
       <DungeonList
         title="Public dungeons"
+        accent="gold"
         audience="Open to everyone"
         state={others}
         membership="none"
@@ -310,7 +313,7 @@ function TemplatesCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground",
+        "sec-section sec-top accent-arcane flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground",
         mode && "md:col-span-2 md:p-6"
       )}
     >
@@ -479,7 +482,7 @@ function ActionHeading({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+      <div className="sec-icon flex size-9 items-center justify-center rounded-lg">
         <HugeiconsIcon icon={icon} className="size-5" />
       </div>
       <h2 className="font-heading text-base font-semibold">{title}</h2>
@@ -495,9 +498,12 @@ function DungeonList({
   user,
   using,
   empty,
+  accent,
 }: {
   title: string
   audience: string
+  /** Section color (lib/accents.ts); brand orange when omitted. */
+  accent?: Accent
   state: { items: DungeonRef[]; error: string | null } | null
   membership: Membership
   user: User
@@ -511,7 +517,12 @@ function DungeonList({
     : (state?.items ?? [])
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <div
+      className={cn(
+        "sec-section sec-top flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground",
+        accentClass(accent)
+      )}
+    >
       <div>
         <h2 className="font-heading text-base font-semibold">{title}</h2>
         <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">

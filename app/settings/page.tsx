@@ -16,6 +16,7 @@ import { AppPage, PageTitle } from "@/components/app-page"
 import { NotificationsToggle } from "@/components/notifications-toggle"
 import { BlockedList } from "@/components/block-button"
 import { Button } from "@/components/ui/button"
+import { accentClass, type Accent } from "@/lib/accents"
 import { isAdmin } from "@/lib/admins"
 import { auth } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
@@ -41,13 +42,21 @@ export default function SettingsPage() {
 
 function Card({
   title,
+  accent,
   children,
 }: {
   title: string
+  /** Section color (lib/accents.ts); brand orange when omitted. */
+  accent?: Accent
   children: React.ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section
+      className={cn(
+        "sec-section sec-top flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground",
+        accentClass(accent)
+      )}
+    >
       <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>
@@ -65,7 +74,7 @@ function Settings({ user }: { user: User }) {
         description="How Chronicon looks and behaves for you."
       />
 
-      <Card title="Appearance">
+      <Card title="Appearance" accent="arcane">
         <div
           role="radiogroup"
           aria-label="Theme"
@@ -95,11 +104,11 @@ function Settings({ user }: { user: User }) {
         </p>
       </Card>
 
-      <Card title="Notifications">
+      <Card title="Notifications" accent="sky">
         <NotificationsToggle uid={user.uid} />
       </Card>
 
-      <Card title="Help">
+      <Card title="Help" accent="teal">
         <Link
           href="/tutorial"
           className="group flex items-center justify-between gap-2 text-sm"
@@ -118,7 +127,7 @@ function Settings({ user }: { user: User }) {
       </Card>
 
       {isAdmin(user.uid) ? (
-        <Card title="Admin">
+        <Card title="Admin" accent="gold">
           <Link
             href="/admin/moderation"
             className="group flex items-center justify-between gap-2 text-sm"
@@ -152,7 +161,7 @@ function Settings({ user }: { user: User }) {
         </Card>
       ) : null}
 
-      <Card title="Blocked people">
+      <Card title="Blocked people" accent="rose">
         <p className="text-sm text-muted-foreground">
           They can&apos;t message, invite or friend-request you, or see your
           profile.

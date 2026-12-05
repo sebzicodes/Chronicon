@@ -2,6 +2,7 @@ import Link from "next/link"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
+import { accentClass, type Accent } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
 /**
@@ -15,6 +16,7 @@ export function SectionCard({
   href,
   meta,
   large = false,
+  accent,
 }: {
   icon: IconSvgElement
   title: string
@@ -22,13 +24,16 @@ export function SectionCard({
   href?: string
   meta?: string
   large?: boolean
+  /** Section color (lib/accents.ts); brand orange when omitted. */
+  accent?: Accent
 }) {
   const content = (
     <>
       <div className="flex items-center justify-between gap-2">
         <div
           className={cn(
-            "flex items-center justify-center rounded-lg bg-muted",
+            "flex items-center justify-center rounded-lg",
+            href ? "sec-icon" : "bg-muted text-muted-foreground",
             large ? "size-11" : "size-9"
           )}
         >
@@ -62,7 +67,7 @@ export function SectionCard({
 
   if (!href) {
     return (
-      <div className="rounded-xl border border-dashed border-border p-5">
+      <div className="rounded-xl border border-dashed border-border p-5 opacity-75">
         {content}
       </div>
     )
@@ -72,10 +77,12 @@ export function SectionCard({
     <Link
       href={href}
       className={cn(
-        "group rounded-xl border border-border bg-card text-card-foreground transition-colors hover:bg-muted/50",
-        large ? "p-6" : "p-5"
+        "group sec-card relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        accentClass(accent),
+        large ? "p-6 pt-7" : "p-5 pt-6"
       )}
     >
+      <span aria-hidden className="sec-bar absolute inset-x-0 top-0 h-1" />
       {content}
     </Link>
   )

@@ -52,7 +52,7 @@ export function CollectiveParty({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+    <section className="sec-section sec-top accent-teal flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-semibold">
           Party ({collective.members.length})

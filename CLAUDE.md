@@ -161,6 +161,7 @@ components/
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
+  accents.ts          Section accent colors (ember, gold, moss, teal, sky, indigo, arcane, rose; one per content kind in CONTENT_ACCENTS), the `accent` prop on SectionCard / AccordionSection; CSS (`accent-*`, `sec-icon`, `sec-bar`, `sec-card`, `sec-section`, `sec-top` for a top stripe on panels) in globals.css; no accent = brand orange
   server/clean-fields.ts  Always-clean fields: checkNames (checkedNames stamp), claimUsername, syncDirectoryEntry (shared with scripts/backfill-names.ts)
   server/reports.ts       fileReport + hideTarget (unlist + hold, move posts/messages/photos to heldContent, directoryHold)
   server/blocks.ts        setBlocked (blocks doc, ends friendship, directory hiddenFrom), blockedBy
