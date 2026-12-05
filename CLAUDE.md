@@ -75,7 +75,8 @@ app/                  Next.js App Router
   libraries/maps/[id]/page.tsx   One map full size: legend, privacy + Copy link, Add to a dungeon you run (same world), delete; others can save a copy
   libraries/[kind]/page.tsx       Library list for characters|npcs|creatures, filterable by rule system
   libraries/new/page.tsx          Creation from scratch: game system → PC/NPC/creature → world type → build
-  libraries/[kind]/new/page.tsx   Same wizard with the kind preset (?system=&world=&dungeon= preset those and add the result to that dungeon)
+  libraries/[kind]/templates/page.tsx  Templates for characters|npcs|creatures: pick rules + world, then each ready-made one can be viewed, added as is, or "Edit, then add" (wizard with ?template=; leaving it adds nothing)
+  libraries/[kind]/new/page.tsx   Same wizard with the kind preset (?system=&world=&dungeon= preset those and add the result to that dungeon; ?template={id} with system+world starts from a template)
   libraries/[kind]/[id]/page.tsx  Sheet view + compatible dungeons (play here / add to dungeon), edit, delete
   libraries/[kind]/[id]/edit/page.tsx  Same wizard pre-filled (system/kind fixed); saving returns to the list
   (List cards: tap to reveal View / Edit / Delete / Play — View opens the sheet, Play/Use opens the Dungeons dashboard in picking mode; after create or edit the list highlights the saved one via ?created= / ?updated=)
@@ -173,6 +174,8 @@ lib/
   dungeon-options.ts  Dungeon type option list for the wizard
   dungeon-templates/  Ready-made dungeons, one per world type × rule system (strict.ts, creative.ts): story, equipment, magic/tech, catalog items, NPCs, creatures, lore, backstories; maps.ts = each template's story maps (world, regions, every town/area; system/galaxy for sci-fi)
   create-from-template.ts  Writes a whole template dungeon (doc + items/npcs/creatures/lore) in one go
+  character-templates.ts  12 premade player characters (6 Strict level-1 SRD builds, 6 Creative, one per playbook), named and described per world type; checked in character-templates.test.ts
+  entity-templates.ts entityTemplates(kind, system, world): premade characters + the NPC/beast catalog, for the library Templates pages
   npc-catalog/        25 built-in NPCs + 10 beasts, each with a Strict stat block and a Creative threat, named per world type (entityCatalog(kind, system, world))
   dungeon-notes.ts    DM-only notes (dungeons/{id}/dm/notes): world story + magic/tech, master-only in firestore.rules
   dungeon-draft.ts    Template previews: keepDungeon() (call after any DM edit in a dungeon), findDraft, clearOldDrafts, deleteDungeon
@@ -276,7 +279,7 @@ Real, working pieces so far:
 
 - **Maps** (see `documentation/maps.md`): maps are data drawn as SVG (no uploads) at five scales: city (small), region (medium), world (large), solar system (extra large), galaxy (max); each world type only gets the scales that fit it (no solar systems in medieval). Built-in basic maps per world × scale, a Maps library (Libraries → Maps), and a Maps section in the lobby: Import from library (your maps + templates), Import from public, Delete, and reveal to players with Link/Public.
 
-Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, templated NPCs/creatures, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
+Still unbuilt: leveling/advancement, equipment and spells on sheets, sharing on the Friends page, session voice logging, stat tracking, the interactive map/fog of war (maps exist; positions, movement and fog don't), and the dice roller.
 
 ## Local preview after every change
 
