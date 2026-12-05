@@ -81,12 +81,20 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle title={info.plural} description={info.description} />
-        <Link
-          href={`/libraries/${info.collection}/new`}
-          className={buttonVariants()}
-        >
-          Create {info.singularLower}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/libraries/${info.collection}/templates`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Start from a template
+          </Link>
+          <Link
+            href={`/libraries/${info.collection}/new`}
+            className={buttonVariants()}
+          >
+            Create {info.singularLower}
+          </Link>
+        </div>
       </div>
 
       <div

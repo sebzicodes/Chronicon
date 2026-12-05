@@ -36,6 +36,7 @@ import { withTimeout } from "@/lib/save"
 import { SRD_ATTRIBUTION, SYSTEMS, type SystemId } from "@/lib/systems"
 import { alwaysCleanError } from "@/lib/moderation/filter"
 import { extractText } from "@/lib/moderation/extract"
+import type { EntityTemplate } from "@/lib/entity-templates"
 import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
 import {
@@ -84,6 +85,7 @@ export function CreateEntityWizard({
   presetWorld,
   dungeonId,
   editing,
+  template,
 }: {
   presetKind?: EntityKind
   presetSystem?: SystemId
@@ -95,6 +97,12 @@ export function CreateEntityWizard({
    * the doc instead of creating one. Pass presetKind/presetSystem with it.
    */
   editing?: LibraryEntity
+  /**
+   * Start from a ready-made one (lib/entity-templates.ts): pre-filled, but
+   * saved as a new entry, and only when finished (leaving adds nothing).
+   * Pass presetKind/presetSystem/presetWorld with it.
+   */
+  template?: EntityTemplate
 }) {
   const [stepIndex, setStepIndex] = useState(0)
   const [system, setSystem] = useState<SystemId | null>(presetSystem ?? null)
@@ -102,15 +110,17 @@ export function CreateEntityWizard({
   const [world, setWorld] = useState<WorldId | null>(
     presetWorld ?? editing?.world ?? null
   )
-  const [name, setName] = useState(editing?.name ?? "")
+  const [name, setName] = useState(editing?.name ?? template?.name ?? "")
   // The current system × kind's draft; replaced when either changes.
   const [sheetDraft, setSheetDraft] = useState<Record<string, unknown>>(() =>
     editing
       ? // Stored sheets hold every draft field, so they load straight back in.
         { ...(editing.sheet as Record<string, unknown>) }
-      : presetSystem && presetKind
-        ? builderFor(presetKind, presetSystem).initial(presetKind)
-        : {}
+      : template
+        ? { ...(template.sheet as Record<string, unknown>) }
+        : presetSystem && presetKind
+          ? builderFor(presetKind, presetSystem).initial(presetKind)
+          : {}
   )
   const [visibility, setVisibility] = useState<Visibility>(
     editing?.visibility ?? "private"
@@ -118,7 +128,7 @@ export function CreateEntityWizard({
   // Library entries only (a dungeon's copies follow the dungeon's rating).
   const [rating, setRating] = useState<Rating>(editing?.rating ?? "general")
   const [details, setDetails] = useState<Record<string, string>>(
-    editing?.details ?? {}
+    editing?.details ?? template?.details ?? {}
   )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -197,15 +207,20 @@ export function CreateEntityWizard({
       (kind && kind !== presetKind)
     const prompt = editing
       ? "Discard your changes?"
-      : `Discard this ${singular}?`
+      : template
+        ? `Stop editing? ${template.name} won't be added to your library.`
+        : `Discard this ${singular}?`
     if ((editing || started) && !window.confirm(prompt)) return
     nav.leave(
       to ??
-        (dungeonId
-          ? `/dungeons/${dungeonId}`
-          : info
-            ? `/libraries/${info.collection}`
-            : "/libraries")
+        (template && info
+          ? // Back to the list it came from (same rules and world).
+            `/libraries/${info.collection}/templates?system=${template.system}&world=${template.world}`
+          : dungeonId
+            ? `/dungeons/${dungeonId}`
+            : info
+              ? `/libraries/${info.collection}`
+              : "/libraries")
     )
   }
 
