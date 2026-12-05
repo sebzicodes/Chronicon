@@ -31,6 +31,8 @@ export default function SignUpPage() {
   // Firebase App Check (off until configured; lib/app-check.ts).
   useEffect(startAppCheck, [])
   const router = useRouter()
+  // Terms, privacy and guidelines, accepted to sign up (lib/legal.ts).
+  const [agreed, setAgreed] = useState(false)
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -155,9 +157,41 @@ export default function SignUpPage() {
               </p>
             </div>
           ) : null}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0"
+            />
+            <span>
+              I&apos;m 13 or older and I agree to the{" "}
+              <Link href="/terms" className="underline" target="_blank">
+                terms
+              </Link>
+              ,{" "}
+              <Link href="/privacy" className="underline" target="_blank">
+                privacy policy
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/community-guidelines"
+                className="underline"
+                target="_blank"
+              >
+                community guidelines
+              </Link>
+              .
+            </span>
+          </label>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-          <Button type="submit" disabled={submitting} className="mt-2">
+          <Button
+            type="submit"
+            disabled={submitting || !agreed}
+            className="mt-2"
+          >
             {submitting ? "Creating account…" : "Create account"}
           </Button>
         </form>

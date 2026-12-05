@@ -20,6 +20,7 @@ This is the index for everything in `documentation/`. Check here first before se
 - [Two-factor authentication](./two-factor.md) — Required authenticator-app (TOTP) 2FA: sign-up/sign-in flows, the `useRequireAuth` gate, the dev-account exemption, lost-phone handling, and the one-time Firebase setup (Identity Platform upgrade + enabling TOTP). Read before touching auth.
 - [Message notifications](./notifications.md) — Opt-in message notifications: how they work without a server (header watcher + service worker), the iPhone Home Screen requirement, and what real push when the app is closed would need.
 - [Content safeguards](./moderation.md) — How Public content is kept kid-safe without AI: the word filter (lists, whole-word rules, allowlist, tests), the server-only "listed" gate and publish route, ratings, reports, blocking, the admin console, teen protections, limits and the CSAM procedure. Read before touching anything public, reports or moderation.
+- [Policies](./policies.md) — The terms, privacy policy and community guidelines pages: where they live, how acceptance is recorded at sign-up, and what the owner still has to do (contact address, DMCA agent, legal review).
 - [Firestore Schema](./firestore-schema.md) — The actual Firestore data model: collections, fields, and the access rules in `firestore.rules`. Read this before adding or changing anything that reads/writes Firestore.
 
 <!--

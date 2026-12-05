@@ -213,6 +213,18 @@ export default function Page() {
           <p>
             &copy; {new Date().getFullYear()} Chronicon. (Press <kbd>d</kbd> to
             toggle theme) ·{" "}
+            <Link href="/terms" className="underline">
+              Terms
+            </Link>{" "}
+            ·{" "}
+            <Link href="/privacy" className="underline">
+              Privacy
+            </Link>{" "}
+            ·{" "}
+            <Link href="/community-guidelines" className="underline">
+              Guidelines
+            </Link>{" "}
+            ·{" "}
             <Link href="/licenses" className="underline">
               Licenses
             </Link>

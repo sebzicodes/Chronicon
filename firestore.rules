@@ -586,7 +586,10 @@ service cloud.firestore {
         let data = request.resource.data;
         return data.keys().hasOnly(['displayName', 'bio', 'tags', 'visibility', 'createdAt',
             'username', 'experience', 'city', 'links', 'ageBand', 'directoryOptIn',
-            'openMessages'])
+            'openMessages', 'termsVersion'])
+          // Which terms they accepted (lib/legal.ts).
+          && (!('termsVersion' in data) || (data.termsVersion is string
+            && data.termsVersion.size() <= 20))
           // Only the band is stored, never the date of birth (lib/age.ts).
           && (!('ageBand' in data) || data.ageBand == null
             || data.ageBand in ['13-17', '18+'])
