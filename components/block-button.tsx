@@ -105,7 +105,7 @@ export function BlockedList({ me }: { me: string }) {
       </p>
     )
   return (
-    <ul className="flex flex-col divide-y divide-border">
+    <ul className="slot-list">
       {blocked.map((uid) => (
         <li key={uid} className="flex items-center justify-between gap-3 py-2">
           <PersonName

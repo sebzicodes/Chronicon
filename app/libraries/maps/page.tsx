@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 import type { User } from "firebase/auth"
 
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { MapCard } from "@/components/map-card"
 import { MapPicker } from "@/components/map-picker"
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils"
  */
 export default function MapsLibraryPage() {
   return (
-    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+    <AppPage back={{ href: "/libraries", label: "Libraries" }} accent="sky">
       {(user) => <MapsLibrary user={user} />}
     </AppPage>
   )
@@ -51,6 +52,7 @@ function MapsLibrary({ user }: { user: User }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle
+          icon={BROWSE_ICONS.maps}
           title="Maps"
           description="Cities, regions, worlds, star systems and galaxies. Import them into any dungeon of the same world type."
         />

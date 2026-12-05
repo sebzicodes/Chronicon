@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  LibraryIcon,
   MapsIcon,
   MaskTheaterIcon,
   MonsterIcon,
@@ -83,11 +84,12 @@ const libraries: Library[] = [
  */
 export default function LibrariesPage() {
   return (
-    <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
+    <AppPage back={{ href: "/dashboard", label: "Dashboard" }} accent="arcane">
       {() => (
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <PageTitle
+              icon={LibraryIcon}
               title="Libraries"
               description="Everything you create, kept in one place to reuse across your dungeons."
             />

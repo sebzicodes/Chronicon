@@ -83,7 +83,15 @@ export function SectionCard({
       )}
     >
       <span aria-hidden className="sec-bar absolute inset-x-0 top-0 h-1" />
-      {content}
+      {large ? (
+        <HugeiconsIcon
+          icon={icon}
+          aria-hidden
+          className="pointer-events-none absolute -right-5 -bottom-6 size-32 rotate-[-12deg] opacity-[0.08] transition-transform duration-300 group-hover:rotate-[-4deg]"
+          style={{ color: "var(--sec-ink)" }}
+        />
+      ) : null}
+      <div className="relative">{content}</div>
     </Link>
   )
 }

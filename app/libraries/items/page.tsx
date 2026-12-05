@@ -12,6 +12,7 @@ import {
   updateDoc,
 } from "firebase/firestore"
 
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { ItemsEditor } from "@/components/items-editor"
 import { PlayerMadeSection } from "@/components/public-listing"
@@ -27,10 +28,11 @@ import { withTimeout } from "@/lib/save"
  */
 export default function ItemsLibraryPage() {
   return (
-    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+    <AppPage back={{ href: "/libraries", label: "Libraries" }} accent="gold">
       {(user) => (
         <>
           <PageTitle
+            icon={BROWSE_ICONS.items}
             title="Items & gear"
             description="Items, equipment, technology and artifacts, all built the same way. Make your own or start from the catalog, then add them to your dungeons."
           />

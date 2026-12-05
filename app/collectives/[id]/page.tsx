@@ -33,7 +33,10 @@ import {
  */
 export default function CollectivePage() {
   return (
-    <AppPage back={{ href: "/collectives", label: "Collectives" }}>
+    <AppPage
+      back={{ href: "/collectives", label: "Collectives" }}
+      accent="teal"
+    >
       {(user) => <CollectiveView user={user} />}
     </AppPage>
   )

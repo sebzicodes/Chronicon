@@ -148,7 +148,7 @@ Dungeons created before the wizard only have `name`, `master`, `createdAt` — t
 
 ## `dungeons/{id}/items`
 
-Structured items. Edited with `components/items-editor.tsx` (an "Add item" form with the list below it; Edit loads an item back into the form) in two places:
+Structured items. Edited with `components/items-editor.tsx` (a "Create item" form with the list below it; Edit loads an item back into the form) in two places:
 - **Creation wizard (items step):** items are held in memory and written in one `writeBatch` right after the dungeon doc is created. Next is blocked while the form has un-added input.
 - **Dungeon dashboard:** `components/dungeon-items-panel.tsx` reads and writes the subcollection live.
 

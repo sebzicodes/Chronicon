@@ -8,7 +8,7 @@ import { LibraryLoreList } from "@/components/library-lore-list"
 /** The Backstories library: the user's backstories. */
 export default function BackstoriesLibraryPage() {
   return (
-    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+    <AppPage back={{ href: "/libraries", label: "Libraries" }} accent="rose">
       {(user) => (
         <Suspense>
           <LibraryLoreList user={user} kind="backstory" />

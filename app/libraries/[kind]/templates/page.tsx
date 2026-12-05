@@ -6,6 +6,7 @@ import { Suspense, useState } from "react"
 import type { User } from "firebase/auth"
 import { collection, doc, serverTimestamp, setDoc } from "firebase/firestore"
 
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { Tag } from "@/components/form-fields"
 import { SheetView } from "@/components/sheet-view"
@@ -35,6 +36,7 @@ export default function TemplatesPage() {
         href: `/libraries/${info?.collection ?? ""}`,
         label: info?.plural ?? "Libraries",
       }}
+      accent={info ? CONTENT_ACCENTS[info.collection] : undefined}
     >
       {(user) =>
         info ? (
@@ -72,6 +74,7 @@ function Templates({ user, info }: { user: User; info: EntityKindInfo }) {
   return (
     <>
       <PageTitle
+        icon={BROWSE_ICONS[info.collection]}
         title={`${info.singular} templates`}
         description={`Ready-made ${info.pluralLower} to start from. Pick the rules and world first: they decide the mechanics, names and details.`}
       />

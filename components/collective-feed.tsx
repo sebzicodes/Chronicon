@@ -84,7 +84,7 @@ export function CollectiveFeed({
           {isMember ? " Be the first." : ""}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {posts.posts.map((p) => (
             <li key={p.id} className="flex flex-col gap-2 py-4">
               <div className="flex items-center justify-between gap-2">

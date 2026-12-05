@@ -22,6 +22,7 @@ import { db } from "@/lib/firebase"
 import { publicCategory } from "@/lib/public-listings"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { CONTENT_ACCENTS } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
@@ -31,7 +32,10 @@ export default function LibraryListPage() {
   const info = kindFromCollection(kind)
 
   return (
-    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+    <AppPage
+      back={{ href: "/libraries", label: "Libraries" }}
+      accent={info ? CONTENT_ACCENTS[info.collection] : undefined}
+    >
       {(user) =>
         info ? (
           <Suspense>
@@ -81,7 +85,11 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle title={info.plural} description={info.description} />
+        <PageTitle
+          title={info.plural}
+          description={info.description}
+          icon={BROWSE_ICONS[info.collection]}
+        />
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/libraries/${info.collection}/templates`}

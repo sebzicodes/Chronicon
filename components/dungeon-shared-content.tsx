@@ -248,7 +248,7 @@ export function SharedKnowledge({
         return list.length ? (
           <div key={kind}>
             <h3 className="text-sm font-semibold">{LORE_KINDS[kind].title}</h3>
-            <ul className="flex flex-col divide-y divide-border">
+            <ul className="slot-list">
               {list.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 py-3">
                   <p className="flex items-center gap-2 font-medium">
@@ -276,7 +276,7 @@ export function SharedKnowledge({
         list.length ? (
           <div key={kind}>
             <h3 className="text-sm font-semibold">{title}</h3>
-            <ul className="flex flex-col divide-y divide-border">
+            <ul className="slot-list">
               {list.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 py-3">
                   <p className="flex items-center gap-2 font-medium">

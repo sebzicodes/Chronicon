@@ -1,5 +1,6 @@
 "use client"
 
+import { Compass01Icon } from "@hugeicons/core-free-icons"
 import { AppPage, PageTitle } from "@/components/app-page"
 import { BROWSE_ICONS } from "@/components/browse-icons"
 import { SectionCard } from "@/components/section-card"
@@ -12,10 +13,11 @@ import { PUBLIC_CATEGORIES } from "@/lib/public-listings"
  */
 export default function BrowsePage() {
   return (
-    <AppPage back={{ href: "/dashboard", label: "Dashboard" }}>
+    <AppPage back={{ href: "/dashboard", label: "Dashboard" }} accent="gold">
       {() => (
         <>
           <PageTitle
+            icon={Compass01Icon}
             title="Browse"
             description="Everything other players and DMs have made public. Open anything to read it, then save a copy to your own library."
           />

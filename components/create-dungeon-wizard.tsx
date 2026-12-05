@@ -124,7 +124,7 @@ export function CreateDungeonWizard({
     items: Record<string, string>
     copy?: string
   }>({ items: {} })
-  // Whether the items step's "Add item" form has input that isn't in the
+  // Whether the items step's "Create item" form has input that isn't in the
   // list yet — we don't let the DM move on and silently lose it.
   const [itemUnsaved, setItemUnsaved] = useState(false)
 
@@ -162,7 +162,7 @@ export function CreateDungeonWizard({
     if (step === "type" && !draft.type) return "Pick a type of dungeon."
     if (step === "system" && !draft.system) return "Pick a rule system."
     if (step === "items" && itemUnsaved)
-      return "You have an item that isn't added yet — tap Add item (or Clear) first."
+      return "You have an item that isn't added yet — tap Create item (or Clear) first."
     return null
   }
 
@@ -325,7 +325,9 @@ export function CreateDungeonWizard({
   return (
     <WizardFrame
       heading={
-        forEntity ? `New dungeon for ${forEntity.entity.name}` : "New dungeon"
+        forEntity
+          ? `Create a dungeon for ${forEntity.entity.name}`
+          : "Create dungeon"
       }
       stepTitles={STEPS.map((s) => titles[s].title)}
       stepIndex={stepIndex}

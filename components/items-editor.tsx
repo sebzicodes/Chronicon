@@ -40,7 +40,7 @@ const textareaClass =
   "min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
 /**
- * "Add item" form with the list of items below it. Submitting adds the item to
+ * "Create item" form with the list of items below it. Submitting adds the item to
  * the list and clears the form for the next one; "Edit" on a listed item loads
  * it back into the form. Storage is up to the parent: the creation wizard
  * keeps items in memory, the dungeon dashboard writes them to Firestore.
@@ -218,7 +218,7 @@ export function ItemsEditor({
         <h3 className="font-heading font-semibold">
           {editingId
             ? `Edit ${itemKindInfo(form.kind).label.toLowerCase()}`
-            : `Add ${itemKindInfo(form.kind).label.toLowerCase()}`}
+            : `Create ${itemKindInfo(form.kind).label.toLowerCase()}`}
         </h3>
 
         <div className="flex flex-col gap-1.5">
@@ -388,7 +388,7 @@ export function ItemsEditor({
             </Button>
           ) : null}
           <Button type="button" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : editingId ? "Save item" : "Add item"}
+            {saving ? "Saving…" : editingId ? "Save item" : "Create item"}
           </Button>
         </div>
       </div>
@@ -432,7 +432,7 @@ export function ItemsEditor({
         {shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {items.length === 0
-              ? "Nothing yet. Add your first one above."
+              ? "Nothing yet. Create your first one above."
               : `No ${tab === "all" ? "items" : itemKindInfo(tab).plural.toLowerCase()} yet.`}
           </p>
         ) : (

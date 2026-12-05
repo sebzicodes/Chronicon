@@ -157,7 +157,7 @@ export function PlayerDirectory({
             : "No players match those filters."}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="slot-list">
           {shown.map((entry) => (
             <li key={entry.uid} className="flex items-center gap-3 py-3">
               <ProfileLink uid={entry.uid} className="flex-1">

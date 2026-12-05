@@ -351,3 +351,87 @@ a.sec-card:hover {
     0 1px 2px oklch(0 0 0 / 40%),
     0 6px 16px -8px oklch(0 0 0 / 60%);
 }
+
+/* A section page's glow (components/app-page.tsx PageAccent). */
+.page-glow {
+  background: radial-gradient(
+    ellipse 70% 100% at 50% 0%,
+    color-mix(in oklch, var(--sec) 16%, transparent),
+    transparent 75%
+  );
+}
+.dark .page-glow {
+  background: radial-gradient(
+    ellipse 70% 100% at 50% 0%,
+    color-mix(in oklch, var(--sec) 22%, transparent),
+    transparent 75%
+  );
+}
+
+/*
+ * List slots: each row of a list is its own bordered card with the
+ * section's accent on its left edge. Put `slot-list` on the <ul>; rows keep
+ * their own layout classes (the padding and margins here win).
+ */
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.slot-list > li {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--sec) 22%, var(--border));
+  border-radius: calc(var(--radius) * 1.4);
+  background: color-mix(in oklch, var(--sec) 4%, var(--card));
+  box-shadow:
+    inset 3px 0 0 color-mix(in oklch, var(--sec) 75%, transparent),
+    0 1px 2px oklch(0 0 0 / 6%);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.slot-list > li:hover {
+  border-color: color-mix(in oklch, var(--sec) 45%, var(--border));
+  background: color-mix(in oklch, var(--sec) 7%, var(--card));
+}
+/* A row that's just a link: the link fills the slot. */
+.slot-list > li:has(> a:only-child) {
+  padding: 0;
+}
+.slot-list > li > a:only-child {
+  border-radius: inherit;
+}
+/* Highlighted row (?created=): Tailwind's ring is a box-shadow, so outline. */
+.slot-list > li.ring-2 {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Dashboard banner illustration (components/dashboard-art.tsx). */
+:root {
+  --art-sky-top: oklch(0.86 0.07 55);
+  --art-sky-bottom: oklch(0.95 0.05 85);
+  --art-sun: oklch(0.93 0.11 85);
+  --art-star: oklch(1 0 0);
+  --art-star-opacity: 0;
+  --art-far: oklch(0.8 0.045 45);
+  --art-near: oklch(0.68 0.06 38);
+  --art-ground: oklch(0.47 0.05 35);
+  --art-castle: oklch(0.38 0.04 30);
+  --art-window: oklch(0.88 0.14 80);
+  --art-flag: var(--primary);
+  --art-path: oklch(0.78 0.06 70);
+}
+.dark {
+  --art-sky-top: oklch(0.17 0.035 270);
+  --art-sky-bottom: oklch(0.3 0.07 35);
+  --art-sun: oklch(0.93 0.03 90);
+  --art-star-opacity: 0.85;
+  --art-far: oklch(0.29 0.04 285);
+  --art-near: oklch(0.22 0.03 280);
+  --art-ground: oklch(0.15 0.02 280);
+  --art-castle: oklch(0.12 0.02 280);
+  --art-window: oklch(0.82 0.16 70);
+  --art-path: oklch(0.32 0.04 60);
+}

@@ -8,7 +8,7 @@ import { LibraryLoreList } from "@/components/library-lore-list"
 /** The Lore library: the user's reusable lore entries. */
 export default function LoreLibraryPage() {
   return (
-    <AppPage back={{ href: "/libraries", label: "Libraries" }}>
+    <AppPage back={{ href: "/libraries", label: "Libraries" }} accent="arcane">
       {(user) => (
         <Suspense>
           <LibraryLoreList user={user} kind="lore" />

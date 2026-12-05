@@ -37,6 +37,7 @@ export default function LibraryEntityPage() {
         href: `/libraries/${info?.collection ?? ""}`,
         label: info?.plural ?? "Libraries",
       }}
+      accent={info ? CONTENT_ACCENTS[info.collection] : undefined}
     >
       {(user) =>
         info ? (

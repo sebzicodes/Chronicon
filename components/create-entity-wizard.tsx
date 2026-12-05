@@ -374,7 +374,9 @@ export function CreateEntityWizard({
   return (
     <WizardFrame
       heading={
-        editing ? `Edit ${singular}` : `New ${info ? singular : "creation"}`
+        editing
+          ? `Edit ${singular}`
+          : `Create ${info ? singular : "a character, NPC or creature"}`
       }
       stepTitles={steps.map((s) => s.title)}
       stepIndex={stepIndex}

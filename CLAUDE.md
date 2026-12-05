@@ -102,7 +102,7 @@ app/                  Next.js App Router
 components/
   theme-provider.tsx        next-themes wrapper
   publish-watcher.tsx       PublishWatcher (in the header: sends your Public docs that aren't listed to the publish route) + useDungeonEntryPublisher (lobby, DM)
-  app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader) + PageTitle
+  app-page.tsx              Auth-gated page shell (redirects to /login, renders AppHeader; `accent` = the section's color: strip + glow at the top, inherited by every card) + PageTitle (optional section icon) + PageAccent
   app-header.tsx            Signed-in header: wordmark → /dashboard, optional back link, Messaging Lounge + inbox icons, avatar → /profile (a gear → /settings while on your own profile or Settings)
   user-avatar.tsx           Avatar: profile picture (src) or initials in a circle
   profile-photo-picker.tsx  Your profile's big avatar with Add / Change / Remove photo
@@ -131,6 +131,7 @@ components/
   new-entity-page.tsx       Auth gate + query-param presets for the creation routes
   entity-builders/          Wizard steps + stored sheet per kind × system (strict-character, strict-statblock, creative-character, creative-threat)
   backstory-field.tsx       A character's Backstory box (Strict and Creative) + "Use lore or a backstory": pick from public lore/backstories or your library, swap a name for the character's (Replace … with), edit, then add or replace
+  dashboard-art.tsx         The dashboard banner illustration (castle at dusk / night; colors from --art-* in globals.css)
   sheet-view.tsx            Read-only sheet for any kind × system
   wizard-frame.tsx          Full-screen step layout (progress, Back/Next, "Chronicon" wordmark → dashboard via onHome) shared by all creation wizards; useWizardHistory makes browser/phone back go back a step (leave via nav.leave(), not router.push)
   public-listing.tsx        PublicListing (search + filters + cards with View / Save to my library, used by /browse/[category]) and PlayerMadeSection (the "Player-made …" listing at the bottom of every library page, others' public entries only)
@@ -144,7 +145,7 @@ components/
   visibility.tsx            VisibilityPicker / VisibilityControl (with Copy link) / VisibilityTag
   dungeon-shared-content.tsx  What non-masters see of a dungeon's items/NPCs/creatures (only link/public ones)
   form-fields.tsx           Shared input classes, Field, NumberInput, OptionList, ChipPicker, Tag
-  items-editor.tsx          "Add item" form + list below it (edit/remove) + "Add from catalog"; used by the wizard and the dashboard
+  items-editor.tsx          "Create item" form + list below it (edit/remove) + "Add from catalog"; used by the wizard and the dashboard
   item-catalog-picker.tsx   Browse the built-in catalog by category and rarity, add copies
   rarity.tsx                RarityTag (colored label) + rarityGlowClass() (rarity-colored glow on item cards; CSS in globals.css)
   dungeon-items-panel.tsx   Dashboard Items section: items-editor backed by dungeons/{id}/items
@@ -161,7 +162,7 @@ components/
   ui/                        shadcn-generated primitives (currently just button.tsx)
 lib/
   utils.ts            cn() helper (clsx + tailwind-merge)
-  accents.ts          Section accent colors (ember, gold, moss, teal, sky, indigo, arcane, rose; one per content kind in CONTENT_ACCENTS), the `accent` prop on SectionCard / AccordionSection; CSS (`accent-*`, `sec-icon`, `sec-bar`, `sec-card`, `sec-section`, `sec-top` for a top stripe on panels) in globals.css; no accent = brand orange; an `accent-*` class on a list wrapper colors every card inside
+  accents.ts          Section accent colors (ember, gold, moss, teal, sky, indigo, arcane, rose; one per content kind in CONTENT_ACCENTS), the `accent` prop on SectionCard / AccordionSection; CSS (`accent-*`, `sec-icon`, `sec-bar`, `sec-card`, `sec-section`, `sec-top` for a top stripe on panels) in globals.css; no accent = brand orange; an `accent-*` class on a list wrapper colors every card inside; `slot-list` on a <ul> makes each row a bordered card with the accent on its left edge
   server/clean-fields.ts  Always-clean fields: checkNames (checkedNames stamp), claimUsername, syncDirectoryEntry (shared with scripts/backfill-names.ts)
   server/reports.ts       fileReport + hideTarget (unlist + hold, move posts/messages/photos to heldContent, directoryHold)
   server/blocks.ts        setBlocked (blocks doc, ends friendship, directory hiddenFrom), blockedBy
