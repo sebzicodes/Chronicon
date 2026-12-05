@@ -19,6 +19,7 @@ import { Tag, selectClass } from "@/components/form-fields"
 import { RarityTag, rarityGlowClass } from "@/components/rarity"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { VisibilityControl } from "@/components/visibility"
+import { ReportButton } from "@/components/report-button"
 import { SaveCopy } from "@/components/save-copy"
 import { useDungeonRefs } from "@/hooks/use-library"
 import { db } from "@/lib/firebase"
@@ -179,13 +180,16 @@ function ItemDetail({ user, id }: { user: User; id: string }) {
       {isOwner ? (
         <AddToDungeon user={user} item={item} />
       ) : (
-        <SaveCopy
-          uid={user.uid}
-          owner={item.owner}
-          collectionName="items"
-          fields={{ ...pickItemFields(item), rating: item.rating }}
-          hrefBase="/libraries/items"
-        />
+        <div className="flex flex-col gap-2">
+          <SaveCopy
+            uid={user.uid}
+            owner={item.owner}
+            collectionName="items"
+            fields={{ ...pickItemFields(item), rating: item.rating }}
+            hrefBase="/libraries/items"
+          />
+          <ReportButton kind="content" path={`items/${id}`} />
+        </div>
       )}
     </div>
   )

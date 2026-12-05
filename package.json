@@ -11,7 +11,7 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"lib/**/*.test.ts\"",
-    "test:rules": "npx -y firebase-tools emulators:exec --only firestore --project demo-chronicon \"node --test --test-concurrency=1 tests/rules/*.test.ts\""
+    "test:rules": "npx -y firebase-tools emulators:exec --only firestore --project demo-chronicon \"node --test --test-concurrency=1 tests/rules/*.test.ts tests/server/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

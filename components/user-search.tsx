@@ -63,6 +63,8 @@ export function UserSearch({
           const entries: DirectoryEntry[] = []
           for (const d of [...byName.docs, ...byUsername.docs]) {
             if (d.id === uid || seen.has(d.id)) continue
+            // People who blocked you.
+            if ((d.data().hiddenFrom ?? []).includes(uid)) continue
             seen.add(d.id)
             entries.push(readDirectoryEntry(d.id, d.data()))
           }

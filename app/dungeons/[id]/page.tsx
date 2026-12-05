@@ -45,6 +45,7 @@ import { OptionList } from "@/components/form-fields"
 import { useRequireAuth } from "@/hooks/use-require-auth"
 import { useDungeonCounts } from "@/hooks/use-dungeon-counts"
 import { useOpenSections } from "@/hooks/use-open-sections"
+import { ReportButton } from "@/components/report-button"
 import { ensureNamesChecked } from "@/lib/api"
 import { alwaysCleanError } from "@/lib/moderation/filter"
 import { useDungeonEntryPublisher } from "@/components/publish-watcher"
@@ -724,9 +725,16 @@ function DungeonLobby() {
             )}
 
             {!isMaster && !isPlayer ? (
-              <section className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                You&apos;re viewing a shared dungeon. To play in it, ask the DM
-                for an invite link.
+              <section className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+                <p>
+                  You&apos;re viewing a shared dungeon. To play in it, ask the
+                  DM for an invite link.
+                </p>
+                <ReportButton
+                  kind="content"
+                  path={`dungeons/${id}`}
+                  label="Report this dungeon"
+                />
               </section>
             ) : null}
 

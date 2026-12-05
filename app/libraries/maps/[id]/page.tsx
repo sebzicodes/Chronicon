@@ -10,6 +10,7 @@ import { MapLegend, ScaleTag } from "@/components/map-card"
 import { MapView } from "@/components/map-view"
 import { Button } from "@/components/ui/button"
 import { VisibilityControl } from "@/components/visibility"
+import { ReportButton } from "@/components/report-button"
 import { useDungeonRefs } from "@/hooks/use-library"
 import { db } from "@/lib/firebase"
 import {
@@ -123,7 +124,10 @@ function MapPage({ user }: { user: User }) {
           </Button>
         </>
       ) : (
-        <SaveCopy user={user} map={map} />
+        <div className="flex flex-col gap-2">
+          <SaveCopy user={user} map={map} />
+          <ReportButton kind="content" path={`maps/${map.id}`} />
+        </div>
       )}
     </>
   )

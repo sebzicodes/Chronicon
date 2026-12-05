@@ -14,6 +14,7 @@ import {
 
 import { AppPage, PageTitle } from "@/components/app-page"
 import { NotificationsToggle } from "@/components/notifications-toggle"
+import { BlockedList } from "@/components/block-button"
 import { Button } from "@/components/ui/button"
 import { isAdmin } from "@/lib/admins"
 import { auth } from "@/lib/firebase"
@@ -135,6 +136,14 @@ function Settings({ user }: { user: User }) {
           </Link>
         </Card>
       ) : null}
+
+      <Card title="Blocked people">
+        <p className="text-sm text-muted-foreground">
+          They can&apos;t message, invite or friend-request you, or see your
+          profile.
+        </p>
+        <BlockedList me={user.uid} />
+      </Card>
 
       <Card title="Account">
         <p className="text-sm text-muted-foreground">

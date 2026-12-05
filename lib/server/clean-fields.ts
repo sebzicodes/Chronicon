@@ -8,6 +8,7 @@
 import { FieldValue, type Firestore } from "firebase-admin/firestore"
 
 import { alwaysCleanError } from "../moderation/filter.ts"
+import { blockedBy } from "./blocks.ts"
 
 export const NAMED_KINDS = {
   dungeons: { ownerField: "master", fields: ["name"] },
@@ -129,6 +130,8 @@ export async function syncDirectoryEntry(
     !data ||
     data.visibility !== "public" ||
     status.get("suspended") === true ||
+    // Reported profiles stay out until a moderator approves them.
+    status.get("directoryHold") === true ||
     (data.ageBand === "13-17" && data.directoryOptIn !== true)
   if (hidden) {
     await ref.delete()
@@ -162,6 +165,8 @@ export async function syncDirectoryEntry(
     bio,
     tags,
     listed: true,
+    // People this user blocked don't see the listing (firestore.rules).
+    hiddenFrom: await blockedBy(db, uid),
     updatedAt: FieldValue.serverTimestamp(),
   })
   return { ok: true }

@@ -54,6 +54,8 @@ export function PlayerDirectory({
         setPlayers(
           snapshot.docs
             .filter((d) => d.id !== uid)
+            // People who blocked you (firestore.rules stop you opening them).
+            .filter((d) => !(d.data().hiddenFrom ?? []).includes(uid))
             .slice(0, MAX_PLAYERS)
             .map((d) => readDirectoryEntry(d.id, d.data()))
         )

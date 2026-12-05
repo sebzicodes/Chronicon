@@ -11,6 +11,7 @@ import { CollectiveDungeons } from "@/components/collective-dungeons"
 import { CollectiveFeed } from "@/components/collective-feed"
 import { CollectiveForm } from "@/components/collective-form"
 import { CollectiveParty, JoinCollective } from "@/components/collective-party"
+import { ReportButton } from "@/components/report-button"
 import { ListedStatus } from "@/components/visibility"
 import { Button } from "@/components/ui/button"
 import { useCollective } from "@/hooks/use-collectives"
@@ -82,6 +83,13 @@ function Page({ user, collective }: { user: User; collective: Collective }) {
           <p className="whitespace-pre-wrap">{collective.description}</p>
         ) : null}
         {!isMember ? <JoinCollective me={me} collective={collective} /> : null}
+        {!isOwner ? (
+          <ReportButton
+            kind="content"
+            path={`collectives/${collective.id}`}
+            label="Report this collective"
+          />
+        ) : null}
       </section>
 
       <CollectiveFeed me={me} collective={collective} />
