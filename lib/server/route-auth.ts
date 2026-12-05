@@ -22,6 +22,20 @@ export async function requireUser(request: Request) {
     ? await admin.auth.verifyIdToken(token).catch(() => null)
     : null
   if (!decoded) return { error: json(401, { error: "Sign in first." }) }
+  // App Check (documentation/moderation.md, "Limits"): only once it's set
+  // up and APP_CHECK_ENFORCE=1.
+  if (process.env.APP_CHECK_ENFORCE === "1") {
+    const appToken = request.headers.get("x-firebase-appcheck")
+    const valid = appToken
+      ? await admin.appCheck.verifyToken(appToken).catch(() => null)
+      : null
+    if (!valid)
+      return {
+        error: json(401, {
+          error: "Couldn't verify this app. Reload the page and try again.",
+        }),
+      }
+  }
   return { admin, uid: decoded.uid, token: decoded }
 }
 

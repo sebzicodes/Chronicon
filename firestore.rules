@@ -686,6 +686,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && !eitherBlocked(uid, request.auth.uid)
         && notSuspended()
+        // Messages to people who aren't friends count against a daily limit.
+        && (request.resource.data.type != 'message'
+          || areFriendsWith(uid, request.auth.uid)
+          || countedToday('stranger-messages'))
         // Teens: only friends message or invite them (friend requests are
         // fine), unless they switched on openMessages.
         && (request.resource.data.type == 'friend-request'
@@ -743,6 +747,31 @@ service cloud.firestore {
       return exists(ref) && get(ref).data.status == 'accepted';
     }
 
+    // Daily limits on browser writes (lib/daily-limits.ts): the write's batch
+    // also bumps dailyCounts/{uid}_{name}; the counter may only go up by one
+    // within a 24-hour window (or restart at 1 once it's over), up to the
+    // limit. Mirrors DAILY_LIMITS.
+    function limitFor(id) {
+      return id.matches('.*_friend-requests') ? 50 : 20;
+    }
+    function validCount(id, before, after) {
+      return after.keys().hasOnly(['windowStart', 'count'])
+        && ((before == null
+            || request.time > before.windowStart + duration.value(1, 'd'))
+          ? (after.windowStart == request.time && after.count == 1)
+          : (after.windowStart == before.windowStart
+            && after.count == before.count + 1
+            && after.count <= limitFor(id)));
+    }
+    // True when this request's batch also bumped the counter (whose own
+    // rule only allows +1, or a fresh window starting now).
+    function countedToday(name) {
+      let ref = /databases/$(database)/documents/dailyCounts/$(request.auth.uid + '_' + name);
+      return existsAfter(ref)
+        && (getAfter(ref).data.windowStart == request.time
+          || (exists(ref) && getAfter(ref).data.count == get(ref).data.count + 1));
+    }
+
     // A collective's name and description, as stamped by the server.
     function collectiveTextChecked(data) {
       return namesChecked(data)
@@ -766,7 +795,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.names is map
         && !eitherBlocked(request.resource.data.members[0], request.resource.data.members[1])
-        && notSuspended();
+        && notSuspended()
+        && countedToday('friend-requests');
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.auth.uid != resource.data.requester
@@ -1007,6 +1037,15 @@ service cloud.firestore {
         && !(request.auth.uid in resource.data.get('hiddenFrom', []));
       allow list: if signedIn();
       allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Daily counters (lib/daily-limits.ts): your own, moving only as
+    // validCount allows.
+    match /dailyCounts/{id} {
+      allow read: if signedIn() && id.matches(request.auth.uid + '_.+');
+      allow create, update: if signedIn()
+        && id.matches(request.auth.uid + '_(friend-requests|stranger-messages)')
+        && validCount(id, resource == null ? null : resource.data, request.resource.data);
     }
 
     // Blocks: written only by the server (POST /api/blocks); you can see

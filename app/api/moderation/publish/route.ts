@@ -1,9 +1,10 @@
-import { getAdmin } from "@/lib/server/firebase-admin"
 import {
   publishDocument,
   publishingBlocked,
+  takeNewPublicSlot,
   takePublishSlot,
 } from "@/lib/server/publish"
+import { json, requireUser } from "@/lib/server/route-auth"
 import { PUBLISHABLE, type PublishableKind } from "@/lib/moderation/publishing"
 
 // POST /api/moderation/publish { kind, id, makePublic? }: the only way
@@ -13,22 +14,12 @@ import { PUBLISHABLE, type PublishableKind } from "@/lib/moderation/publishing"
 
 export const runtime = "nodejs"
 
-function json(status: number, body: Record<string, unknown>) {
-  return Response.json(body, { status })
-}
-
 const KINDS = new Set<string>([...Object.keys(PUBLISHABLE), "dungeon-entry"])
 
 export async function POST(request: Request) {
-  const admin = getAdmin()
-  if (!admin)
-    return json(503, { error: "Publishing isn't switched on on this server." })
-
-  const token = request.headers.get("authorization")?.replace(/^Bearer /, "")
-  const decoded = token
-    ? await admin.auth.verifyIdToken(token).catch(() => null)
-    : null
-  if (!decoded) return json(401, { error: "Sign in first." })
+  const auth = await requireUser(request)
+  if ("error" in auth) return auth.error
+  const { admin, uid } = auth
 
   const body = (await request.json().catch(() => null)) as {
     kind?: unknown
@@ -40,9 +31,9 @@ export async function POST(request: Request) {
   if (!KINDS.has(kind) || !id || id.length > 300)
     return json(400, { error: "Nothing to publish." })
 
-  const blocked = await publishingBlocked(admin.db, decoded.uid)
+  const blocked = await publishingBlocked(admin.db, uid)
   if (blocked) return json(403, { error: blocked })
-  if (!(await takePublishSlot(admin.db, decoded.uid)))
+  if (!(await takePublishSlot(admin.db, uid)))
     return json(429, {
       error: "You've published a lot in the last hour. Try again later.",
     })
@@ -54,7 +45,10 @@ export async function POST(request: Request) {
       id,
       makePublic: body?.makePublic === true,
     },
-    { uid: decoded.uid }
+    {
+      uid: uid,
+      allowNewListing: () => takeNewPublicSlot(admin.db, uid),
+    }
   )
   if (!outcome.ok) return json(outcome.status, { error: outcome.error })
   return json(200, {

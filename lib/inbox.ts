@@ -5,15 +5,17 @@
 
 import type { User } from "firebase/auth"
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   serverTimestamp,
   updateDoc,
+  writeBatch,
   type Timestamp,
 } from "firebase/firestore"
 
+import { countToday } from "@/lib/daily-limits"
 import { db } from "@/lib/firebase"
 
 export type InboxType =
@@ -65,8 +67,12 @@ export function readInboxMessage(
   }
 }
 
-/** Sends something to `toUid`'s inbox, signed as `from`. */
-export function sendToInbox(
+/**
+ * Sends something to `toUid`'s inbox, signed as `from`. A message to
+ * someone who isn't a friend counts against the daily limit
+ * (lib/daily-limits.ts), in the same batch.
+ */
+export async function sendToInbox(
   from: { uid: string; name: string },
   toUid: string,
   message: {
@@ -78,7 +84,16 @@ export function sendToInbox(
     collectiveName?: string
   }
 ) {
-  return addDoc(collection(db, "users", toUid, "inbox"), {
+  const batch = writeBatch(db)
+  if (message.type === "message") {
+    const pair = [from.uid, toUid].sort().join("_")
+    const friendship = await getDoc(doc(db, "friendships", pair)).catch(
+      () => null
+    )
+    if (friendship?.get("status") !== "accepted")
+      await countToday(batch, from.uid, "stranger-messages")
+  }
+  batch.set(doc(collection(db, "users", toUid, "inbox")), {
     type: message.type,
     fromUid: from.uid,
     fromName: from.name.slice(0, 50),
@@ -98,6 +113,7 @@ export function sendToInbox(
     read: false,
     createdAt: serverTimestamp(),
   })
+  await batch.commit()
 }
 
 export function markRead(user: User, messageId: string) {

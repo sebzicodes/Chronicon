@@ -205,6 +205,8 @@ lib/
   delete-account.ts    Deletes everything a user has (profile, username, handle, library, dungeons they run, their party spots, chats, friendships, collectives), as that user; also used by the dev reset
   authenticator-apps.ts  Authenticator apps the shortcut can open (Android package names via Chrome intent: links; iPhones have no dependable link, so AutoFill instead), remembered choice, code-from-clipboard
   age.ts              13+ only: ageOn (date of birth → age), ageBandFor (13-17 / 18+, the only thing stored), under-13 device flag
+  daily-limits.ts     countToday: bumps dailyCounts/{uid}_{name} in the same batch as a friend request / message to a non-friend (rules enforce 50 / 20 a day)
+  app-check.ts        Firebase App Check (reCAPTCHA v3), off until NEXT_PUBLIC_RECAPTCHA_SITE_KEY is set; appCheckHeaders for our routes
   admins.ts            Admin user ids (Support requests), isAdmin()
   backup-codes.ts      2FA backup codes: make 10 (hashes in recovery/{uid}), count left, redeem via /api/recover
   firebase-config.ts   The public Firebase web config (shared by the browser SDK and server routes)

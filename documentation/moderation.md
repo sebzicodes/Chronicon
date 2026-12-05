@@ -263,3 +263,35 @@ For **13–17** accounts:
   Enforced in the inbox rules (`friendsOnly`, `areFriendsWith`).
 - Mature content is never shown to them, even by Link (`isShared` checks
   `isTeen`), and they can't join a Mature dungeon.
+
+## Limits
+
+Per account:
+
+| What | Limit | Where it's counted |
+| --- | --- | --- |
+| Publish checks | 30 an hour | publish route (`rateLimits/{uid}_publish`) |
+| New public things (first listing only; re-checks after edits don't count) | 20 a day | publish route (`rateLimits/{uid}_new-public`, `moderation.firstListedAt`). Over it, nothing is written and the watcher tries again on a later visit |
+| Reports | 30 a day | reports route |
+| Friend requests | 50 a day | rules: the request's batch bumps `dailyCounts/{uid}_friend-requests` (`lib/daily-limits.ts`) |
+| Messages to people who aren't friends | 20 a day | rules: `dailyCounts/{uid}_stranger-messages`, same batch as the inbox message |
+
+Rule-checked counters (`validCount`, `countedToday` in `firestore.rules`)
+may only go up by one inside a 24-hour window from `windowStart`, or
+restart at 1 once the window's over; they can't be reset early.
+
+**App Check (reCAPTCHA v3)**: built but off. To turn it on:
+
+1. Google reCAPTCHA admin console → create a **v3** key for the site's
+   domains → copy the site key.
+2. Firebase console → App Check → register the web app with reCAPTCHA v3
+   and that key (paste the secret key there).
+3. Vercel env: `NEXT_PUBLIC_RECAPTCHA_SITE_KEY=<site key>`, redeploy, and
+   check sign in, publishing and reporting still work.
+4. Then `APP_CHECK_ENFORCE=1` (Vercel env): our routes (publish, reports,
+   blocks, profile, check-names) refuse requests without a valid token.
+   For sign-up itself, turn on enforcement for **Authentication** in
+   Firebase console → App Check.
+
+Email verification and two-factor stay required: they already make
+throwaway accounts expensive.
