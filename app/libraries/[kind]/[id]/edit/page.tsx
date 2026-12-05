@@ -1,7 +1,7 @@
 "use client"
 
-import { useParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useParams, useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useState } from "react"
 import { doc, getDoc } from "firebase/firestore"
 
 import { CreateEntityWizard } from "@/components/create-entity-wizard"
@@ -21,9 +21,22 @@ function Message({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Edit a character, NPC or creature in the same step-by-step wizard. */
+/**
+ * Edit a character, NPC or creature in the same step-by-step wizard.
+ * `?step=portrait` opens straight on that step (a character page's Edit
+ * portrait).
+ */
 export default function EditEntityPage() {
+  return (
+    <Suspense>
+      <EditEntity />
+    </Suspense>
+  )
+}
+
+function EditEntity() {
   const { kind, id } = useParams<{ kind: string; id: string }>()
+  const startAt = useSearchParams().get("step") ?? undefined
   const info = kindFromCollection(kind)
   const { user, loading } = useRequireAuth()
   // Tagged with the id it was loaded for; null entity = missing / not yours.
@@ -60,6 +73,7 @@ export default function EditEntityPage() {
       presetKind={info.kind}
       presetSystem={loaded.entity.system}
       editing={loaded.entity}
+      startAt={startAt}
     />
   )
 }

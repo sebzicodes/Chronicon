@@ -7,6 +7,7 @@ import type { User } from "firebase/auth"
 import { deleteDoc, doc } from "firebase/firestore"
 
 import { AppPage, PageTitle } from "@/components/app-page"
+import { BROWSE_ICONS } from "@/components/browse-icons"
 import { Tag } from "@/components/form-fields"
 import { PlayerMadeSection } from "@/components/public-listing"
 import { VisibilityTag } from "@/components/visibility"
@@ -22,8 +23,9 @@ import { db } from "@/lib/firebase"
 import { publicCategory } from "@/lib/public-listings"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
 import { worldLabel } from "@/lib/worlds"
-import { BROWSE_ICONS } from "@/components/browse-icons"
 import { CONTENT_ACCENTS } from "@/lib/accents"
+import { PortraitThumb } from "@/components/portrait"
+import { sheetPortrait } from "@/lib/portrait"
 import { cn } from "@/lib/utils"
 
 /** A library list: /libraries/characters, /libraries/npcs, /libraries/creatures. */
@@ -178,26 +180,35 @@ function LibraryList({ user, info }: { user: User; info: EntityKindInfo }) {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? null : entity.id)}
-                  className="w-full rounded-xl p-4 text-left hover:bg-muted/50"
+                  className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-muted/50"
                 >
-                  <p className="truncate font-medium">{entity.name}</p>
-                  <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                    {sheetSummary(
-                      info.kind,
-                      entity.system,
-                      entity.sheet,
-                      entity.world
-                    )}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {isSaved ? (
-                      <Tag>{updated ? "Just updated" : "Just added"}</Tag>
-                    ) : null}
-                    <Tag>{systemTag(entity.system)}</Tag>
-                    {entity.world ? (
-                      <Tag>{worldLabel(entity.world)}</Tag>
-                    ) : null}
-                    <VisibilityTag value={entity.visibility} />
+                  {info.kind === "character" ? (
+                    <PortraitThumb
+                      portrait={sheetPortrait(entity.sheet)}
+                      className="size-16"
+                      label={`Portrait of ${entity.name}`}
+                    />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{entity.name}</p>
+                    <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                      {sheetSummary(
+                        info.kind,
+                        entity.system,
+                        entity.sheet,
+                        entity.world
+                      )}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {isSaved ? (
+                        <Tag>{updated ? "Just updated" : "Just added"}</Tag>
+                      ) : null}
+                      <Tag>{systemTag(entity.system)}</Tag>
+                      {entity.world ? (
+                        <Tag>{worldLabel(entity.world)}</Tag>
+                      ) : null}
+                      <VisibilityTag value={entity.visibility} />
+                    </div>
                   </div>
                 </button>
                 {isOpen ? (

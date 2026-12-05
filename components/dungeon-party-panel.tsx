@@ -7,12 +7,14 @@ import { collection, deleteDoc, doc, onSnapshot } from "firebase/firestore"
 
 import { PersonName } from "@/components/person"
 import { selectClass } from "@/components/form-fields"
+import { PortraitThumb } from "@/components/portrait"
 import { SheetView } from "@/components/sheet-view"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLibrary } from "@/hooks/use-library"
 import { readDetails, sheetSummary, type Sheet } from "@/lib/entities"
 import { setPartyCharacter } from "@/lib/entity-actions"
 import { db } from "@/lib/firebase"
+import { sheetPortrait } from "@/lib/portrait"
 import { isSystemId, systemById, type SystemId } from "@/lib/systems"
 import { byWorldFit, isWorldId, type WorldId } from "@/lib/worlds"
 
@@ -71,17 +73,24 @@ export function PartyList({ dungeonId }: { dungeonId: string }) {
             type="button"
             aria-expanded={open === m.uid}
             onClick={() => setOpen(open === m.uid ? null : m.uid)}
-            className="text-left"
+            className="flex items-center gap-3 text-left"
           >
-            <p className="font-medium">
-              {m.name}{" "}
-              <span className="text-sm font-normal text-muted-foreground">
-                played by <PersonName uid={m.uid} fallback={m.playerName} />
-              </span>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {sheetSummary("character", m.system, m.sheet, m.world)}
-            </p>
+            <PortraitThumb
+              portrait={sheetPortrait(m.sheet)}
+              className="size-12"
+              label={`Portrait of ${m.name}`}
+            />
+            <div className="min-w-0">
+              <p className="font-medium">
+                {m.name}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  played by <PersonName uid={m.uid} fallback={m.playerName} />
+                </span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {sheetSummary("character", m.system, m.sheet, m.world)}
+              </p>
+            </div>
           </button>
           {open === m.uid ? (
             <div className="rounded-lg border border-border p-4">
@@ -191,17 +200,24 @@ export function YourCharacter({
               type="button"
               aria-expanded={showSheet}
               onClick={() => setShowSheet(!showSheet)}
-              className="text-left"
+              className="flex items-center gap-3 text-left"
             >
-              <p className="font-medium">{member.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {sheetSummary(
-                  "character",
-                  member.system,
-                  member.sheet,
-                  member.world
-                )}
-              </p>
+              <PortraitThumb
+                portrait={sheetPortrait(member.sheet)}
+                className="size-12"
+                label={`Portrait of ${member.name}`}
+              />
+              <div className="min-w-0">
+                <p className="font-medium">{member.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {sheetSummary(
+                    "character",
+                    member.system,
+                    member.sheet,
+                    member.world
+                  )}
+                </p>
+              </div>
             </button>
             <Button variant="ghost" size="sm" onClick={leave}>
               Remove

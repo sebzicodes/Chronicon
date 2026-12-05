@@ -21,6 +21,7 @@ import {
 import type { EntityCollection } from "@/lib/entities"
 import { writeNotes } from "@/lib/dungeon-notes"
 import { db } from "@/lib/firebase"
+import { DEFAULT_PORTRAIT } from "@/lib/portrait"
 import { catalogFor } from "@/lib/item-catalog"
 import { BASIC_MAPS } from "@/lib/map-catalog"
 import { mapCopyFields } from "@/lib/maps"
@@ -177,7 +178,24 @@ const ENTITIES: SeedEntity[] = [
       homeland: "The marsh villages along the Greywater",
       heirloom: "Her captain's dented shield",
     },
-    sheet: STRICT_CHARACTER,
+    // A portrait (lib/portrait.ts) rides on the sheet.
+    sheet: {
+      ...STRICT_CHARACTER,
+      portrait: {
+        ...DEFAULT_PORTRAIT,
+        face: "heart",
+        hair: "braids",
+        hairColor: "#b5452b",
+        eyes: "almond",
+        eyeColor: "#3f8a6a",
+        marks: "freckles",
+        outfit: "armor",
+        trimColor: "#b9bcc4",
+        outfitColor: "#2f4a7a",
+        background: "glow",
+        backgroundColor: "#c9dbe8",
+      },
+    } as typeof STRICT_CHARACTER,
   },
   {
     collection: "npcs",
@@ -207,7 +225,27 @@ const ENTITIES: SeedEntity[] = [
       settlement: "Born in the Dry Wells camp",
       scrap: "A hand-cranked radio that still picks up something",
     },
-    sheet: CREATIVE_CHARACTER,
+    sheet: {
+      ...CREATIVE_CHARACTER,
+      portrait: {
+        ...DEFAULT_PORTRAIT,
+        face: "angular",
+        skinColor: "#a26a42",
+        hair: "mohawk",
+        hairColor: "#1d1a18",
+        brows: "angry",
+        eyes: "fierce",
+        eyeColor: "#c99a2e",
+        mouth: "smirk",
+        marks: "warpaint",
+        eyewear: "goggles",
+        outfit: "jacket",
+        outfitColor: "#6b5a43",
+        trimColor: "#b87333",
+        background: "fade",
+        backgroundColor: "#f2a65a",
+      },
+    } as typeof CREATIVE_CHARACTER,
   },
   {
     collection: "npcs",

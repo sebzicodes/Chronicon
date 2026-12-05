@@ -51,6 +51,8 @@ const SKIP_KEYS = new Set([
   "experience",
   "photo",
   "photoURL",
+  // A character's portrait (lib/portrait.ts): part ids and colors, no text.
+  "portrait",
 ])
 
 /** Per kind: extra keys to skip (e.g. a profile's city is checked elsewhere). */

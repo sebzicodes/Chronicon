@@ -16,6 +16,8 @@ import {
   OptionList,
   textareaClass,
 } from "@/components/form-fields"
+import { PortraitThumb } from "@/components/portrait"
+import { PortraitBuilder } from "@/components/portrait-builder"
 import { SheetView } from "@/components/sheet-view"
 import { PublicWordsWarning, VisibilityPicker } from "@/components/visibility"
 import { Button } from "@/components/ui/button"
@@ -24,6 +26,7 @@ import {
   ENTITY_KINDS,
   type EntityKind,
   type LibraryEntity,
+  type Sheet,
 } from "@/lib/entities"
 import {
   addEntityToDungeon,
@@ -39,6 +42,11 @@ import { extractText } from "@/lib/moderation/extract"
 import type { EntityTemplate } from "@/lib/entity-templates"
 import type { Rating } from "@/lib/moderation/publishing"
 import type { Visibility } from "@/lib/visibility"
+import {
+  DEFAULT_PORTRAIT,
+  sheetPortrait,
+  type Portrait as PortraitData,
+} from "@/lib/portrait"
 import {
   suggestName,
   worldLabel,
@@ -86,6 +94,7 @@ export function CreateEntityWizard({
   dungeonId,
   editing,
   template,
+  startAt,
 }: {
   presetKind?: EntityKind
   presetSystem?: SystemId
@@ -103,6 +112,8 @@ export function CreateEntityWizard({
    * Pass presetKind/presetSystem/presetWorld with it.
    */
   template?: EntityTemplate
+  /** A step id to open on (e.g. "portrait"), once; Back still goes back. */
+  startAt?: string
 }) {
   const [stepIndex, setStepIndex] = useState(0)
   const [system, setSystem] = useState<SystemId | null>(presetSystem ?? null)
@@ -121,6 +132,13 @@ export function CreateEntityWizard({
         : presetSystem && presetKind
           ? builderFor(presetKind, presetSystem).initial(presetKind)
           : {}
+  )
+  // Characters only: the headshot (lib/portrait.ts), kept on the sheet.
+  const [portrait, setPortrait] = useState<PortraitData>(
+    () =>
+      sheetPortrait(editing?.sheet) ??
+      sheetPortrait(template?.sheet) ??
+      DEFAULT_PORTRAIT
   )
   const [visibility, setVisibility] = useState<Visibility>(
     editing?.visibility ?? "private"
@@ -180,6 +198,15 @@ export function CreateEntityWizard({
           ? "What's your character called? Stuck? Get a suggestion that fits the world."
           : `What's this ${singular} called? Stuck? Get a suggestion that fits the world.`,
     },
+    ...(kind === "character"
+      ? [
+          {
+            id: "portrait",
+            title: "Portrait",
+            hint: "Design their headshot: face, hair, gear and colors. It shows on their card and their page, and you can change it any time.",
+          },
+        ]
+      : []),
     ...builderSteps,
     ...(detailFields.length
       ? [
@@ -196,7 +223,20 @@ export function CreateEntityWizard({
       hint: "Check everything over and choose who can see it. Go back to change anything.",
     },
   ]
+  // Open on `startAt` the first time the steps are known.
+  const [jumped, setJumped] = useState(!startAt)
+  if (!jumped) {
+    setJumped(true)
+    const index = steps.findIndex((s) => s.id === startAt)
+    if (index > 0) setStepIndex(index)
+  }
   const step = steps[Math.min(stepIndex, steps.length - 1)]
+  /** The sheet as stored: the builder's fields, plus a character's portrait. */
+  function storedSheet() {
+    if (!builder || !kind) return {}
+    const sheet = builder.toSheet(sheetDraft, kind)
+    return kind === "character" ? { ...sheet, portrait } : sheet
+  }
   const isLastStep = stepIndex >= steps.length - 1
   const builderStep = builderSteps.find((s) => s.id === step.id)
 
@@ -282,7 +322,7 @@ export function CreateEntityWizard({
         system,
         world,
         visibility,
-        sheet: builder.toSheet(sheetDraft, kind),
+        sheet: storedSheet() as Sheet,
         details: Object.fromEntries(
           detailFields
             .map((f) => [f.id, (details[f.id] ?? "").trim()])
@@ -439,6 +479,12 @@ export function CreateEntityWizard({
             Suggest a name
           </Button>
         </div>
+      ) : step.id === "portrait" ? (
+        <PortraitBuilder
+          value={portrait}
+          onChange={setPortrait}
+          name={name.trim()}
+        />
       ) : step.id === "world-details" ? (
         <div className="flex flex-col gap-4">
           {detailFields.map((f) => (
@@ -471,14 +517,19 @@ export function CreateEntityWizard({
               text={extractText("characters", {
                 name,
                 details,
-                sheet: builder.toSheet(sheetDraft, kind),
+                sheet: storedSheet(),
               })}
             />
           </div>
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
-            <h2 className="font-heading text-xl font-semibold">
-              {name.trim()}
-            </h2>
+            <div className="flex items-center gap-4">
+              {kind === "character" ? (
+                <PortraitThumb portrait={portrait} className="size-20" />
+              ) : null}
+              <h2 className="font-heading text-xl font-semibold">
+                {name.trim()}
+              </h2>
+            </div>
             <SheetView
               kind={kind}
               system={system}
