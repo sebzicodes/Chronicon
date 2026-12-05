@@ -75,6 +75,7 @@ export function DungeonMapsPanel({
           key={picking.join()}
           uid={user.uid}
           world={world}
+          worldNote="this dungeon"
           sources={picking}
           onPick={(map, sourceId) => addMapToDungeon(dungeonId, map, sourceId)}
           onClose={() => setPicking(null)}

@@ -19,6 +19,7 @@ import type { PublicCategory, PublicEntry } from "@/lib/public-listings"
 import { RARITIES, type Rarity } from "@/lib/rarity"
 import { SYSTEMS, systemTag, type SystemId } from "@/lib/systems"
 import { WORLDS, worldLabel, type WorldId } from "@/lib/worlds"
+import { CONTENT_ACCENTS } from "@/lib/accents"
 import { cn } from "@/lib/utils"
 
 export type PublicFilters = {
@@ -146,7 +147,9 @@ export function PublicListing({
                 : `${all.length}`}{" "}
             player-made {noun}
           </p>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul
+            className={`grid gap-3 sm:grid-cols-2 accent-${CONTENT_ACCENTS[category.id]}`}
+          >
             {shown.slice(0, limit).map((entry) => (
               <EntryCard
                 key={entry.id}
@@ -185,7 +188,7 @@ function EntryCard({
     <li
       className={cn(
         "flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
-        entry.rarity && rarityGlowClass(entry.rarity)
+        entry.rarity ? rarityGlowClass(entry.rarity) : "sec-section sec-top"
       )}
     >
       <Link href={entry.href} className="flex gap-3 hover:opacity-80">

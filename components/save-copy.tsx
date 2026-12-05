@@ -44,7 +44,7 @@ export function SaveCopy({
   }
 
   return (
-    <section className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
+    <section className="sec-section sec-top flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">
         Made by{" "}
         <PersonName

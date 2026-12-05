@@ -4,14 +4,14 @@
 
 Every item has a `rarity`, from least to most valuable (`lib/rarity.ts`):
 
-| Id | Label | Color | Catalog items per category |
-|---|---|---|---|
-| `broken` | Broken | Grey | 6 |
-| `poor` | Poor | Red | 5 |
-| `standard` | Standard | Green | 4 |
-| `rare` | Rare | Orange | 3 |
-| `legendary` | Legendary | Purple | 2 |
-| `mythical` | Mythical | White | 1 |
+| Id          | Label     | Color  | Catalog items per category |
+| ----------- | --------- | ------ | -------------------------- |
+| `broken`    | Broken    | Grey   | 6                          |
+| `poor`      | Poor      | Red    | 5                          |
+| `standard`  | Standard  | Green  | 4                          |
+| `rare`      | Rare      | Orange | 3                          |
+| `legendary` | Legendary | Purple | 2                          |
+| `mythical`  | Mythical  | White  | 1                          |
 
 **Display:** wherever an item is shown (dungeon item lists, the catalog, players' shared items, the Items library and an item's own page), its card gets a soft glow and border in its rarity color, and a colored `RarityTag` label. Both come from `components/rarity.tsx` (`rarityGlowClass()`, `RarityTag`); the colors are CSS variables in `app/globals.css` (`.rarity-{id}`, `.rarity-glow`, `.rarity-tag`), with darker label text in light mode and a silver halo so Mythical's white glow shows on a white page. Because the border carries the rarity color, use a ring (not a border color) for selected/editing states on item cards.
 
@@ -21,12 +21,12 @@ Items saved before rarity existed read as `standard`. Ids are stored, so they mu
 
 Every item has a **kind** (`lib/items.ts`, `ITEM_KINDS`). All four kinds are built the same way: same form (`components/items-editor.tsx`), same fields, rarity and catalog. The kind decides which categories it offers and a few labels:
 
-| Kind | What it is | Categories |
-|---|---|---|
-| `item` | Everything else | Consumables, Tools & gear, Materials, Treasure, Other |
-| `equipment` | Anything a character equips | Weapons, Armor, Clothing, Accessories |
-| `technology` | Man-made tech. **Not in medieval worlds** (hidden in the UI, rejected by rules in medieval dungeons) | Devices, Cybernetics, Vehicles |
-| `artifact` | Relics and rare things that matter to the story | Relics, Heirlooms |
+| Kind         | What it is                                                                                                                                                               | Categories                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `item`       | Everything else                                                                                                                                                          | Consumables, Tools & gear, Materials, Treasure, Other |
+| `equipment`  | Anything a character equips                                                                                                                                              | Weapons, Armor, Clothing, Accessories                 |
+| `technology` | Man-made tech. Allowed in every dungeon, medieval included (items have no rule system, so a DM can bring in anything from any world; the medieval catalog just has none) | Devices, Cybernetics, Vehicles                        |
+| `artifact`   | Relics and rare things that matter to the story                                                                                                                          | Relics, Heirlooms                                     |
 
 - Labels per kind (`itemFieldLabels`): Equipment's strength reads "Strength (damage or protection)", Technology's "Power", consumables' durability "Uses". An artifact's lore field is **required** and reads "Story significance" (it's DM-facing: players don't see it).
 - Items saved before kinds existed have none; `readItemKind` derives it from the category (weapons/armor → equipment, relics → artifact, else item).

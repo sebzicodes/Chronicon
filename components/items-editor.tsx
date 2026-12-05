@@ -84,7 +84,7 @@ export function ItemsEditor({
   const [browsing, setBrowsing] = useState(false)
   // Which kind the list shows ("all" = everything).
   const [tab, setTab] = useState<ItemKind | "all">("all")
-  const kinds = kindsForWorld(catalog?.world)
+  const kinds = kindsForWorld()
   const startItem = items.find((item) => item.id === startEditingId)
   const [form, setForm] = useState<ItemFormValues>(() =>
     startItem ? itemToForm(startItem) : EMPTY_ITEM_FORM

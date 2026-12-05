@@ -1,6 +1,6 @@
 // Firestore writes for maps: copies into a dungeon or the Maps library,
-// deletes and privacy. Re-checked by firestore.rules (fields, the map's
-// world matching the dungeon's, the scale fitting the world).
+// deletes and privacy. Re-checked by firestore.rules (fields, the scale
+// fitting the map's own world; any world's map can go in any dungeon).
 
 import {
   addDoc,

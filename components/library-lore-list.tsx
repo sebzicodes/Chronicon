@@ -89,7 +89,9 @@ export function LibraryLoreList({
           {empty}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul
+          className={`grid gap-3 sm:grid-cols-2 ${kind === "lore" ? "accent-arcane" : "accent-rose"}`}
+        >
           {library.entries.map((entry) => {
             const isSaved = entry.id === savedId
             const isOpen = openId === entry.id
@@ -102,10 +104,10 @@ export function LibraryLoreList({
                     ? (el) => el?.scrollIntoView({ block: "nearest" })
                     : undefined
                 }
+                data-open={isOpen}
                 className={cn(
-                  "rounded-xl border border-border bg-card transition-colors",
-                  isSaved && "border-primary ring-2 ring-primary/30",
-                  isOpen && "border-primary/60"
+                  "sec-section rounded-xl border border-border bg-card transition-colors",
+                  isSaved && "border-primary ring-2 ring-primary/30"
                 )}
               >
                 <button

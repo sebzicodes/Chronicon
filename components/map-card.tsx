@@ -68,7 +68,7 @@ export function MapCard({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground">
+    <div className="sec-section accent-sky flex flex-col gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground">
       <div className="flex items-start gap-3">
         <button
           type="button"

@@ -16,7 +16,7 @@ import {
 } from "@/lib/items"
 import { RARITIES, type Rarity } from "@/lib/rarity"
 import { cn } from "@/lib/utils"
-import { WORLDS, worldLabel, type WorldId } from "@/lib/worlds"
+import { WORLDS, type WorldId } from "@/lib/worlds"
 
 /** Catalog item → the fields of a new (private) item. */
 export function catalogItemFields({
@@ -71,12 +71,12 @@ function Chip({
 }
 
 /**
- * Browse the built-in item catalog (lib/item-catalog) for one world type,
- * by category and rarity, and add copies. With no `world` (e.g. an older
- * dungeon without a type) the viewer picks one.
+ * Browse the built-in item catalog (lib/item-catalog) by world type,
+ * category and rarity, and add copies. Opens on `world` (the dungeon's own
+ * world type) but any world's items can be picked.
  */
 export function ItemCatalogPicker({
-  world: fixedWorld,
+  world: defaultWorld,
   onAdd,
   addLabel = "Add",
   initialKind = "equipment",
@@ -87,11 +87,13 @@ export function ItemCatalogPicker({
   /** Kind tab to open on (e.g. the editor's current tab). */
   initialKind?: ItemKind
 }) {
-  const [chosenWorld, setChosenWorld] = useState<WorldId>("medieval")
-  const world = fixedWorld ?? chosenWorld
-  const kinds = kindsForWorld(world)
+  const [world, setWorld] = useState<WorldId>(defaultWorld ?? "medieval")
+  const worldItems = catalogFor(world)
+  // Only kinds this world's catalog has (medieval has no technology).
+  const kinds = kindsForWorld().filter((k) =>
+    worldItems.some((item) => item.kind === k)
+  )
   const [pickedKind, setKind] = useState<ItemKind>(initialKind)
-  // Technology isn't offered in medieval worlds.
   const kind = kinds.includes(pickedKind) ? pickedKind : "equipment"
   const kindItems = catalogFor(world).filter((item) => item.kind === kind)
   const categories = itemKindInfo(kind).categories.filter((c) =>
@@ -127,30 +129,28 @@ export function ItemCatalogPicker({
 
   return (
     <div className="flex flex-col gap-4">
-      {fixedWorld ? (
-        <p className="text-sm text-muted-foreground">
-          {worldLabel(world)} items. Added items are private copies you can
-          edit.
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="catalog-world" className="text-sm font-medium">
+          World
+        </label>
+        <select
+          id="catalog-world"
+          value={world}
+          onChange={(event) => setWorld(event.target.value as WorldId)}
+          className={selectClass}
+        >
+          {WORLDS.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.label}
+              {w.id === defaultWorld ? " (this dungeon)" : ""}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-muted-foreground">
+          Items from any world can be added. Added items are private copies you
+          can edit.
         </p>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="catalog-world" className="text-sm font-medium">
-            World
-          </label>
-          <select
-            id="catalog-world"
-            value={world}
-            onChange={(event) => setChosenWorld(event.target.value as WorldId)}
-            className={selectClass}
-          >
-            {WORLDS.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Kind">
         {kinds.map((id) => (

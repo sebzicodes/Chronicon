@@ -6,13 +6,13 @@ Maps are data, not images: a name, world type, scale, description, a `seed` and 
 
 Five scales (`MAP_SCALES` in `lib/maps.ts`), smallest to largest:
 
-| Scale | Size | Covers |
-|---|---|---|
-| `city` | Small | A town, a building, a ship: any one place to explore |
-| `region` | Medium | The land around: roads, rivers, the places between |
-| `world` | Large | A planet: continents, seas, nations |
-| `system` | Extra large | A star and what orbits it |
-| `galaxy` | Max | Spiral arms and star systems |
+| Scale    | Size        | Covers                                               |
+| -------- | ----------- | ---------------------------------------------------- |
+| `city`   | Small       | A town, a building, a ship: any one place to explore |
+| `region` | Medium      | The land around: roads, rivers, the places between   |
+| `world`  | Large       | A planet: continents, seas, nations                  |
+| `system` | Extra large | A star and what orbits it                            |
+| `galaxy` | Max         | Spiral arms and star systems                         |
 
 Each world type only gets the scales that make sense (`SCALES_BY_WORLD`, mirrored in `firestore.rules` as `scaleFitsWorld`):
 
@@ -38,7 +38,7 @@ Marker kinds (`MarkerKind`) set the symbol: settlement (square), landmark (trian
 
 ## Where maps live
 
-- **Maps library** (`/libraries/maps`, top-level `maps` collection with `owner`): add from templates, view, open (full page with privacy + Copy link, Add to a dungeon you run of the same world, delete). Someone opening a shared map can save a copy.
-- **Dungeons** (`dungeons/{id}/maps`): the lobby's Maps section (in The world). Import from library (your maps + built-in templates), Import from public (other people's public maps of the same world type), Delete, and who can see each map. Players see revealed (Link/Public) maps in their own Maps section.
+- **Maps library** (`/libraries/maps`, top-level `maps` collection with `owner`): add from templates, view, open (full page with privacy + Copy link, Add to any dungeon you run, whatever its world, delete). Someone opening a shared map can save a copy.
+- **Dungeons** (`dungeons/{id}/maps`): the lobby's Maps section (in The world). Import from library (your maps + built-in templates), Import from public (other people's public maps); both pickers open on the dungeon's world type with a World choice to bring in maps from any other world, Delete, and who can see each map. Players see revealed (Link/Public) maps in their own Maps section.
 
 Copies keep a `sourceId`: `catalog:{id}`, `template`, `library-{id}` or `public-{id}`.

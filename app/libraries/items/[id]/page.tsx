@@ -225,7 +225,7 @@ function AddToDungeon({ user, item }: { user: User; item: LibraryItem }) {
   }
 
   return (
-    <aside className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
+    <aside className="sec-section sec-top flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
       <h2 className="font-heading text-lg font-semibold">Add to a dungeon</h2>
       <p className="text-sm text-muted-foreground">
         Puts a private copy in a dungeon you run. Changes here won&apos;t affect

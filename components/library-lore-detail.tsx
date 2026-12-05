@@ -95,7 +95,9 @@ export function LibraryLoreDetail({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <article className="flex flex-col gap-5 self-start rounded-xl border border-border bg-card p-5 sm:p-6">
+      <article
+        className={`sec-section sec-top flex flex-col gap-5 self-start rounded-xl border border-border bg-card p-5 sm:p-6 ${kind === "lore" ? "accent-arcane" : "accent-rose"}`}
+      >
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="font-heading text-2xl font-semibold text-balance">
@@ -207,7 +209,7 @@ function AddToDungeon({
   }
 
   return (
-    <aside className="flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
+    <aside className="sec-section sec-top flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5">
       <h2 className="font-heading text-lg font-semibold">Add to a dungeon</h2>
       <p className="text-sm text-muted-foreground">
         Puts a private copy in a dungeon you run, hidden from players until you
